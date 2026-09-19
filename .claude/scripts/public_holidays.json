@@ -1,0 +1,47 @@
+{
+  "_comment": [
+    "NSW public holidays, used by email_age.py to stop an email aging on a day Lexie",
+    "was never working. Add the next year each December, or the banding silently reverts",
+    "to weekends-only from 1 January.",
+    "",
+    "NSW does NOT substitute Anzac Day when it lands on a weekend, so 25 Apr 2026 (Sat)",
+    "has no weekday entry. Christmas and Boxing Day DO substitute.",
+    "",
+    "Source: nsw.gov.au public holidays. Verified 4 August 2026.",
+    "State is NSW because Lexie works Sydney hours. If she moves state, replace the list."
+  ],
+
+  "state": "NSW",
+
+  "holidays": {
+    "2026-01-01": "New Year's Day",
+    "2026-01-26": "Australia Day",
+    "2026-04-03": "Good Friday",
+    "2026-04-06": "Easter Monday",
+    "2026-06-08": "King's Birthday",
+    "2026-10-05": "Labour Day",
+    "2026-12-25": "Christmas Day",
+    "2026-12-28": "Boxing Day (substitute, 26 Dec is a Saturday)",
+
+    "2027-01-01": "New Year's Day",
+    "2027-01-26": "Australia Day",
+    "2027-03-26": "Good Friday",
+    "2027-03-29": "Easter Monday",
+    "2027-04-26": "Anzac Day (substitute, 25 Apr is a Sunday)",
+    "2027-06-14": "King's Birthday",
+    "2027-10-04": "Labour Day",
+    "2027-12-27": "Christmas Day (substitute, 25 Dec is a Saturday)",
+    "2027-12-28": "Boxing Day (substitute, 26 Dec is a Sunday)"
+  },
+
+  "_working_day_comment": [
+    "The working day used for banding. An email arriving outside these hours starts",
+    "aging at the next working-day open, which is the whole point of the fix: a 5:41pm",
+    "Friday email has had no working time on it until Monday 9am.",
+    "Set 4 Aug 2026. Change here, not in the skill prose."
+  ],
+  "working_day": {
+    "start": "09:00",
+    "end": "17:30"
+  }
+}

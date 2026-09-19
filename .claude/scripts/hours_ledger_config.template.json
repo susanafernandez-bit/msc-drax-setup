@@ -1,0 +1,118 @@
+{
+  "_comment": [
+    "Single source of truth for account matching in the hours ledger.",
+    "hours_ledger.py reads this. Copy this file to hours_ledger_config.json and",
+    "fill in your own accounts. This file is gitignored and never shared.",
+    "",
+    "KEEP THE ALIASES CURRENT. When a project wraps or a new one starts, edit this file.",
+    "If you title working blocks by the project rather than the client, a name-only",
+    "match silently drops real billable work, so add project codenames as aliases.",
+    "",
+    "Matching is case-insensitive and on WORD BOUNDARIES, so short aliases like RS",
+    "do not match inside another word. Aliases are the riskiest entries here: prefer",
+    "the longer form where one exists."
+  ],
+  "_domains_comment": [
+    "ATTENDEE DOMAINS. The customer's own email domain, used ONLY when the title",
+    "match has already failed. A meeting full of the customer's staff is client work",
+    "whatever the title says.",
+    "",
+    "ONLY EVER ADD A DOMAIN READ OFF A REAL ATTENDEE LIST. Never derive one from a",
+    "company name: a wrong domain silently bills one account's hours to another,",
+    "which is worse than missing them.",
+    "",
+    "Order of evidence, and it does not change: non-billable PREFIX, then title, then",
+    "domain. A 'T |' or 'IM |' prefix still wins, because that is your own statement",
+    "of what the block was, and a training session about a customer is not billable",
+    "to them."
+  ],
+  "monthly_budget_hours": 28.0,
+  "accounts": [
+    {
+      "_comment": "Example account entry. Replace with your own. Delete this _comment field.",
+      "code": "EXAMPLE",
+      "name": "Example Company",
+      "active": true,
+      "folder": "Claude | BoB/01 CB | Example Company/CB_EXAMPLE | Hours Reports",
+      "names": [
+        "Example Company",
+        "example company",
+        "EXAMPLE"
+      ],
+      "aliases": [],
+      "domains": [
+        "example.com"
+      ]
+    }
+  ],
+  "_prefix_comment": [
+    "THE PREFIX WINS OVER THE ACCOUNT NAME. Checked first, always.",
+    "'T | Example Training' is Training, not client work. 'IM | Example Sync' is",
+    "Internal, not billable. This is the rule most often got wrong by hand, which is",
+    "why it is mechanical here."
+  ],
+  "nonbillable_prefixes": {
+    "T": "Training prefix (internal session)",
+    "A": "Admin prefix (non-billable)",
+    "IM": "Internal Meeting prefix",
+    "P": "Personal",
+    "FLAX": "Leave / absence marker"
+  },
+  "_billable_prefix_comment": [
+    "billable_prefix is the ONE prefix that carries the 28-hour monthly cap, and it",
+    "stays a single value because only Assist Core has that cap. billable_prefixes",
+    "is the full set of prefixes that mean worked, chargeable client time. Add others",
+    "here only if you have a separate engagement type with its own prefix."
+  ],
+  "billable_prefix": "C",
+  "billable_prefixes": [
+    "C"
+  ],
+  "_exclude_comment": [
+    "Matched against the whole title, case-insensitive, after the prefix check.",
+    "These catch untitled-prefix events that would otherwise match an account name.",
+    "These are ABSENCE markers only. A 'do not book' style notice is NOT an absence,",
+    "it is a note to colleagues, so it lives in booking_notices below. Mixing the two",
+    "throws out real client work as if it were a lunch block."
+  ],
+  "exclude_keywords": [
+    "is off",
+    "day off",
+    "ooo",
+    "out of office",
+    "annual leave",
+    "on leave",
+    "public holiday",
+    "lunch",
+    "travel",
+    "birthday"
+  ],
+  "_booking_notice_comment": [
+    "You write these to stop colleagues booking over a block, not to say the time was",
+    "unworked. So a billable prefix OVERRIDES them: 'C |' means you have called it",
+    "client work, and the parenthetical is a message to other people. Without a 'C |'",
+    "prefix these still exclude, because an unprefixed protective block genuinely",
+    "does need catching."
+  ],
+  "booking_notices": [
+    "pls don't book",
+    "please don't book",
+    "do not book",
+    "don't book",
+    "no meetings"
+  ],
+  "_split_comment": [
+    "SHARED-ACCOUNT MEETINGS. One block covering two accounts cannot be matched to",
+    "one code. Two conditions, both required: the title must contain a 'match_any'",
+    "phrase AND it must NAME every account in 'shares'. Naming every account is what",
+    "protects against single-account titles that happen to share a phrase. Checked",
+    "BEFORE the account loop. 'shares' must sum to 1.0 and land on whole quarter",
+    "hours. Add your own split rules here as they come up."
+  ],
+  "split_rules": [],
+  "_event_type_comment": "Google Calendar event_type values that are never worked time.",
+  "exclude_event_types": [
+    "workingLocation",
+    "outOfOffice"
+  ]
+}

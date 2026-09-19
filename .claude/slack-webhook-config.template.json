@@ -1,0 +1,13 @@
+{
+  "_comment": "Copy this file to slack-webhook-config.json and paste your own incoming webhook URLs. Create one webhook per channel in your Slack workspace (Apps → Manage → Custom Integrations, or Workflow Builder). This file is gitignored and never shared.",
+  "assistant-channel": {
+    "channel": "#YOUR-ASSISTANT-CHANNEL",
+    "webhook_url": "PASTE_YOUR_ASSISTANT_CHANNEL_WEBHOOK_URL_HERE",
+    "description": "Private channel for your WIP summaries and automation outputs"
+  },
+  "customer-wip-staging": {
+    "channel": "#YOUR-CUSTOMER-WIP-CHANNEL",
+    "webhook_url": "PASTE_YOUR_CUSTOMER_WIP_CHANNEL_WEBHOOK_URL_HERE",
+    "description": "Private staging channel for customer-facing Session Recap posts, reviewed before forwarding to the customer channel"
+  }
+}

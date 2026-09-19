@@ -1,0 +1,7 @@
+# Python dependencies for Drax scripts.
+# Install with: pip3 install -r .claude/scripts/requirements.txt
+#
+# python-pptx is required by zdeck.py (slide builder), the per-account kickoff
+# builders, and read_pptx.py. The daily brief and hours scripts use only the
+# Python standard library and do not need this.
+python-pptx>=0.6.21

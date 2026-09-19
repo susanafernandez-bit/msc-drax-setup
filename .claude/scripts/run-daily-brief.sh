@@ -1,0 +1,193 @@
+#!/bin/bash
+# Runs the daily-brief skill headlessly for launchd (unattended morning run).
+# launchd starts processes in a bare environment, so set explicit paths.
+
+export PATH="/Users/alexis.smith/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+PROJECT_DIR="/Users/alexis.smith/Library/CloudStorage/GoogleDrive-alexis.smith@zendesk.com/My Drive/00 AVS Claude Code"
+BRIEF_FILE="$PROJECT_DIR/Claude | Admin/DAILY_BRIEF.md"
+LOG_DIR="/Users/alexis.smith/.claude/logs"
+mkdir -p "$LOG_DIR"
+STAMP="$(date '+%Y-%m-%d_%H%M%S')"
+LOG="$LOG_DIR/daily-brief_${STAMP}.log"
+
+# --- Wait for Google Drive to be mounted/ready (up to ~5 min) ---
+# The project lives in Google Drive. If the job fires before Drive has
+# finished mounting, the run dies. Poll until the folder is readable.
+DRIVE_READY=0
+for i in $(seq 1 30); do
+  if [ -d "$PROJECT_DIR" ] && [ -r "$PROJECT_DIR" ]; then
+    DRIVE_READY=1
+    break
+  fi
+  sleep 10
+done
+
+{
+  echo "=== Daily brief headless run: $(date '+%A %d %B %Y, %I:%M:%S %p %Z') ==="
+
+  if [ "$DRIVE_READY" -ne 1 ]; then
+    echo "=== ABORT: Google Drive not ready after 5 min ==="
+    osascript -e 'display notification "Google Drive was not ready. Brief did not run." with title "Daily Brief failed" sound name "Basso"' 2>/dev/null
+    exit 1
+  fi
+
+  cd "$PROJECT_DIR" || { echo "cd failed"; exit 1; }
+
+  # --- Run with a watchdog so a hung run can never stall forever ---
+  # macOS has no `timeout` binary, so run claude in the background and
+  # kill it if it exceeds the limit. A hang (e.g. an MCP server waiting on
+  # interactive auth) is then reported as a failure instead of silently
+  # running for hours.
+  TIMEOUT_SECS=2400  # 40 minutes. Raised from 1500 (25 min) on 27 Jul 2026
+                     # after the Monday run was killed at the limit and wrote
+                     # nothing. Measured durations: 20 Jul (Mon) 20m28s,
+                     # 21 Jul 20m08s, 22 Jul 20m03s, 23 Jul 18m33s. So healthy
+                     # runs were using ~80% of a 25 min budget, and Mondays are
+                     # the longest because the lookback goes back to Friday
+                     # (10 channels x 3 days instead of 1). This raise buys
+                     # headroom, it does not make the brief faster. The real fix
+                     # is moving the channel reads to the slack-scanner agent so
+                     # raw message text never enters the main context: roadmap
+                     # phases 3 and 4.
+                     #
+                     # Phase 4 was wired on 8 Aug 2026, so the channels now run
+                     # as concurrent subagents. From 12 Aug 2026 there are seven
+                     # of them: #apac-cx and #apac-all stopped being summarised.
+                     # LEAVE THIS AT 2400 until a
+                     # scheduled run has been measured with it: the point of the
+                     # watchdog is to surface a hang, and lowering it before
+                     # there is a measured post-phase-4 duration would just turn
+                     # a slow run into a failed one with nothing written. The
+                     # 7 Aug script extraction plus the 8 Aug rewiring are two
+                     # changes, so the first clean scheduled figure is the only
+                     # basis for trimming this.
+  TIMED_OUT=0
+
+  # Signal to the skill that this is the scheduled (wrapped) run, so it skips
+  # its own completion pop-up — this wrapper posts the macOS notification below.
+  export DAILY_BRIEF_VIA_WRAPPER=1
+
+  PROMPT="Run the daily-brief skill now for Lexie (Drax's Daily Brief capability). Run fully autonomously: do NOT ask any clarifying questions, do NOT wait for confirmation, just produce and deliver the brief end to end following the daily-brief skill exactly. If today is Monday, the Slack and activity lookback window must cover Saturday and Sunday as well (roughly the last 72 hours) instead of the usual 24 hours; on other weekdays use the standard 24-hour window. Save output to the locations defined in the skill, and ALWAYS write those files fresh even if a file dated today already exists — DAILY_BRIEF.md is overwritten every run, so an existing same-day file is not evidence the work is done and must not cause you to skip writing. Do NOT inspect the existing outputs, judge them complete and exit; regenerate and overwrite. The Product Update Radar (Step 1d) is EMAIL ONLY. Do NOT run 'python3 .claude/scripts/helpcentre_radar.py': the help centre was retired as a daily source on 14 August 2026, because the API exposes no true publication date and the script was silently reporting about half of what published. Do NOT read the #announcements-product Slack channel either: that source was retired on 11 August 2026 because it was being truncated to its first 2KB on most runs. The radar's only source is the dedicated mail query in Step 1d. The help centre is now swept ad hoc, prompted by the '_Product announcements checked:_' stamp that Step 2c part 3 reads from each profile: raise ONE row for all accounts when the oldest stamp is more than 14 days old, and do NOT call the help centre to produce that row. Internal Slack channels are ONE channel now, #apac-managed-services-team: do NOT read or summarise #apac-cx or #apac-all, both retired as summary sources on 12 August 2026. #apac-all is still read once for the Step 2 Slack auth probe and for nothing else, so discard that message and do not write it into the brief. Before writing DAILY_BRIEF.md you MUST run 'python3 .claude/scripts/scaffold_brief.py' with the flags today needs (--hours expanded if an hours trigger fired, --health-note and/or --packs if either is due) and then fill in the [bracketed] blanks in the file it writes. Do NOT read BRIEF_TEMPLATE.md: the script reads it for you and lays out the exact headings, fixed section order and every link already correct, and reading it whole is what killed the 11 August run. Then run 'python3 .claude/scripts/verify_brief.py' until it exits clean, and do checks 10 and 11 by hand from the skill file. Do NOT post anything to Slack. Note: DAILY_BRIEF_VIA_WRAPPER is set, so per Step 4 of the skill, SKIP the display-alert pop-up — this wrapper handles the notification."
+
+  # --- Model fallback chain ---
+  # Added 21 Aug 2026. The 20 Aug run died in seconds with "The model
+  # global.anthropic.claude-opus-5 is not available on your bedrock
+  # deployment", wrote nothing, and there was no fallback so the morning had
+  # no brief at all. Opus 5 was available again the next day, so treat it as
+  # intermittent on the Zendesk Bedrock gateway rather than switched off.
+  #
+  # First attempt takes whatever the CLI default is (no --model), so the brief
+  # tracks the best available model without this script needing maintenance
+  # every time the default moves. Only if that attempt fails ON MODEL
+  # AVAILABILITY does it retry down the chain. An empty entry means "no
+  # --model flag".
+  #
+  # The retry is deliberately narrow: it fires only when the output carries
+  # the Bedrock availability error. A timeout or any other failure breaks out
+  # immediately, because a run that got far enough to write files must never
+  # be started a second time, and retrying a 40 minute hang would just move
+  # the failure an hour later.
+  #
+  # 25 Aug 2026: the CLI default moved to Sonnet 5 ("model": "sonnet" in
+  # ~/.claude/settings.json). 26 Aug 2026: switched first attempt to sonnet[1m]
+  # (extended thinking) after standard Sonnet misidentified Wednesday as Monday
+  # and generated a completely incorrect brief. The brief is complex (124KB
+  # skill, multiple data sources) and needs the extended reasoning to handle
+  # it correctly.
+  #
+  # 3 Sep 2026: reverted to the CLI default (single empty entry, no --model
+  # flag) and removed the fallback chain, at Lexie's request. Verified today
+  # that the CLI default resolves to anthropic.glm-5.2[1m] in this Bedrock
+  # setup, not Sonnet: settings.json says "sonnet" but the Bedrock gateway has
+  # no sonnet alias mapping (only ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.2[1m] and
+  # ANTHROPIC_DEFAULT_FABLE_MODEL=kimi-k3), so the default falls through to the
+  # opus-tier model. If the run fails, Lexie triggers it manually rather than
+  # falling back to another model. The empty entry also fixes the notification
+  # mislabel: USED_MODEL becomes "CLI default", so the "Brief written by
+  # fallback model" branch below no longer fires for the primary.
+  MODEL_CHAIN=("")
+  RC=1
+  USED_MODEL=""
+  MODEL_UNAVAILABLE=0
+  ATTEMPT=0
+
+  for MODEL in "${MODEL_CHAIN[@]}"; do
+    ATTEMPT=$((ATTEMPT + 1))
+    ATTEMPT_OUT="$LOG_DIR/.brief_attempt_$$.out"
+
+    if [ -z "$MODEL" ]; then
+      echo "--- Attempt: CLI default model ---"
+      claude -p "$PROMPT" --permission-mode bypassPermissions >"$ATTEMPT_OUT" 2>&1 &
+    else
+      echo "--- Attempt: --model $MODEL ---"
+      claude -p "$PROMPT" --model "$MODEL" --permission-mode bypassPermissions >"$ATTEMPT_OUT" 2>&1 &
+    fi
+    CLAUDE_PID=$!
+
+    # Watchdog: wait up to TIMEOUT_SECS, then kill the run if still alive.
+    ( sleep "$TIMEOUT_SECS"; kill -0 "$CLAUDE_PID" 2>/dev/null && kill -TERM "$CLAUDE_PID" 2>/dev/null; sleep 5; kill -0 "$CLAUDE_PID" 2>/dev/null && kill -KILL "$CLAUDE_PID" 2>/dev/null ) &
+    WATCHDOG_PID=$!
+
+    wait "$CLAUDE_PID" 2>/dev/null
+    RC=$?
+    # If the run was killed by the watchdog, RC reflects the signal (>128).
+    if [ "$RC" -gt 128 ]; then TIMED_OUT=1; fi
+    # Stop the watchdog if the run finished on its own.
+    kill "$WATCHDOG_PID" 2>/dev/null
+
+    # Fold this attempt's output into the log, then test why it failed.
+    cat "$ATTEMPT_OUT"
+    MODEL_UNAVAILABLE=0
+    if grep -qi "is not available on your bedrock deployment" "$ATTEMPT_OUT"; then
+      MODEL_UNAVAILABLE=1
+    fi
+    rm -f "$ATTEMPT_OUT"
+
+    if [ "$RC" -eq 0 ]; then
+      USED_MODEL="${MODEL:-CLI default}"
+      break
+    fi
+
+    if [ "$TIMED_OUT" -eq 1 ] || [ "$MODEL_UNAVAILABLE" -ne 1 ]; then
+      break
+    fi
+
+    if [ "$ATTEMPT" -lt "${#MODEL_CHAIN[@]}" ]; then
+      echo "=== Model unavailable on Bedrock, falling back to the next model in the chain ==="
+    else
+      echo "=== Model unavailable on Bedrock and the chain is exhausted ==="
+    fi
+  done
+
+  echo "=== Exit code: $RC (timed_out=$TIMED_OUT, model=${USED_MODEL:-none succeeded}) ==="
+
+  # --- Notify + auto-open on success ---
+  if [ "$TIMED_OUT" -eq 1 ]; then
+    echo "=== TIMEOUT: run exceeded ${TIMEOUT_SECS}s and was killed ==="
+    osascript -e "display notification \"Timed out after $((TIMEOUT_SECS / 60)) min and was stopped. No brief written. Run /daily-brief manually.\" with title \"Daily Brief failed (timeout)\" sound name \"Basso\"" 2>/dev/null
+  elif [ "$RC" -eq 0 ]; then
+    # Slack may have been skipped (token expired) — the brief still ran. Detect
+    # the skip banner the skill writes so the notification tells Lexie to reconnect.
+    if grep -q "Slack section skipped" "$BRIEF_FILE" 2>/dev/null; then
+      echo "=== Slack skipped (token expired) — brief delivered without Slack ==="
+      osascript -e 'display notification "Brief ready (Slack skipped — token expired). Reconnect: /mcp reconnect slack, then /daily-brief --slack-backfill." with title "📬 Daily Brief Ready (Slack pending)" sound name "Glass"' 2>/dev/null
+    elif [ -n "$USED_MODEL" ] && [ "$USED_MODEL" != "CLI default" ]; then
+      # A fallback model produced the brief. Say which one, because the default
+      # was unavailable and the brief may read thinner than usual.
+      echo "=== Brief written by fallback model: $USED_MODEL ==="
+      osascript -e "display notification \"Brief ready, written by $USED_MODEL because the default was unavailable. Opening it now.\" with title \"📬 Daily Brief Ready (fallback model)\" sound name \"Glass\"" 2>/dev/null
+    else
+      osascript -e 'display notification "Your morning brief is ready. Opening it now." with title "📬 Daily Brief Ready" sound name "Glass"' 2>/dev/null
+    fi
+    # Open in VS Code explicitly. A bare `open` follows the system default for
+    # .md, which is Cursor on this Mac, so the app has to be named. Fall back to
+    # the system default if VS Code is missing.
+    open -a "Visual Studio Code" "$BRIEF_FILE" 2>/dev/null || open "$BRIEF_FILE" 2>/dev/null
+  elif [ "$MODEL_UNAVAILABLE" -eq 1 ]; then
+    echo "=== ABORT: no model in the fallback chain was available on Bedrock ==="
+    osascript -e 'display notification "No model in the fallback chain was available on Bedrock. No brief written. Run /daily-brief manually." with title "Daily Brief failed (no model)" sound name "Basso"' 2>/dev/null
+  else
+    osascript -e 'display notification "The brief run hit an error. Check the log." with title "Daily Brief failed" sound name "Basso"' 2>/dev/null
+  fi
+} >"$LOG" 2>&1

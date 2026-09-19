@@ -1,0 +1,55 @@
+# Real configs (templates are tracked, these are not)
+.claude/scripts/hours_ledger_config.json
+.claude/slack-webhook-config.json
+.claude/settings.local.json
+.claude/asana-config.json
+.claude/.consultant
+
+# Personal context
+CLAUDE.md
+Claude | BoB/
+Claude | Admin/
+Claude | EAC/
+Claude | About-Me/
+
+# Account-specific skills and decks
+.claude/skills/*-summary/
+.claude/scripts/build_*_kickoff.py
+
+# z3n knowledge base (starter example is tracked, the rest is not).
+# Included: knowledge/README.md and the generalised chat-eol guide only.
+# Adopters build their own via the harvest skill.
+.claude/skills/z3n/knowledge/guides/
+.claude/skills/z3n/knowledge/patterns/
+.claude/skills/z3n/knowledge/troubleshooting/
+.claude/skills/z3n/knowledge/examples/
+
+# Credentials and auth
+slack-auth.json
+.env
+.env.*
+
+# Node / experimental Slack posting
+node_modules/
+package.json
+package-lock.json
+slack-post.js
+slack-post-simple.js
+slack-debug.png
+
+# Personal / editor
+.cursor/
+AGENTS.md
+
+# Legacy and personal storage folders
+wip-automation/
+Claude | Skills/
+Claude | Templates/
+Claude | Read-Me/
+Claude | Outputs/
+Claude | z3n Resources/
+
+# Secrets and runtime
+.DS_Store
+*.bak
+*.bak-*

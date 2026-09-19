@@ -1,0 +1,467 @@
+#!/usr/bin/env python3
+"""Scaffold a new Assist account into Drax.
+
+Interactive by default. Builds the Phase 1 folder tree and starter files,
+copies a per-account Slack summary skill, and appends the account to
+hours_ledger_config.json. Prints a checklist of the manual edits that
+need account context or judgement.
+
+Use --dry-run to see every action without writing anything. This is the
+way to test against a throwaway account first.
+
+Proven-on-PBE checklist: see memory 'adding-an-account-to-drax'. This
+script automates Phase 1 and the clean appends; the rest stay manual.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CLAUDE_DIR = ROOT / ".claude"
+BOB = ROOT / "Claude | BoB"
+SKILLS = CLAUDE_DIR / "skills"
+SCRIPTS = CLAUDE_DIR / "scripts"
+LEDGER_CONFIG = SCRIPTS / "hours_ledger_config.json"
+SUMMARY_TEMPLATE = SKILLS / "cotality-summary" / "SKILL.md"
+TEMPLATE_SKILL = SKILLS / "_template-account-summary" / "SKILL.md"
+CONSULTANT_ID = CLAUDE_DIR / ".consultant"
+
+
+def read_consultant():
+    """Return (name, full_name) from .claude/.consultant, or (None, None)."""
+    if not CONSULTANT_ID.exists():
+        return None, None
+    data = {}
+    for line in CONSULTANT_ID.read_text().splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            data[k.strip()] = v.strip()
+    return data.get("name"), data.get("full_name")
+
+
+def ask(prompt, default=None):
+    suffix = f" [{default}]" if default else ""
+    val = input(f"{prompt}{suffix}: ").strip()
+    return val or (default or "")
+
+
+def confirm(prompt):
+    return input(f"{prompt} [y/N]: ").strip().lower() == "y"
+
+
+# ---------- starter content ----------
+
+PROFILE_TEMPLATE = """# Account Profile: {name} ({code})
+
+**Assist Health: rating not recorded** · _new account, added {today}_ · history: [Health Notes/{quarter}.md](<../../../Claude | Admin/Health Notes/{quarter}.md>)
+
+> _Profile built {today}. Replace this block with the handover summary once the knowledge transfer has happened. Anything marked `[not yet known]` is genuinely unknown._
+
+> **The rating is deliberately not green.** An unrecorded rating reads as unknown everywhere it is used; assuming green is how a struggling account gets no risk section in the health notes.
+
+---
+
+## Assist Engagement
+
+_{today}_ — rating not recorded
+
+_First session pending. Replace this block after the first WIP: one icon, one why-sentence, then a Watch list with named owners and dates._
+
+---
+
+## 1. Company Overview
+
+* **Industry:** [not yet known]
+* **Legal entity on the contract:** [not yet known]
+* **Locations:** [not yet known]
+* **Our Engagement:** Assist Core. 28 hours per month, hours do not carry over.
+
+---
+
+## 2. Key Stakeholders
+
+**Client Team:**
+* [not yet known]
+
+**Zendesk Team:**
+* **Lexie Smith** — Managed Services Consultant (Assist), from {today}
+* **CSM:** [not yet known]
+* **AE:** [not yet known]
+
+**The named primary contact matters contractually.** Assist requires one customer-side contact with admin access who coordinates their side. Establish who that is early.
+
+---
+
+## 3. Specific Preferences & Rules
+
+* **Terminology:** [not yet known]
+* **Timezone:** [not yet known]
+* **How they contact Assist:** [not yet known]
+
+---
+
+## 4. Technical Environment & Team Structure
+
+**Plan & Entitlements:**
+
+| Item | Value |
+|---|---|
+| Suite / Support plan tier | [not yet known] |
+| Agent seats | [not yet known] |
+| Subscription renewal | [not yet known] |
+| ARR | [not yet known] |
+
+**Instances / brands:** [not yet known]
+
+---
+
+## 5. Current Projects & Status
+
+_No projects recorded yet. Populate after the first WIP and discovery._
+
+---
+
+## 6. Active Risks & Issues
+
+- [not yet known]
+
+---
+
+## Hours History
+
+_No Salesforce export yet. Once the first export lands, read it with `python3 .claude/scripts/milestone_hours.py --code {code}`, not by hand._
+
+---
+
+## 7. Recent Decisions Log
+
+_None yet._
+
+---
+
+## 8. Wins & Progress
+
+_None recorded. Wins get tagged to the five Assist Foundational Goals: Foundational Excellence, Agent Efficiencies, Communication Channels, Self Service & Deflection, Data & Insights._
+
+---
+
+## 9. Business Context & Strategic Priorities
+
+[not yet known]
+
+---
+
+## 10. Recent Activity (Last 2 Weeks)
+
+_None yet._
+
+---
+
+## 11. Next Actions & Follow-ups
+
+- [ ] **Hold the first WIP and confirm the cadence** · Owner: Lexie
+- [ ] **Get access to the customer-facing Asana board and read it end to end** · Owner: Lexie
+- [ ] **Set the Assist Health rating after the first session** · Owner: Lexie
+
+---
+
+_Last major profile update: {today}_
+"""
+
+LATEST_TEMPLATE = """# {name} Slack Summaries - Latest Updates
+
+> **Quick View**: Newest first. Recent entries (last 14 days) show full detail; older entries compress to highlights. Full deep-dive record lives in `_ARCHIVE.md`.
+
+---
+"""
+
+ARCHIVE_TEMPLATE = """# {name} Slack Summaries - Full Archive
+
+> Complete detail record, newest first. Nothing is ever removed. For the scannable view see `_LATEST.md`.
+
+---
+"""
+
+
+# ---------- phase 1: folders + starter files ----------
+
+def folder_tree(folder_num, name, code):
+    base = BOB / f"{folder_num} CB | {name}"
+    inner = base / f"CB_{code} |"
+    return base, [
+        inner / "Profile" / "Slack Summaries",
+        inner / "Meeting Notes" / f"{code}_Meeting Prep",
+        inner / "Meeting Notes" / f"{code}_Processed Notes",
+        inner / "Meeting Notes" / f"{code}_Source Notes",
+        inner / "Hours Reports" / f"{code}_Salesforce Exports",
+        inner / "Hours Reports" / "Monthly Ledgers" / ".store",
+        inner / "Hours Reports" / "Weekly Reports",
+        inner / "Playbacks",
+        inner / "Presentations",
+        inner / "Projects",
+    ]
+
+
+def build_phase1(folder_num, name, code, dry):
+    base, dirs = folder_tree(folder_num, name, code)
+    today = date.today().isoformat()
+    quarter = f"{today[:4]}-Q{(int(today[5:7]) - 1) // 3 + 1}"
+    actions = []
+
+    for d in dirs:
+        actions.append(f"mkdir  {d.relative_to(ROOT)}")
+        if not dry:
+            d.mkdir(parents=True, exist_ok=True)
+
+    # starter files
+    slack_dir = dirs[0]
+    latest = slack_dir / "_LATEST.md"
+    archive = slack_dir / "_ARCHIVE.md"
+    profile = dirs[0].parent / f"{code.lower()}-account-profile.md"
+
+    files = [
+        (latest, LATEST_TEMPLATE.format(name=name)),
+        (archive, ARCHIVE_TEMPLATE.format(name=name)),
+        (profile, PROFILE_TEMPLATE.format(name=name, code=code, today=today, quarter=quarter)),
+    ]
+    for path, content in files:
+        actions.append(f"write  {path.relative_to(ROOT)}")
+        if not dry:
+            path.write_text(content)
+
+    return base, actions
+
+
+# ---------- phase 2: summary skill ----------
+
+def build_summary_skill(code, name, channel_name, dry):
+    target = SKILLS / f"{code.lower()}-summary"
+    skill_file = target / "SKILL.md"
+    actions = []
+
+    # Prefer the genericised template (the shared-repo path). It uses tokens
+    # [ACCOUNT], [CODE], [channel], [CONSULTANT], [CONSULTANT_FULL]. The
+    # consultant identity comes from .claude/.consultant, written by
+    # personalise.py. Fall back to cotality-summary (Lexie's own working path)
+    # when the template or the identity file is absent.
+
+    if TEMPLATE_SKILL.exists():
+        text = TEMPLATE_SKILL.read_text()
+        consultant, consultant_full = read_consultant()
+        # rewrite the frontmatter: the template ships as a non-invocable
+        # template; the copied skill must be invocable with the right name.
+        frontmatter = (
+            "---\n"
+            f"name: {code.lower()}-summary\n"
+            f"description: Generate a summary of #{channel_name} Slack channel activity\n"
+            "user-invocable: true\n"
+            "---"
+        )
+        if text.startswith("---"):
+            _, _, body = text.partition("---\n")
+            body = body.split("---", 1)[1]
+            text = frontmatter + body
+        text = text.replace("[ACCOUNT]", name)
+        text = text.replace("[CODE]", code)
+        text = text.replace("[code]", code.lower())
+        text = text.replace("[channel]", channel_name)
+        if consultant:
+            text = text.replace("[CONSULTANT]", consultant)
+            text = text.replace("[CONSULTANT_FULL]", consultant_full or consultant)
+            source = "from _template-account-summary"
+        else:
+            # leave consultant tokens as placeholders; adopter fills via /personalise
+            source = "from _template-account-summary (consultant placeholders left — run /personalise)"
+        actions.append(f"mkdir  {target.relative_to(ROOT)}")
+        actions.append(f"write  {skill_file.relative_to(ROOT)} ({source})")
+        if not dry:
+            target.mkdir(parents=True, exist_ok=True)
+            skill_file.write_text(text)
+        return actions
+
+    if SUMMARY_TEMPLATE.exists():
+        text = SUMMARY_TEMPLATE.read_text()
+        text = text.replace("cotality-summary", f"{code.lower()}-summary")
+        text = text.replace("#cx-cotality", f"#{channel_name}")
+        text = text.replace("Cotality", name)
+        text = text.replace("COT", code)
+        # genericise the Cotality-specific zero-count example in the body
+        text = text.replace(
+            "On 27 July 2026 the daily brief reported `#cx-cotality` as 0 new messages when Paul Eccarius had answered a question Richard Winston put directly to Lexie, and Richard had closed the thread on the Sunday. Both were replies on a 23 July parent, invisible to a time-filtered channel read.",
+            "A past miss on a low-volume channel: the brief reported zero new messages when two replies had in fact landed on an older parent thread, invisible to a time-filtered read.",
+        )
+        # genericise the Cotality-specific "two real misses" dates
+        text = text.replace(
+            "Two real misses: 31 July 2026, a parallel AI build written as pressure on the Assist hours; 3 August 2026, an invented action to confirm an AI Expert session date. Both reached disk before Lexie caught them.",
+            "Two kinds of miss have reached disk before being caught: a parallel AI build written as pressure on the Assist hours, and an invented action to confirm an AI Expert session date. Watch the sort, not just the content.",
+        )
+        # blank the account-specific context section down to a placeholder
+        marker = "## Account context that changes how you read this channel"
+        if marker in text:
+            before, _ = text.split(marker, 1)
+            text = before + marker + "\n\n_Populate after the first few WIPs. This section holds the account-specific reading notes: who posts in the channel, which workstreams are not Lexie's, and anything that changes how an item should be read._\n"
+
+        actions.append(f"mkdir  {target.relative_to(ROOT)}")
+        actions.append(f"write  {skill_file.relative_to(ROOT)} (from cotality-summary)")
+        if not dry:
+            target.mkdir(parents=True, exist_ok=True)
+            skill_file.write_text(text)
+        return actions
+
+    actions.append("SKIP   no summary-skill template found (neither _template-account-summary nor cotality-summary)")
+    return actions
+
+
+# ---------- mechanical append: hours_ledger_config.json ----------
+
+def append_ledger_config(folder_num, name, code, domain, dry):
+    if not LEDGER_CONFIG.exists():
+        return [f"SKIP   {LEDGER_CONFIG.name} not found"]
+    actions = []
+    folder = f"Claude | BoB/{folder_num} CB | {name}/CB_{code} | Hours Reports"
+    names = [name, name.lower(), code]
+    entry = {
+        "code": code,
+        "name": name,
+        "active": True,
+        "folder": folder,
+        "names": names,
+        "aliases": [],
+        "domains": [domain] if domain else [],
+    }
+
+    if dry:
+        data = json.loads(LEDGER_CONFIG.read_text())
+        actions.append(f"would append to {LEDGER_CONFIG.name}: {json.dumps(entry, ensure_ascii=False)}")
+        # sanity: check for duplicate code
+        existing = {a.get("code") for a in data.get("accounts", [])}
+        if code in existing:
+            actions.append(f"WARN   code {code} already exists in {LEDGER_CONFIG.name}")
+        return actions
+
+    data = json.loads(LEDGER_CONFIG.read_text())
+    existing = {a.get("code") for a in data.get("accounts", [])}
+    if code in existing:
+        return [f"SKIP   code {code} already exists in {LEDGER_CONFIG.name}, not appended"]
+    data["accounts"].append(entry)
+    LEDGER_CONFIG.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    actions.append(f"append {code} to {LEDGER_CONFIG.name}")
+    return actions
+
+
+# ---------- manual checklist ----------
+
+def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
+    folder = f"Claude | BoB/{folder_num} CB | {name}"
+    rows = [
+        ("Claude | Admin/slack-channels.md",
+         f"Add one row: channel #{channel_name} (ID {channel_id}), type client, "
+         f"output path {folder}/CB_{code} | Profile/Slack Summaries"),
+        ("Claude | Admin/DELIVERABLES.md (health notes table)",
+         f"Add a {code} column before 'Submitted to spreadsheet'. "
+         f"Mark prior months n/a (account not held). Current month stays blank (due)."),
+        ("Claude | Admin/DELIVERABLES.md (Value Playback table)",
+         f"Add a {code} row if the table is keyed by account."),
+        ("Claude | Admin/Health Notes/{quarter}.md",
+         f"Add a baseline entry for {code}."),
+        ("CLAUDE.md (portfolio table)",
+         f"Add a row: {name} | {code} | `{folder_num} CB | {name}` | state, handover note."),
+        ("CLAUDE.md (account count line above the table)",
+         f"Update the count if it says 'Five accounts' or similar."),
+        ("Claude | Admin/client-interests.md",
+         f"Add the client's roadmap interests once known from the handover."),
+        (".claude/skills/daily-brief/SKILL.md (6 spots)",
+         "channel table, Part 5 account rows, Step 3b profile list, Step 3b section order, billable split, wins-harvest sources."),
+        (".claude/skills/daily-brief/BRIEF_TEMPLATE.md (5 spots)",
+         "hours one-liner, hours table, client activity table, Next Actions table, link reference block."),
+        (".claude/skills/hours-report", f"Add {code} to the account list."),
+        (".claude/skills/meeting-prep (2 spots)", f"Add {code} to the account list in both places."),
+        (".claude/skills/process-wip", f"Add {code} to the account list."),
+        (".claude/skills/weekly-timesheet", f"Add {code} to the account list."),
+        (".claude/skills/z3n (2 spots)", f"Add {code} to the account list in both places."),
+        (".claude/DRAX_CONFIG.md (2 spots)", f"Add {code} where accounts are listed."),
+        ("Claude | Admin/bob.md", f"Add {code} if it holds an account list."),
+        (".claude/agent-roadmap.md (count sweep)",
+         "Sweep prose for hard-coded portfolio counts ('four accounts', skill lists). Nothing checks it."),
+    ]
+    if entity:
+        rows.append(("Salesforce project name",
+                     f"Confirm the legal-entity project string for {code} is '{entity}'. "
+                     f"A customer can have two projects; never derive from a pattern."))
+    return rows
+
+
+# ---------- main ----------
+
+def main():
+    ap = argparse.ArgumentParser(description="Scaffold a new Assist account into Drax.")
+    ap.add_argument("--dry-run", action="store_true", help="Print every action, write nothing.")
+    ap.add_argument("--code", help="Account code (e.g. AMY). Skips the prompt.")
+    ap.add_argument("--name", help="Account name (e.g. Amaysim). Skips the prompt.")
+    ap.add_argument("--folder-num", help="Folder number (e.g. 08). Skips the prompt.")
+    ap.add_argument("--channel-name", help="Slack channel name without # (e.g. cx-amaysim).")
+    ap.add_argument("--channel-id", help="Slack channel ID.")
+    ap.add_argument("--domain", help="Customer email domain (optional).")
+    ap.add_argument("--entity", help="Salesforce legal entity / project name (optional).")
+    ap.add_argument("--yes", "-y", action="store_true", help="Skip the confirmation prompt.")
+    args = ap.parse_args()
+
+    print("=== Drax account scaffold ===\n")
+    code = (args.code or ask("Account code (uppercase, e.g. AMY)")).upper()
+    name = args.name or ask("Account name (e.g. Amaysim)")
+    folder_num = args.folder_num or ask("Folder number (e.g. 08)")
+    channel_name = args.channel_name or ask("Slack channel name without # (e.g. cx-amaysim)")
+    channel_id = args.channel_id or ask("Slack channel ID (e.g. CN1JKMD8T)")
+    domain = args.domain if args.domain is not None else ask("Customer email domain (optional, press Enter to skip)")
+    entity = args.entity if args.entity is not None else ask("Salesforce legal entity / project name (optional, press Enter to skip)")
+
+    if not (code and name and folder_num and channel_name):
+        print("\nCode, name, folder number and channel name are all required. Stopping.")
+        sys.exit(1)
+
+    print(f"\nCode: {code}  Name: {name}  Folder: {folder_num}  Channel: #{channel_name}")
+    if args.dry_run:
+        print("DRY RUN: nothing will be written.\n")
+    else:
+        if not args.yes and not confirm("Proceed?"):
+            print("Stopped. Nothing written.")
+            sys.exit(0)
+
+    all_actions = []
+
+    print("--- Phase 1: folders + starter files ---")
+    base, a = build_phase1(folder_num, name, code, args.dry_run)
+    all_actions.extend(a)
+    for x in a:
+        print(f"  {x}")
+
+    print("\n--- Phase 2: Slack summary skill ---")
+    a = build_summary_skill(code, name, channel_name, args.dry_run)
+    all_actions.extend(a)
+    for x in a:
+        print(f"  {x}")
+
+    print("\n--- Mechanical append: hours_ledger_config.json ---")
+    a = append_ledger_config(folder_num, name, code, domain, args.dry_run)
+    all_actions.extend(a)
+    for x in a:
+        print(f"  {x}")
+
+    print("\n--- Manual edits remaining (need account context or judgement) ---")
+    quarter = f"{date.today().year}-Q{(date.today().month - 1) // 3 + 1}"
+    for target, what in manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
+        print(f"  {target}")
+        print(f"    {what}")
+
+    print(f"\nDone. {len(all_actions)} automated action(s)" + (" (dry run, nothing written)." if args.dry_run else "."))
+    print("Four things need no work: check_rolling_files.py, check_profile_dates.py, "
+          "hours_ledger.py and drax-health discover accounts from the folders and config.")
+
+
+if __name__ == "__main__":
+    main()

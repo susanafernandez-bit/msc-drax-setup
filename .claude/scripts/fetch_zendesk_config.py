@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""
+Fetch Zendesk configuration via API.
+
+Pulls the account's configuration from a Zendesk instance and saves each object
+type as its own JSON file. 32 endpoints across two groups, `--list` to see them.
+
+Built: 20 August 2026
+Reason: Chrome extension inverts negated operators (is_not -> is), breaking
+        config analysis. API returns correct operators.
+Updated: 21 August 2026
+        - Added 13 endpoints (views, macros, groups, group memberships, custom
+          roles, apps, schedules, user fields, organisation fields, dynamic
+          content, support addresses, brands, agents). Group memberships and
+          custom roles cover the two known gaps in Julie Mathevet's Chrome
+          extension export.
+        - Added 11 more for full account reviews: trigger categories, group SLA
+          policies, custom statuses, tags, account settings, workspaces,
+          webhooks, targets, locales, sharing agreements, deletion schedules.
+        - Response keys are now detected rather than trusted. Zendesk's
+          reference pages collapse their example responses, so the wrapper key
+          for several endpoints cannot be read from the documentation. The
+          expected key is a hint and the fallback is reported in the output.
+        - Account settings returns one object, not a list, so it has its own
+          fetch path.
+        - Fixed pagination: passing page[size] switches Zendesk to CURSOR
+          pagination, which returns links.next / meta.has_more instead of
+          next_page. The old code only read next_page, so any endpoint with
+          more than 100 records stopped silently at 100.
+        - A single endpoint failing (403 on an Enterprise-only endpoint, for
+          example) now skips that endpoint instead of killing the whole run.
+        - 429 rate limits now wait and retry rather than exiting.
+Updated: 10 September 2026
+        - Added 3 Help Center endpoints (articles, sections, categories) in a
+          "helpcenter" group. The ticketing endpoints are the "ticketing" group.
+          --only and --skip accept group names as well as endpoint names, so
+          --skip helpcenter keeps a config-only pull lean and --only helpcenter
+          pulls just the KB layer. articles includes full body HTML and pulls
+          the default brand only; a multi-brand account needs a per-brand_id
+          run or the search endpoint with multibrand=true.
+
+Usage:
+    python3 fetch_zendesk_config.py
+    python3 fetch_zendesk_config.py --list
+    python3 fetch_zendesk_config.py --only triggers,macros,views
+    python3 fetch_zendesk_config.py --skip agents
+    python3 fetch_zendesk_config.py --only helpcenter
+    python3 fetch_zendesk_config.py --skip helpcenter
+
+    Prompts for credentials or reads from .env in the current folder.
+    Output: ./zendesk_config_<subdomain>/<name>.json
+
+Security:
+    - GET requests only. This script cannot change anything in the instance.
+    - Credentials can be saved to .env for reuse. .env belongs in .gitignore.
+    - Delete .env and revoke the API token when the analysis is complete.
+    - agents.json holds staff names and email addresses (personal data).
+      Everything else is configuration only. Use --skip agents if not needed.
+"""
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+
+# name, endpoint, expected JSON key, extra params, shape, note
+#
+# The expected key is a hint, not a contract. Zendesk's reference pages collapse
+# their example responses, so several of these keys could not be verified from
+# the documentation. find_key() falls back to the first list in the response and
+# says so in the output, which is why a wrong hint is survivable.
+#
+# Shape is "list" for a collection or "object" for a single record
+# (account settings is the only object).
+ENDPOINTS = [
+    ("triggers",            "/api/v2/triggers.json",                  "triggers",            {"page[size]": 100, "include": "usage_1h,usage_24h,usage_7d,usage_30d"}, "list",   "business rules on ticket create/update (sideloads fire counts: usage_1h/24h/7d/30d)"),
+    ("trigger_categories",  "/api/v2/trigger_categories",             "trigger_categories",  {"page[size]": 100}, "list",   "trigger category names, joins to category_id in triggers"),
+    ("automations",         "/api/v2/automations.json",               "automations",         {"page[size]": 100, "include": "usage_1h,usage_24h,usage_7d,usage_30d"}, "list",   "time-based rules (sideloads tickets processed: usage_1h/24h/7d/30d)"),
+    ("ticket_forms",        "/api/v2/ticket_forms",                   "ticket_forms",        None,                "list",   "forms and their field order"),
+    ("ticket_fields",       "/api/v2/ticket_fields",                  "ticket_fields",       None,                "list",   "all ticket fields, system and custom"),
+    ("custom_statuses",     "/api/v2/custom_statuses",                "custom_statuses",     None,                "list",   "custom ticket statuses, active and inactive"),
+    ("sla_policies",        "/api/v2/slas/policies.json",             "sla_policies",        None,                "list",   "SLA policies, filters and targets"),
+    ("group_sla_policies",  "/api/v2/group_slas/policies",            "sla_policies",        None,                "list",   "group SLA policies (Enterprise, admin only)"),
+    ("views",               "/api/v2/views.json",                     "views",               {"page[size]": 100}, "list",   "views, shared and personal visible to you"),
+    ("macros",              "/api/v2/macros.json",                    "macros",              {"page[size]": 100, "include": "usage_1h,usage_24h,usage_7d,usage_30d"}, "list",   "macros, shared and your own personal ones (sideloads use counts: usage_1h/24h/7d/30d; gated to Support Professional / Suite Growth+)"),
+    # workspaces and targets reject page[size] with a 400 (verified 21 August 2026,
+    # "page must be an integer"), so they are left on offset pagination.
+    ("workspaces",          "/api/v2/workspaces",                     "workspaces",          None,                "list",   "contextual workspaces (Enterprise)"),
+    ("groups",              "/api/v2/groups.json",                    "groups",              {"page[size]": 100}, "list",   "agent groups"),
+    ("group_memberships",   "/api/v2/group_memberships.json",         "group_memberships",   {"page[size]": 100}, "list",   "which agents are in which groups (user_id + group_id)"),
+    ("custom_roles",        "/api/v2/custom_roles.json",              "custom_roles",        None,                "list",   "custom agent roles (Enterprise only)"),
+    ("apps",                "/api/v2/apps/installations.json",        "installations",       None,                "list",   "installed apps and their settings"),
+    ("webhooks",            "/api/v2/webhooks",                       "webhooks",            {"page[size]": 100}, "list",   "webhooks, where triggers send data externally"),
+    ("targets",             "/api/v2/targets",                        "targets",             None,                "list",   "targets. URL and branded targets stopped working Oct 2024, email targets still live"),
+    ("schedules",           "/api/v2/business_hours/schedules.json",  "schedules",           None,                "list",   "business hours schedules and holidays"),
+    ("user_fields",         "/api/v2/user_fields.json",               "user_fields",         {"page[size]": 100}, "list",   "custom user fields"),
+    ("organization_fields", "/api/v2/organization_fields",            "organization_fields", {"page[size]": 100}, "list",   "custom organisation fields"),
+    ("dynamic_content",     "/api/v2/dynamic_content/items.json",     "items",               {"page[size]": 100}, "list",   "dynamic content items and variants"),
+    ("support_addresses",   "/api/v2/recipient_addresses.json",       "recipient_addresses", {"page[size]": 100}, "list",   "support email addresses"),
+    ("brands",              "/api/v2/brands.json",                    "brands",              {"page[size]": 100}, "list",   "brands"),
+    ("locales",             "/api/v2/locales",                        "locales",             None,                "list",   "translation locales available to the account"),
+    ("sharing_agreements",  "/api/v2/sharing_agreements",             "sharing_agreements",  None,                "list",   "ticket sharing agreements with other accounts"),
+    ("deletion_schedules",  "/api/v2/deletion_schedules",             "deletion_schedules",  None,                "list",   "data retention / deletion schedules (admin only)"),
+    ("tags",                "/api/v2/tags",                           "tags",                {"page[size]": 100}, "list",   "the 20,000 most-used tags of the last 60 days"),
+    ("account_settings",    "/api/v2/account/settings",               "settings",            None,                "object", "every account-level setting in one object"),
+    ("agents",              "/api/v2/users.json",                     "users",               {"page[size]": 100, "role[]": ["agent", "admin"]}, "list", "agents and admins (CONTAINS PERSONAL DATA)"),
+    # Help Center (Guide). Group: helpcenter. Select with --only helpcenter,
+    # skip with --skip helpcenter. articles pulls the default brand only; a
+    # multi-brand account needs a separate run per brand_id, or use the search
+    # endpoint with multibrand=true for a cross-brand keyword search.
+    ("articles",            "/api/v2/help_center/articles",           "articles",            {"page[size]": 100}, "list",   "Help Center articles (default brand, includes body HTML)"),
+    ("sections",            "/api/v2/help_center/sections",           "sections",            {"page[size]": 100}, "list",   "Help Center sections"),
+    ("categories",          "/api/v2/help_center/categories",         "categories",          {"page[size]": 100}, "list",   "Help Center categories"),
+]
+
+PII_ENDPOINTS = {"agents"}
+
+HELP_CENTER = {"articles", "sections", "categories"}
+
+GROUPS = {
+    "ticketing":  [e[0] for e in ENDPOINTS if e[0] not in HELP_CENTER],
+    "helpcenter": [e[0] for e in ENDPOINTS if e[0] in HELP_CENTER],
+}
+
+# Keys that are pagination scaffolding, never the payload
+META_KEYS = {"meta", "links", "next_page", "previous_page", "count", "before_url",
+             "after_url", "before_cursor", "after_cursor"}
+
+
+def load_env():
+    """Load credentials from .env file if it exists."""
+    env_file = Path(".env")
+    if not env_file.exists():
+        return None
+
+    env = {}
+    with open(env_file) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                env[key] = value
+
+    required = ["ZENDESK_EMAIL", "ZENDESK_TOKEN", "ZENDESK_SUBDOMAIN"]
+    if all(key in env for key in required):
+        return env
+    return None
+
+
+def save_env(email, token, subdomain):
+    """Save credentials to .env file."""
+    env_content = f"""ZENDESK_EMAIL={email}
+ZENDESK_TOKEN={token}
+ZENDESK_SUBDOMAIN={subdomain}
+"""
+    with open(".env", "w") as f:
+        f.write(env_content)
+    print("\n✓ Credentials saved to .env")
+
+
+def check_gitignore():
+    """Check if .env is in .gitignore."""
+    gitignore = Path(".gitignore")
+    if not gitignore.exists():
+        print("\n⚠️  WARNING: No .gitignore found. Create one and add '.env' to it.")
+        return
+
+    with open(gitignore) as f:
+        if ".env" not in f.read():
+            print("\n⚠️  WARNING: .env not in .gitignore. Add it to prevent committing credentials.")
+
+
+def get_credentials():
+    """Get credentials from .env or prompt user."""
+    env = load_env()
+
+    if env:
+        print("✓ Credentials loaded from .env")
+        return env["ZENDESK_EMAIL"], env["ZENDESK_TOKEN"], env["ZENDESK_SUBDOMAIN"]
+
+    print("No .env file found. Enter credentials:\n")
+    email = input("Zendesk email: ").strip()
+    token = input("API token: ").strip()
+    subdomain = input("Subdomain (e.g., 'zipmoneyau'): ").strip()
+
+    save = input("\nSave credentials to .env for future runs? (y/n): ").strip().lower()
+    if save == "y":
+        save_env(email, token, subdomain)
+        check_gitignore()
+
+    return email, token, subdomain
+
+
+def next_url(data):
+    """
+    Return the URL for the next page, or None.
+
+    Zendesk uses two pagination styles:
+      - cursor  (triggered by page[size]): links.next, stop when meta.has_more is false
+      - offset  (the older style):         next_page, stop when it is null
+    """
+    meta = data.get("meta")
+    links = data.get("links")
+    if isinstance(meta, dict) and isinstance(links, dict):
+        if meta.get("has_more"):
+            return links.get("next")
+        return None
+
+    return data.get("next_page")
+
+
+def find_key(data, expected):
+    """
+    Return the response key holding the payload.
+
+    Prefers the expected key. Falls back to the first list in the response that
+    is not pagination scaffolding, because several endpoints' wrapper keys are
+    not visible in Zendesk's documentation. Returns (key, used_fallback).
+    """
+    if isinstance(data.get(expected), list):
+        return expected, False
+
+    for candidate, value in data.items():
+        if candidate in META_KEYS:
+            continue
+        if isinstance(value, list):
+            return candidate, True
+
+    return None, False
+
+
+def fetch_object(endpoint, key, auth, subdomain, params=None):
+    """Fetch a single-object endpoint (account settings). Returns a dict or None."""
+    url = f"https://{subdomain}.zendesk.com{endpoint}"
+
+    try:
+        response = requests.get(url, auth=auth, params=params, timeout=60)
+    except requests.exceptions.RequestException as exc:
+        print(f"  ✗ {exc}")
+        return None
+
+    if response.status_code == 401:
+        print("\n✗ Authentication failed. Check your email and API token.")
+        sys.exit(1)
+
+    if response.status_code in (403, 404):
+        print(f"  – not available on this instance ({response.status_code}), skipped")
+        return None
+
+    if response.status_code != 200:
+        print(f"  ✗ Error {response.status_code}: {response.text[:200]}")
+        return None
+
+    data = response.json()
+    payload = data.get(key)
+    if isinstance(payload, dict):
+        return payload
+
+    print(f"  note: expected key '{key}' not found, saving the whole response")
+    return data
+
+
+def fetch(endpoint, key, auth, subdomain, params=None, label=""):
+    """
+    Fetch every page from an endpoint. Returns a list, or None if the endpoint
+    is unavailable on this instance (403/404) so the run can continue.
+    """
+    url = f"https://{subdomain}.zendesk.com{endpoint}"
+    all_items = []
+    page = 1
+    retries = 0
+
+    while url:
+        try:
+            response = requests.get(
+                url,
+                auth=auth,
+                params=params if page == 1 else None,
+                timeout=60,
+            )
+        except requests.exceptions.Timeout:
+            print("  ✗ Request timed out. Check your network connection.")
+            return None
+        except requests.exceptions.ConnectionError:
+            print("  ✗ Connection error. Check your network connection.")
+            return None
+
+        if response.status_code == 401:
+            print("\n✗ Authentication failed. Check your email and API token.")
+            sys.exit(1)
+
+        if response.status_code == 429:
+            if retries >= 3:
+                print("  ✗ Rate limited three times. Skipping.")
+                return None
+            wait = int(response.headers.get("Retry-After", 60))
+            retries += 1
+            print(f"  … rate limited, waiting {wait}s then retrying")
+            time.sleep(wait)
+            continue
+
+        if response.status_code in (403, 404):
+            print(f"  – not available on this instance ({response.status_code}), skipped")
+            return None
+
+        if response.status_code != 200:
+            print(f"  ✗ Error {response.status_code}: {response.text[:200]}")
+            return None
+
+        data = response.json()
+        actual_key, used_fallback = find_key(data, key)
+        if actual_key is None:
+            print(f"  ✗ No list found in the response. Keys: {list(data.keys())}")
+            return None
+        if used_fallback and page == 1:
+            print(f"  note: expected key '{key}' not present, reading '{actual_key}'")
+
+        items = data[actual_key]
+        all_items.extend(items)
+        if page > 1 or next_url(data):
+            print(f"  page {page}: {len(items)} (running total {len(all_items)})")
+
+        url = next_url(data)
+        page += 1
+
+    return all_items
+
+
+def expand_names(tokens):
+    """Expand group names to their endpoint names. Endpoint names pass through."""
+    result = []
+    for token in tokens:
+        if token in GROUPS:
+            result.extend(GROUPS[token])
+        else:
+            result.append(token)
+    return result
+
+
+def main():
+    names = [e[0] for e in ENDPOINTS]
+
+    parser = argparse.ArgumentParser(description="Fetch Zendesk configuration via API (GET only).")
+    parser.add_argument("--only", help="Comma-separated list of endpoints or groups to fetch")
+    parser.add_argument("--skip", help="Comma-separated list of endpoints or groups to leave out")
+    parser.add_argument("--brand-id", help="Brand ID for Help Center endpoints (pull brands first to find IDs)")
+    parser.add_argument("--list", action="store_true", help="List available endpoints and exit")
+    args = parser.parse_args()
+
+    if args.list:
+        print("\nAvailable endpoints:\n")
+        for name, _endpoint, _key, _params, _shape, note in ENDPOINTS:
+            group = "helpcenter" if name in HELP_CENTER else "ticketing"
+            print(f"  {name:<20} {note}  [{group}]")
+        print(f"\nGroups: {', '.join(GROUPS.keys())}")
+        print("  --only helpcenter    pull articles, sections, categories")
+        print("  --skip helpcenter    pull everything except Help Center")
+        print("  --only ticketing     pull all config endpoints, no Help Center")
+        print("  --brand-id ID        pull Help Center for one brand (run --only brands first)")
+        print()
+        return
+
+    selected = ENDPOINTS
+    if args.only:
+        raw = [n.strip() for n in args.only.split(",") if n.strip()]
+        unknown = [n for n in raw if n not in names and n not in GROUPS]
+        if unknown:
+            print(f"\n✗ Unknown endpoint or group(s): {', '.join(unknown)}")
+            print(f"  Endpoints: {', '.join(names)}")
+            print(f"  Groups: {', '.join(GROUPS.keys())}\n")
+            sys.exit(1)
+        wanted = expand_names(raw)
+        selected = [e for e in ENDPOINTS if e[0] in wanted]
+    if args.skip:
+        raw = [n.strip() for n in args.skip.split(",") if n.strip()]
+        unknown = [n for n in raw if n not in names and n not in GROUPS]
+        if unknown:
+            print(f"\n✗ Unknown endpoint or group(s): {', '.join(unknown)}")
+            print(f"  Endpoints: {', '.join(names)}")
+            print(f"  Groups: {', '.join(GROUPS.keys())}\n")
+            sys.exit(1)
+        dropped = set(expand_names(raw))
+        selected = [e for e in selected if e[0] not in dropped]
+
+    if args.brand_id:
+        selected = [
+            (name, endpoint, key, {**(params or {}), "brand_id": args.brand_id}, shape, note)
+            if name in HELP_CENTER else (name, endpoint, key, params, shape, note)
+            for name, endpoint, key, params, shape, note in selected
+        ]
+
+    if not selected:
+        print("\n✗ Nothing left to fetch.\n")
+        sys.exit(1)
+
+    print("\n=== Zendesk Configuration Fetch ===\n")
+
+    email, token, subdomain = get_credentials()
+    auth = (f"{email}/token", token)
+
+    print(f"\nFetching {len(selected)} endpoint(s) from {subdomain}.zendesk.com")
+    if args.brand_id:
+        print(f"Help Center brand_id: {args.brand_id}")
+    print()
+
+    results = {}
+    skipped = []
+
+    for name, endpoint, key, params, shape, _note in selected:
+        print(f"{name}...")
+        if shape == "object":
+            payload = fetch_object(endpoint, key, auth, subdomain, params)
+        else:
+            payload = fetch(endpoint, key, auth, subdomain, params, name)
+
+        if payload is None:
+            skipped.append(name)
+            continue
+
+        results[name] = payload
+        unit = "setting groups" if shape == "object" else ""
+        print(f"  ✓ {len(payload)} {unit}".rstrip() + "\n")
+
+    if not results:
+        print("\n✗ Nothing fetched. Check the credentials and the token's permissions.\n")
+        sys.exit(1)
+
+    output_dir = Path(f"zendesk_config_{subdomain}")
+    output_dir.mkdir(exist_ok=True)
+
+    print(f"\nSaving to: {output_dir.absolute()}\n")
+    for name, payload in sorted(results.items()):
+        filepath = output_dir / f"{name}.json"
+        with open(filepath, "w") as f:
+            json.dump(payload, f, indent=2)
+        size_kb = filepath.stat().st_size / 1024
+        flag = "  ← personal data" if name in PII_ENDPOINTS else ""
+        unit = "setting groups" if isinstance(payload, dict) else "records"
+        print(f"  {name}.json  {len(payload)} {unit}, {size_kb:,.0f} KB{flag}")
+
+    if skipped:
+        print(f"\nSkipped (not available or errored): {', '.join(skipped)}")
+
+    print("\n⚠️  SECURITY REMINDER:")
+    print("  1. Delete .env when the analysis is complete")
+    print("  2. Revoke the API token in Zendesk Admin Center")
+    print("  3. agents.json holds staff names and emails. Everything else is")
+    print("     configuration only, no customer data.")
+    print()
+
+
+if __name__ == "__main__":
+    main()

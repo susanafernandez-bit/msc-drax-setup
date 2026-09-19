@@ -1,0 +1,125 @@
+---
+name: setup
+description: First-run setup wizard for an adopter. Walks a fresh clone through personalising the files, installing dependencies and helper scripts, and connecting Slack, Google Calendar, Apple Mail and Salesforce. Branches to a borrow mode if an existing Claude setup is detected.
+user-invocable: true
+---
+
+# Setup Wizard Skill
+
+This is the first-run wizard for an adopter picking up Drax. It wraps `.claude/scripts/personalise.py` and the install/connection steps into one guided flow that runs in the chat, the same way as every other Drax command.
+
+It auto-triggers on a fresh clone via a session-start hook that checks for a missing `CLAUDE.md`. It can also be run manually with `/setup` at any time.
+
+## The two modes
+
+The wizard checks whether the person already has a Claude setup (a `CLAUDE.md` that is not the template, or skills already in `.claude/skills/` that are not Drax's). If they do, it offers a choice:
+
+- **Full setup**: adopt Drax as the whole workspace. This is the path for a fresh clone.
+- **Borrow**: copy specific pieces into their existing setup without touching the rest.
+
+## Full setup flow
+
+Run these steps in order. Wait for the adopter to confirm each external step before moving on.
+
+### 1. Collect personal details
+
+Ask for, one at a time or all at once (their preference):
+- casual name (replaces the original consultant's name)
+- full name (replaces the original consultant's full name)
+- Zendesk email
+- assistant Slack channel name, without the #
+- customer-wip staging channel name, without the #
+- Mac username (the name of their home folder)
+
+**Do not display the original consultant's real values.** The confirmation table shows generic labels in the "What gets swapped" column and the adopter's values in the "Yours" column. The script swaps the real values underneath; the wizard just never prints them.
+
+### 2. Run the personalise swap
+
+Confirm the table, then run the script with all values as flags plus `--yes`:
+
+```
+python3 .claude/scripts/personalise.py --yes \
+  --name "Jane" --full-name "Jane Doe" \
+  --email "jane.doe@zendesk.com" \
+  --assistant-channel "jane-assistant" \
+  --wip-channel "jane-customer-wips" \
+  --home "/Users/jsmith"
+```
+
+Always pass every flag and `--yes`. Never omit a flag: the script prompts the terminal for any missing value, and the terminal cannot read input from this chat.
+
+Note: `personalise.py` needs a `--home` flag for the home-path swap. If it does not yet accept `--home`, tell the adopter the home path will be handled in the next step and flag this as a build gap to fix.
+
+### 3. Install Python dependencies (automatic, not prompted)
+
+Install `python-pptx` (and any other packages listed in `.claude/scripts/requirements.txt` if one exists). Run the install with the Bash tool. Do not offer a skip: the deck-building and PDF-reading scripts depend on it and will fail with an import error without it.
+
+### 4. Install helper scripts (automatic, not prompted)
+
+Copy the four helper scripts from the repo into `~/.claude/scripts/`:
+- `post-to-slack.sh` (Slack posting; without it process-wip and session-recap cannot post)
+- `run-daily-brief.sh` (the scheduled-brief launcher; only load-bearing if they pick the scheduled brief later)
+- `read_pdf.swift` (PDF text extraction; without it PDF-reading skills fail)
+- `set_default_app.swift` (minor helper)
+
+Do not offer a skip. These are four small files with no account or system change. If the adopter refuses, say plainly that Slack posting and PDF reading will not work, and proceed, but the default is they install.
+
+### 5. Copy config templates to real filenames
+
+Copy each `.template` file to its real filename:
+- `CLAUDE.md.template` → `CLAUDE.md`
+- `hours_ledger_config.template.json` → `hours_ledger_config.json`
+- `slack-webhook-config.template.json` → `slack-webhook-config.json`
+- `settings.template.json` → `settings.local.json`
+
+The portfolio stays empty. Accounts get added later with `/scaffold-account`.
+
+### 6. Connections
+
+Guide each, then verify with a check before moving on. The exact commands live on the before-you-start page; read them from there rather than hardcoding.
+
+**6a. The Zendesk MCP gateway (six servers).** google-calendar, tavily, researcher, z2-help-center, society, zendesk-search-mcp. All on the same gateway, added with near-identical commands. Verify each with a lightweight tool call.
+
+**6b. Slack, two parts.**
+- *Reading*: add the Slack MCP. Recommend the Personal Access Token route (VPN on, Okta sign-in at the gateway access-tokens page) over the plain MCP route, which disconnects often. Steps on the before-you-start page.
+- *Posting*: the skills post via incoming webhooks, not the MCP. The adopter creates one webhook for their assistant channel and one for their customer-wip channel in their Slack workspace, then pastes the two URLs into `slack-webhook-config.json`. Offer to do the paste if they give you the URLs.
+
+**6c. Apple Mail.** The email triage reads the local Mac mail client. Add the Zendesk Google account to Apple Mail: Mail menu, Add Account, Google, sign in with the Zendesk address, enable Mail. Steps on the before-you-start page.
+
+**6d. Salesforce, via tam-ops.** Check whether `~/repos/tam-ops` exists. If not, give the clone command (`git clone https://github.com/zendesk/tam-ops ~/repos/tam-ops`) and point to the before-you-start page for the bootstrap (Python 3.12 venv, browser sign-in). If they do not have access to the repo, set up the manual Salesforce export route: they pull the hours CSV by hand each week and drop it into the account folder, which `milestone_hours.py` reads unchanged.
+
+**Skip unleash.** It returns 401 and IT has not confirmed a fix.
+
+### 7. Optional: Asana
+
+If the adopter uses Asana the way Drax expects, walk them through creating `.asana-config.json` with their token and board ID. If not, skip. Either way is fine.
+
+### 8. Optional: scheduled daily brief
+
+Offer the choice:
+- **Auto**: install the launchd job (copy the plist template to `~/Library/LaunchAgents/`, `launchctl load`). The brief runs at 8:45am if the laptop is awake then; if asleep, it skips and they run `/daily-brief` manually.
+- **Manual**: nothing to install. Run `/daily-brief` whenever they want.
+
+### 9. Close
+
+Summarise what is set up and what was skipped. Tell them: when your first account lands, run `/scaffold-account`.
+
+## Borrow mode flow
+
+If the adopter already has a Claude setup and chose borrow:
+
+1. **List what is available**, grouped, with a one-line description and a "Needs" column for dependencies. Read the list from `docs/catalogue.md` if it exists, otherwise from DRAX_CONFIG.md.
+
+2. **Flag the big ones.** daily-brief is not one skill, it sits on the scripts folder, Slack, Google Calendar and Apple Mail. Say so when they select it, and offer the choice to proceed or drop it. Standalone skills like meeting-prep drop in with nothing else.
+
+3. **Copy only what they chose** into their existing `.claude/skills/`, `agents/` and `scripts/`. Bring dependencies (e.g. process-wip needs the slack-scanner agent). Do not touch anything already in their setup.
+
+4. **Offer the name swap within just the borrowed files.** If they want it, run `personalise.py` with `--targets` limited to the borrowed files (or do the swap inline if the script does not yet support targeting). Use the same no-original-values display rule.
+
+5. **Flag what they need to point at their own setup**: the Slack posting channel, the `slack-channels.md` file, any MCP a borrowed skill needs. Link to the before-you-start page for each.
+
+## Notes
+
+- The before-you-start page holds every external command once: the six `claude mcp add` lines, the Slack token and webhook steps, the Apple Mail steps, the tam-ops bootstrap, the scheduled-brief plist install. The wizard reads from it; it does not hardcode those steps.
+- Never display the original consultant's real name, email, channels or home path in any output. The personalise swap shows generic labels, not the values being replaced.
+- The wizard is a one-time flow for full setup. In borrow mode it can run again if they want to borrow more later.
