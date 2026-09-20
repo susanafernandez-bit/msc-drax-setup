@@ -48,7 +48,7 @@ It does not touch config placeholders (webhook URLs, account codes, portfolio ro
 
 4. **Offer a dry-run first.** If the adopter wants to preview before writing, run the same command with `--dry-run` added and no `--yes`, then run the real one once they confirm.
 
-5. **Relay the next steps** the script prints: copy `CLAUDE.md.template` to `CLAUDE.md` and fill in the portfolio, copy the config templates to their real filenames and fill in values, authenticate the MCP connections, then run `/scaffold-account` when the first account lands.
+5. **Relay the next steps** the script prints: copy `CLAUDE.md.template` to `CLAUDE.md` and fill in the portfolio, copy `PROSE_RULES.md.template` to `PROSE_RULES.md` (or keep the generic version as-is), copy the config templates to their real filenames and fill in values, authenticate the MCP connections, then run `/scaffold-account` when the first account lands.
 
 ## Notes
 
