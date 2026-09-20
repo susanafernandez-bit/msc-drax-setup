@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Refresh Salesforce (Certinia) hours exports from the live tam-ops connection.
 
-Queries submitted timecards per active Assist Core account, across all resources,
-filtered to Assist Core milestones (``Month N`` only, excluding ``Month N - TAM``
-and AI Expert ``Phase`` milestones), and writes one CSV per account into each
-account's ``[CODE]_Salesforce Exports`` folder. The previous CSV is removed first
-so there is only ever one file per account. ``milestone_hours.py`` reads the new
-file unchanged (it picks up the newest CSV in that folder and reads the as-at
-date from the filename).
+Queries submitted timecards per active Assist Core account, across all resources.
+Projects are matched by Salesforce Account ID (stable across renewals) and then
+filtered to the Assist Core / Custom Assist service only, so sibling services
+under the same account (Premier Enterprise, AI Expert, TAM, FF Custom, legacy)
+are excluded and do not fold into the 28h cap figure. Milestones are filtered to
+``Month N`` only (excluding ``Month N - TAM`` and AI Expert ``Phase`` milestones).
+One CSV per account is written into each account's ``[CODE]_Salesforce Exports``
+folder. The previous CSV is removed first so there is only ever one file per
+account. ``milestone_hours.py`` reads the new file unchanged (it picks up the
+newest CSV in that folder and reads the as-at date from the filename).
 
 This is the live Certinia source that replaces the manual CSV download. Run it
 weekly, manually: tam-ops auth is a browser sign-in per session, so it cannot run
@@ -49,20 +52,34 @@ LEDGER_CONFIG = SCRIPT_DIR / "hours_ledger_config.json"
 # or the cap figure is wrong (GYG would read 53h not 29h with AI Expert folded in).
 MONTH_RE = re.compile(r"^Month\s+(\d+)$")
 
-# --- account -> Salesforce project keyword ---------------------------------
-# The project name is a legal-entity string + plan + term, e.g.
-# "RP Data Pty Ltd t/a Cotality - Custom Assist - Nov 2025". The keyword is the
-# stable legal-entity fragment that survives renewals (the term date changes, the
-# entity name does not). Cotality is "Custom Assist" in Salesforce, not "Assist
-# Core", so do not filter on the plan string; filter on the keyword + the
-# Month-N milestone filter above.
-KEYWORDS = {
-    "GYG": "Guzman",
-    "ZM": "ZipMoney",
-    "COT": "Cotality",
-    "PBE": "Pacific Blue",
-    "AMY": "Amaysim",
+# --- account -> Salesforce Account ID --------------------------------------
+# Match projects by Account ID rather than a name keyword. An account can carry
+# several services (Assist Core, Premier Enterprise, AI Expert, TAM, legacy
+# terms), and only Assist Core / Custom Assist count against the 28h cap. The
+# Account ID gets the right customer; the service filter below gets the right
+# project within it. The Account ID is stable across renewals; the project name
+# is not (PBE changed from "Pacific Blue Energy" to "Pacific Blue Retail Pty Ltd"
+# at its July 2026 renewal, and a keyword match would have caught both, which is
+# correct for total account hours but not for filtering to the cap-bearing
+# service). Matching by Account ID also avoids cross-account name collisions.
+ACCOUNT_IDS = {
+    "GYG": "0018000001JHuTmAAL",  # Guzman y Gomez (Holdings) Ltd
+    "ZM":  "0018000001HKaWiAAL",  # Zip.co
+    "COT": "0018000001APgx6AAD",  # RP Data Pty Ltd t/a Cotality
+    "PBE": "0011E00001j90pxQAA",  # Pacific Blue Retail Pty Ltd
+    "AMY": "00180000013i4eIAAQ",  # Amaysim Mobile Pty Ltd
 }
+
+# --- service filter ---------------------------------------------------------
+# Within an account, keep only the Assist Core / Custom Assist project(s).
+# Cotality is "Custom Assist" in Salesforce, not "Assist Core", so both strings
+# are matched. This excludes Premier Enterprise (a separate service with its own
+# hours that do not count against the 28h Assist Core cap, the defect that was
+# folding 37h of ZM's Premier Enterprise time into its Assist Core total), AI
+# Expert (also dropped by the Month-N milestone filter below, since its
+# milestones are "Phase ..."), TAM ("Month N - TAM"), FF Custom Implementation,
+# and legacy "Zendesk Assist" projects.
+ASSIST_SERVICE_RE = re.compile(r"(Assist Core|Custom Assist)")
 
 DAYS_BACK = 180  # cover ~3 closed milestones plus the current one
 
@@ -76,22 +93,25 @@ def load_active_accounts():
             continue
         if "BoB" not in a.get("folder", ""):
             continue  # skip EAC accounts (no 28h cap)
-        if a["code"] not in KEYWORDS:
-            print(f"  ⚠️  {a['code']} is active but has no Salesforce keyword in this script; skipping")
+        if a["code"] not in ACCOUNT_IDS:
+            print(f"  ⚠️  {a['code']} is active but has no Salesforce Account ID in this script; skipping")
             continue
         out.append(a)
     return out
 
 
-def query_timecards(client, keyword, since):
-    """Return Assist Core timecards for projects whose name contains `keyword`,
-    from `since` onward, across all resources."""
+def query_timecards(client, account_id, since):
+    """Return Assist Core / Custom Assist timecards for projects belonging to
+    ``account_id``, from ``since`` onward, across all resources. Sibling
+    projects under the same account (Premier Enterprise, AI Expert, TAM, FF
+    Custom, legacy) are dropped by the service filter."""
     q = (
         "SELECT pse__Start_Date__c, pse__End_Date__c, pse__Project__r.Name, "
+        "pse__Project__r.pse__Account__c, "
         "pse__Milestone__r.Name, pse__Milestone__r.pse__Target_Date__c, "
         "pse__Resource__r.Name, pse__Total_Hours__c, pse__Status__c "
         "FROM pse__Timecard__c "
-        f"WHERE pse__Project__r.Name LIKE '%{keyword}%' "
+        f"WHERE pse__Project__r.pse__Account__c = '{account_id}' "
         f"AND pse__Start_Date__c >= {since.isoformat()} "
         "ORDER BY pse__Start_Date__c, pse__Milestone__r.Name, pse__Resource__r.Name"
     )
@@ -101,6 +121,9 @@ def query_timecards(client, keyword, since):
         milestone = str(r.get("pse__Milestone__r.Name") or "").strip()
         if not MONTH_RE.match(milestone):
             continue  # drop TAM and AI Expert Phase rows
+        project = str(r.get("pse__Project__r.Name") or "").strip()
+        if not ASSIST_SERVICE_RE.search(project):
+            continue  # drop Premier Enterprise, FF Custom, legacy, etc.
         rows.append({
             "Total Hours": f"{float(r.get('pse__Total_Hours__c') or 0):.2f}",
             "Start Date": str(r.get("pse__Start_Date__c") or "")[:10],
@@ -108,6 +131,7 @@ def query_timecards(client, keyword, since):
             "Status": str(r.get("pse__Status__c") or "").strip(),
             "Milestone": milestone,
             "Milestone End": str(r.get("pse__Milestone__r.pse__Target_Date__c") or "")[:10],
+            "Project": project,
             "Resource": str(r.get("pse__Resource__r.Name") or "").strip() or "(unnamed)",
         })
     return rows
@@ -135,7 +159,8 @@ def write_csv(account, rows, today, dry_run):
             old.unlink()
     with open(new_path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=["Total Hours", "Start Date", "End Date",
-                                          "Status", "Milestone", "Milestone End", "Resource"])
+                                          "Status", "Milestone", "Milestone End",
+                                          "Project", "Resource"])
         w.writeheader()
         w.writerows(rows)
     print(f"  ✅ wrote {new_name} ({len(rows)} rows)")
@@ -161,23 +186,39 @@ def main():
 
     for a in accounts:
         code = a["code"]
-        kw = KEYWORDS[code]
-        print(f"{code} (keyword '{kw}'):")
+        acct_id = ACCOUNT_IDS[code]
+        print(f"{code} (account {acct_id}):")
         try:
-            rows = query_timecards(client, kw, since)
+            rows = query_timecards(client, acct_id, since)
         except Exception as e:
             print(f"  ❌ query failed: {e}")
             continue
         if not rows:
-            print(f"  ⚠️  no Assist Core timecards matched; check the keyword")
+            print(f"  ⚠️  no Assist Core / Custom Assist timecards matched; check the Account ID")
             continue
         # Summary by milestone
         by_ms = {}
         for r in rows:
             by_ms.setdefault(r["Milestone"], 0.0)
             by_ms[r["Milestone"]] += float(r["Total Hours"])
+        # Identify the current open milestone: the one whose target date is the
+        # nearest month-end on or after today. Milestones align with calendar
+        # months (target date = month-end), so this milestone's total is the
+        # cap-bearing figure, not a calendar-month filter on start dates.
+        today_str = today.isoformat()
+        future = sorted({(r["Milestone"], r["Milestone End"]) for r in rows
+                         if r["Milestone End"] and r["Milestone End"] >= today_str})
+        if future:
+            open_ms, open_end = future[0]
+        else:
+            past = sorted({(r["Milestone"], r["Milestone End"]) for r in rows if r["Milestone End"]})
+            open_ms, open_end = (past[-1] if past else (None, None))
         for ms, hrs in sorted(by_ms.items(), key=lambda kv: int(MONTH_RE.match(kv[0]).group(1))):
-            print(f"    {ms}: {hrs:.2f}h")
+            marker = "  <- current open month" if ms == open_ms else ""
+            print(f"    {ms}: {hrs:.2f}h{marker}")
+        if open_ms:
+            print(f"    Cap watch: {open_ms} = {by_ms[open_ms]:.2f}h of 28h "
+                  f"(target {open_end})")
         write_csv(a, rows, today, args.dry_run)
         print()
 
