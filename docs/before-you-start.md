@@ -12,10 +12,10 @@ Drax runs inside Claude Code. If you don't have it installed, install it first. 
 
 ## 2. Clone this repo
 
-Clone it to wherever you want to keep it. If you use Google Drive desktop and want the same path structure as the original, put it in `My Drive/00 AVS Claude Code`. Anywhere else works too, the `/personalise` step detects where you put it and updates the scripts automatically.
+Clone it to wherever you want to keep it. If you use Google Drive desktop and want the same path structure as the original, put it under My Drive in a folder name of your choosing. Anywhere else works too, the `/personalise` step detects where you put it and updates the scripts automatically.
 
 ```
-git clone <repo URL> "00 AVS Claude Code"
+git clone <repo URL> "your-folder-name"
 ```
 
 Then open that folder in Claude Code.
