@@ -58,27 +58,22 @@ MONTH_RE = re.compile(r"^Month\s+(\d+)$")
 # terms), and only Assist Core / Custom Assist count against the 28h cap. The
 # Account ID gets the right customer; the service filter below gets the right
 # project within it. The Account ID is stable across renewals; the project name
-# is not (PBE changed from "Pacific Blue Energy" to "Pacific Blue Retail Pty Ltd"
-# at its July 2026 renewal, and a keyword match would have caught both, which is
-# correct for total account hours but not for filtering to the cap-bearing
-# service). Matching by Account ID also avoids cross-account name collisions.
-ACCOUNT_IDS = {
-    "GYG": "0018000001JHuTmAAL",  # Guzman y Gomez (Holdings) Ltd
-    "ZM":  "0018000001HKaWiAAL",  # Zip.co
-    "COT": "0018000001APgx6AAD",  # RP Data Pty Ltd t/a Cotality
-    "PBE": "0011E00001j90pxQAA",  # Pacific Blue Retail Pty Ltd
-    "AMY": "00180000013i4eIAAQ",  # Amaysim Mobile Pty Ltd
-}
+# is not (a keyword match catches prior-term project names too, which is correct
+# for total account hours but not for filtering to the cap-bearing service).
+# Matching by Account ID also avoids cross-account name collisions.
+#
+# Each account's Salesforce Account ID lives in hours_ledger_config.json under
+# the account's "salesforce_account_id" field (that file is gitignored; the
+# .template shows the shape). Add the ID there when an account is scaffolded.
 
 # --- service filter ---------------------------------------------------------
 # Within an account, keep only the Assist Core / Custom Assist project(s).
 # Cotality is "Custom Assist" in Salesforce, not "Assist Core", so both strings
 # are matched. This excludes Premier Enterprise (a separate service with its own
-# hours that do not count against the 28h Assist Core cap, the defect that was
-# folding 37h of ZM's Premier Enterprise time into its Assist Core total), AI
-# Expert (also dropped by the Month-N milestone filter below, since its
-# milestones are "Phase ..."), TAM ("Month N - TAM"), FF Custom Implementation,
-# and legacy "Zendesk Assist" projects.
+# hours that do not count against the 28h Assist Core cap), AI Expert (also
+# dropped by the Month-N milestone filter below, since its milestones are
+# "Phase ..."), TAM ("Month N - TAM"), FF Custom Implementation, and legacy
+# "Zendesk Assist" projects.
 ASSIST_SERVICE_RE = re.compile(r"(Assist Core|Custom Assist)")
 
 DAYS_BACK = 180  # cover ~3 closed milestones plus the current one
@@ -93,8 +88,8 @@ def load_active_accounts():
             continue
         if "BoB" not in a.get("folder", ""):
             continue  # skip EAC accounts (no 28h cap)
-        if a["code"] not in ACCOUNT_IDS:
-            print(f"  ⚠️  {a['code']} is active but has no Salesforce Account ID in this script; skipping")
+        if not a.get("salesforce_account_id"):
+            print(f"  ⚠️  {a['code']} is active but has no salesforce_account_id in hours_ledger_config.json; skipping")
             continue
         out.append(a)
     return out
@@ -186,7 +181,7 @@ def main():
 
     for a in accounts:
         code = a["code"]
-        acct_id = ACCOUNT_IDS[code]
+        acct_id = a["salesforce_account_id"]
         print(f"{code} (account {acct_id}):")
         try:
             rows = query_timecards(client, acct_id, since)

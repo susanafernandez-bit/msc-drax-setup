@@ -1,5 +1,5 @@
 #!/bin/bash
-# Posts a message to a Lexie Slack channel via a Workflow Builder webhook.
+# Posts a message to a Slack channel via a Workflow Builder webhook.
 #
 # Usage:
 #   post-to-slack.sh "message text"
@@ -33,7 +33,7 @@ if [ -z "$MSG" ]; then
   exit 1
 fi
 
-CONFIG="/Users/alexis.smith/Library/CloudStorage/GoogleDrive-alexis.smith@zendesk.com/My Drive/00 AVS Claude Code/.claude/slack-webhook-config.json"
+CONFIG="$(cd "$(dirname "$0")" && pwd)/slack-webhook-config.json"
 
 URL=$(python3 -c "import json; print(json.load(open('$CONFIG'))['$CHANNEL']['webhook_url'])")
 

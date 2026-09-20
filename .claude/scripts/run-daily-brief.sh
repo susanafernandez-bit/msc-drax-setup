@@ -2,11 +2,11 @@
 # Runs the daily-brief skill headlessly for launchd (unattended morning run).
 # launchd starts processes in a bare environment, so set explicit paths.
 
-export PATH="/Users/alexis.smith/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
-PROJECT_DIR="/Users/alexis.smith/Library/CloudStorage/GoogleDrive-alexis.smith@zendesk.com/My Drive/00 AVS Claude Code"
+PROJECT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 BRIEF_FILE="$PROJECT_DIR/Claude | Admin/DAILY_BRIEF.md"
-LOG_DIR="/Users/alexis.smith/.claude/logs"
+LOG_DIR="$HOME/.claude/logs"
 mkdir -p "$LOG_DIR"
 STAMP="$(date '+%Y-%m-%d_%H%M%S')"
 LOG="$LOG_DIR/daily-brief_${STAMP}.log"
@@ -68,7 +68,7 @@ done
   # its own completion pop-up — this wrapper posts the macOS notification below.
   export DAILY_BRIEF_VIA_WRAPPER=1
 
-  PROMPT="Run the daily-brief skill now for Lexie (Drax's Daily Brief capability). Run fully autonomously: do NOT ask any clarifying questions, do NOT wait for confirmation, just produce and deliver the brief end to end following the daily-brief skill exactly. If today is Monday, the Slack and activity lookback window must cover Saturday and Sunday as well (roughly the last 72 hours) instead of the usual 24 hours; on other weekdays use the standard 24-hour window. Save output to the locations defined in the skill, and ALWAYS write those files fresh even if a file dated today already exists — DAILY_BRIEF.md is overwritten every run, so an existing same-day file is not evidence the work is done and must not cause you to skip writing. Do NOT inspect the existing outputs, judge them complete and exit; regenerate and overwrite. The Product Update Radar (Step 1d) is EMAIL ONLY. Do NOT run 'python3 .claude/scripts/helpcentre_radar.py': the help centre was retired as a daily source on 14 August 2026, because the API exposes no true publication date and the script was silently reporting about half of what published. Do NOT read the #announcements-product Slack channel either: that source was retired on 11 August 2026 because it was being truncated to its first 2KB on most runs. The radar's only source is the dedicated mail query in Step 1d. The help centre is now swept ad hoc, prompted by the '_Product announcements checked:_' stamp that Step 2c part 3 reads from each profile: raise ONE row for all accounts when the oldest stamp is more than 14 days old, and do NOT call the help centre to produce that row. Internal Slack channels are ONE channel now, #apac-managed-services-team: do NOT read or summarise #apac-cx or #apac-all, both retired as summary sources on 12 August 2026. #apac-all is still read once for the Step 2 Slack auth probe and for nothing else, so discard that message and do not write it into the brief. Before writing DAILY_BRIEF.md you MUST run 'python3 .claude/scripts/scaffold_brief.py' with the flags today needs (--hours expanded if an hours trigger fired, --health-note and/or --packs if either is due) and then fill in the [bracketed] blanks in the file it writes. Do NOT read BRIEF_TEMPLATE.md: the script reads it for you and lays out the exact headings, fixed section order and every link already correct, and reading it whole is what killed the 11 August run. Then run 'python3 .claude/scripts/verify_brief.py' until it exits clean, and do checks 10 and 11 by hand from the skill file. Do NOT post anything to Slack. Note: DAILY_BRIEF_VIA_WRAPPER is set, so per Step 4 of the skill, SKIP the display-alert pop-up — this wrapper handles the notification."
+  PROMPT="Run the daily-brief skill now (Drax's Daily Brief capability). Run fully autonomously: do NOT ask any clarifying questions, do NOT wait for confirmation, just produce and deliver the brief end to end following the daily-brief skill exactly. If today is Monday, the Slack and activity lookback window must cover Saturday and Sunday as well (roughly the last 72 hours) instead of the usual 24 hours; on other weekdays use the standard 24-hour window. Save output to the locations defined in the skill, and ALWAYS write those files fresh even if a file dated today already exists — DAILY_BRIEF.md is overwritten every run, so an existing same-day file is not evidence the work is done and must not cause you to skip writing. Do NOT inspect the existing outputs, judge them complete and exit; regenerate and overwrite. The Product Update Radar (Step 1d) is EMAIL ONLY. Do NOT run 'python3 .claude/scripts/helpcentre_radar.py': the help centre was retired as a daily source on 14 August 2026, because the API exposes no true publication date and the script was silently reporting about half of what published. Do NOT read the #announcements-product Slack channel either: that source was retired on 11 August 2026 because it was being truncated to its first 2KB on most runs. The radar's only source is the dedicated mail query in Step 1d. The help centre is now swept ad hoc, prompted by the '_Product announcements checked:_' stamp that Step 2c part 3 reads from each profile: raise ONE row for all accounts when the oldest stamp is more than 14 days old, and do NOT call the help centre to produce that row. Internal Slack channels are ONE channel now, #apac-managed-services-team: do NOT read or summarise #apac-cx or #apac-all, both retired as summary sources on 12 August 2026. #apac-all is still read once for the Step 2 Slack auth probe and for nothing else, so discard that message and do not write it into the brief. Before writing DAILY_BRIEF.md you MUST run 'python3 .claude/scripts/scaffold_brief.py' with the flags today needs (--hours expanded if an hours trigger fired, --health-note and/or --packs if either is due) and then fill in the [bracketed] blanks in the file it writes. Do NOT read BRIEF_TEMPLATE.md: the script reads it for you and lays out the exact headings, fixed section order and every link already correct, and reading it whole is what killed the 11 August run. Then run 'python3 .claude/scripts/verify_brief.py' until it exits clean, and do checks 10 and 11 by hand from the skill file. Do NOT post anything to Slack. Note: DAILY_BRIEF_VIA_WRAPPER is set, so per Step 4 of the skill, SKIP the display-alert pop-up — this wrapper handles the notification."
 
   # --- Model fallback chain ---
   # Added 21 Aug 2026. The 20 Aug run died in seconds with "The model
@@ -97,12 +97,12 @@ done
   # it correctly.
   #
   # 3 Sep 2026: reverted to the CLI default (single empty entry, no --model
-  # flag) and removed the fallback chain, at Lexie's request. Verified today
+  # flag) and removed the fallback chain, at the consultant's request. Verified today
   # that the CLI default resolves to anthropic.glm-5.2[1m] in this Bedrock
   # setup, not Sonnet: settings.json says "sonnet" but the Bedrock gateway has
   # no sonnet alias mapping (only ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.2[1m] and
   # ANTHROPIC_DEFAULT_FABLE_MODEL=kimi-k3), so the default falls through to the
-  # opus-tier model. If the run fails, Lexie triggers it manually rather than
+  # opus-tier model. If the run fails, the run is triggered manually rather than
   # falling back to another model. The empty entry also fixes the notification
   # mislabel: USED_MODEL becomes "CLI default", so the "Brief written by
   # fallback model" branch below no longer fires for the primary.
@@ -168,7 +168,7 @@ done
     osascript -e "display notification \"Timed out after $((TIMEOUT_SECS / 60)) min and was stopped. No brief written. Run /daily-brief manually.\" with title \"Daily Brief failed (timeout)\" sound name \"Basso\"" 2>/dev/null
   elif [ "$RC" -eq 0 ]; then
     # Slack may have been skipped (token expired) — the brief still ran. Detect
-    # the skip banner the skill writes so the notification tells Lexie to reconnect.
+    # the skip banner the skill writes so the notification tells you to reconnect.
     if grep -q "Slack section skipped" "$BRIEF_FILE" 2>/dev/null; then
       echo "=== Slack skipped (token expired) — brief delivered without Slack ==="
       osascript -e 'display notification "Brief ready (Slack skipped — token expired). Reconnect: /mcp reconnect slack, then /daily-brief --slack-backfill." with title "📬 Daily Brief Ready (Slack pending)" sound name "Glass"' 2>/dev/null

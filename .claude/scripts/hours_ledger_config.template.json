@@ -27,6 +27,13 @@
     "to them."
   ],
   "monthly_budget_hours": 28.0,
+  "_sf_account_id_comment": [
+    "SALESFORCE ACCOUNT ID. Each account carries its Salesforce Account ID, used",
+    "by refresh_salesforce_hours.py to match projects in Certinia. Find it by",
+    "querying Account WHERE Name LIKE '%<partial name>%'. The ID is stable across",
+    "renewals (the project name is not). Leave it empty for an account you have not",
+    "yet connected to Salesforce."
+  ],
   "accounts": [
     {
       "_comment": "Example account entry. Replace with your own. Delete this _comment field.",
@@ -34,6 +41,7 @@
       "name": "Example Company",
       "active": true,
       "folder": "Claude | BoB/01 CB | Example Company/CB_EXAMPLE | Hours Reports",
+      "salesforce_account_id": "001XXXXXXXXXXXXXXX",
       "names": [
         "Example Company",
         "example company",

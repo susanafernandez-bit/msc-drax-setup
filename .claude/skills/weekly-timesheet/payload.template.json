@@ -1,0 +1,63 @@
+{
+  "_comment": [
+    "Template input for build_timesheet.py. The weekly-timesheet skill fills this",
+    "in from the calendar each run and passes it to build_timesheet.py, which",
+    "writes the xlsx. This file is never committed with real data: payload.json is",
+    "gitignored. Copy this to payload.json as a starting point if you need one,",
+    "then overwrite it with the week's actual values.",
+    "",
+    "Schema:",
+    "  days: weekday abbreviations, Mon-Fri.",
+    "  date_hdr / day_full: per-day date labels for the two header rows.",
+    "  categories: one entry per timesheet column. key matches sum_hours/desc_map;",
+    "    label is the Certinia PSA project name exactly as it appears in Salesforce.",
+    "  sum_hours: 'Day|key' -> hours, one entry per worked cell.",
+    "  desc_map: 'Day|key' -> list of description lines for that cell.",
+    "  detail_rows: per day, a list of [start_time, hours, prefix, account_label,",
+    "    description]. prefix is the billable/non-billable code (C, A, IM, T, EAC).",
+    "    account_label is the client label shown on the row, or '-' for non-client."
+  ],
+  "days": ["Mon","Tue","Wed","Thu","Fri"],
+  "date_hdr": {"Mon":"MON DD/MM","Tue":"TUE DD/MM","Wed":"WED DD/MM","Thu":"THU DD/MM","Fri":"FRI DD/MM"},
+  "day_full": {"Mon":"Monday DD/MM","Tue":"Tuesday DD/MM","Wed":"Wednesday DD/MM","Thu":"Thursday DD/MM","Fri":"Friday DD/MM"},
+  "categories": [
+    {"key":"Admin","label":"Admin (2026)"},
+    {"key":"Internal","label":"Internal Meetings (2026)"},
+    {"key":"Training","label":"Training (2026)"},
+    {"key":"EXAMPLE1","label":"Example Company Pty Ltd - Assist Core - Month 2026"},
+    {"key":"EXAMPLE2","label":"Example Company 2 Pty Ltd - Custom Assist - Month 2026"}
+  ],
+  "sum_hours": {
+    "Tue|Admin": 1.0,
+    "Tue|EXAMPLE1": 3.5,
+    "Wed|EXAMPLE1": 2.0,
+    "Wed|EXAMPLE2": 1.5,
+    "Thu|Internal": 1.0,
+    "Fri|Training": 1.5
+  },
+  "desc_map": {
+    "Tue|Admin": ["Daily brief review, hours, task list"],
+    "Tue|EXAMPLE1": ["Account 1 - WIP prep", "Account 1 x Zendesk WIP", "Account 1 - post-session notes"],
+    "Wed|EXAMPLE1": ["Account 1 - account review"],
+    "Wed|EXAMPLE2": ["Account 2 - config work"],
+    "Thu|Internal": ["Consultant standup", "TAM x Assist sync"],
+    "Fri|Training": ["Recording: Zendesk product training"]
+  },
+  "detail_rows": {
+    "Mon": [],
+    "Tue": [
+      ["08:30", 1.0, "A", "-", "Daily brief review, hours, task list"],
+      ["09:30", 3.5, "C", "Example Company", "Account 1 - WIP prep and session"]
+    ],
+    "Wed": [
+      ["09:00", 2.0, "C", "Example Company", "Account 1 - account review"],
+      ["14:00", 1.5, "C", "Example Company 2", "Account 2 - config work"]
+    ],
+    "Thu": [
+      ["09:00", 1.0, "IM", "-", "Consultant standup and TAM x Assist sync"]
+    ],
+    "Fri": [
+      ["08:30", 1.5, "T", "-", "Recording: Zendesk product training"]
+    ]
+  }
+}
