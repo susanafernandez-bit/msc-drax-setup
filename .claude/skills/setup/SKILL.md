@@ -81,6 +81,14 @@ Copy each `.template` file to its real filename:
 - `.claude/skills/process-internal/skill.md.template` → `.claude/skills/process-internal/skill.md` (generic internal-meeting procedure; the live one is gitignored)
 - `.claude/skills/session-recap/SKILL.md.template` → `.claude/skills/session-recap/SKILL.md` (generic recap procedure; the live one is gitignored)
 - `.claude/skills/meeting-prep/skill.md.template` → `.claude/skills/meeting-prep/skill.md` (generic prep procedure; the live one is gitignored)
+- `.claude/skills/z3n/skill.md.template` → `.claude/skills/z3n/skill.md` (generic Zendesk consulting procedure; the live one is gitignored so your portfolio and account paths stay private)
+- `.claude/skills/harvest/skill.md.template` → `.claude/skills/harvest/skill.md` (generic harvest procedure; the live one is gitignored)
+- `.claude/skills/hours-report/skill.md.template` → `.claude/skills/hours-report/skill.md` (generic hours-report procedure; the live one is gitignored so your account list stays private)
+- `.claude/skills/hours-check/SKILL.md.template` → `.claude/skills/hours-check/SKILL.md` (generic hours-check procedure; the live one is gitignored)
+- `.claude/skills/weekly-timesheet/skill.md.template` → `.claude/skills/weekly-timesheet/skill.md` (generic timesheet procedure; the live one is gitignored so your account list stays private)
+- `.claude/skills/drax-health/skill.md.template` → `.claude/skills/drax-health/skill.md` (generic health-check procedure; the live one is gitignored)
+- `.claude/skills/draft-email/skill.md.template` → `.claude/skills/draft-email/skill.md` (generic email-draft procedure; the live one is gitignored so your client domains stay private)
+- `.claude/skills/draft-recommendation/SKILL.md.template` → `.claude/skills/draft-recommendation/SKILL.md` (generic recommendation procedure; the live one is gitignored)
 - `hours_ledger_config.template.json` → `hours_ledger_config.json`
 - `slack-webhook-config.template.json` → `slack-webhook-config.json`
 - `settings.template.json` → `settings.local.json`
