@@ -66,8 +66,21 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CONFIG_PATH = os.path.join(HERE, "hours_ledger_config.json")
+CONSULTANT_PATH = os.path.join(os.path.dirname(HERE), ".consultant")
 
-LEXIE = "alexis.smith@zendesk.com"
+
+def _load_consultant():
+    """Read identity (email, Salesforce resource name) from .consultant."""
+    try:
+        with open(CONSULTANT_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, KeyError, json.JSONDecodeError):
+        return {}
+
+
+_CONSULTANT = _load_consultant()
+LEXIE = _CONSULTANT.get("email", "")
+SELF_RESOURCE = _CONSULTANT.get("sf_resource_name", "")
 
 # A day whose events look truncated rather than genuinely empty. See guard 2.
 MIN_EVENTS_FOR_A_WEEKDAY = 1
@@ -1053,12 +1066,12 @@ def cmd_verify(args, cfg):
 # The cap sits against the Salesforce Milestone, not the calendar month, and
 # the package is shared across all Assist resources. So the forecast's
 # spent-so-far reads the per-account CSV that refresh_salesforce_hours.py
-# writes, splits Lexie's time from other resources, and uses the current
-# Milestone. The calendar store (Lexie only, daily) stays as the fallback when
+# writes, splits your time from other resources, and uses the current
+# Milestone. The calendar store (you only, daily) stays as the fallback when
 # no Salesforce CSV exists yet.
 
 SF_MONTH_RE = re.compile(r"^Month\s+(\d+)$")
-SF_RESOURCE_LEXIE = "Lexie Smith"
+SF_RESOURCE_SELF = SELF_RESOURCE
 
 
 def salesforce_csv_path(cfg, code):
@@ -1116,7 +1129,7 @@ def load_salesforce_mtd(cfg, code):
             continue
         if r["_end"] > as_of:
             as_of = r["_end"]
-        if (r.get("Resource") or "").strip() == SF_RESOURCE_LEXIE:
+        if (r.get("Resource") or "").strip() == SF_RESOURCE_SELF:
             mine += h
         else:
             others += h

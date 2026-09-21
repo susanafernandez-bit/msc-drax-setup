@@ -324,12 +324,15 @@ def append_ledger_config(folder_num, name, code, domain, dry):
         return [f"SKIP   {LEDGER_CONFIG.name} not found"]
     actions = []
     folder = f"Claude | BoB/{folder_num} CB | {name}/CB_{code} | Hours Reports"
+    profile_path = f"Claude | BoB/{folder_num} CB | {name}/CB_{code} | Profile/{code.lower()}-account-profile.md"
     names = [name, name.lower(), code]
     entry = {
         "code": code,
         "name": name,
         "active": True,
         "folder": folder,
+        "salesforce_account_id": "",
+        "profile_path": profile_path,
         "names": names,
         "aliases": [],
         "domains": [domain] if domain else [],
@@ -359,6 +362,9 @@ def append_ledger_config(folder_num, name, code, domain, dry):
 def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
     folder = f"Claude | BoB/{folder_num} CB | {name}"
     rows = [
+        (".claude/scripts/hours_ledger_config.json",
+         f"Fill in salesforce_account_id for {code} (query Account WHERE Name LIKE '%<partial>%' in tam-ops). "
+         f"profile_path is already set."),
         ("Claude | Admin/slack-channels.md",
          f"Add one row: channel #{channel_name} (ID {channel_id}), type client, "
          f"output path {folder}/CB_{code} | Profile/Slack Summaries"),

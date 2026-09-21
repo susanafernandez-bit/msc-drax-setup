@@ -1,0 +1,28 @@
+{
+  "_comment": [
+    "Personal identity and task-source config for scripts that query Salesforce or",
+    "harvest tasks. Copy this file to .claude/.consultant (gitignored) and fill in",
+    "your own values. The setup wizard relays this step.",
+    "",
+    "sf_resource_name: your name as it appears on Certinia timecards. Usually your",
+    "  full name, but confirm it against the actual timecard record.",
+    "sf_contact_id: your Salesforce Contact ID. Find it by querying",
+    "  Contact WHERE Name LIKE '%<your name>%' with pse__Is_Resource__c = true.",
+    "  There may be two Contacts on your email; only one is a resource.",
+    "manager_profile: path (relative to the repo root) to your manager 1:1 profile,",
+    "  the file harvest_tasks.py reads for manager-visible open actions.",
+    "eac_engagements: one entry per open Expert Access engagement, removed at close.",
+    "  An engagement is finite, so a closed one must come out or it becomes a",
+    "  permanent zero-open-rows fault in the daily brief."
+  ],
+  "name": "Jane",
+  "full_name": "Jane Doe",
+  "email": "jane.doe@zendesk.com",
+  "sf_resource_name": "Jane Doe",
+  "sf_contact_id": "003XXXXXXXXXXXXXXX",
+  "manager_profile": "Claude | Admin/Admin | Internal Meetings/INT_Manager Profile.md",
+  "eac_engagements": [
+    {"code": "EAC:EXAMPLE", "label": "Expert Access, Example Client", "active": true,
+     "path": "Claude | EAC/01 EAC | EXAMPLE/EAC_EX | Profile/example-engagement-profile.md"}
+  ]
+}

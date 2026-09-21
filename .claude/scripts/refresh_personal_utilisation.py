@@ -2,9 +2,9 @@
 """Refresh personal utilisation from Certinia timecards.
 
 Companion to refresh_salesforce_hours.py. Where that script pulls per-account
-Assist Core consumption (the client-facing 28h view), this one pulls Lexie's
-own timecards across ALL projects with the billable flag, and writes one
-rolling utilisation CSV that the daily brief reads for the exception line.
+Assist Core consumption (the client-facing 28h view), this one pulls your own
+timecards across ALL projects with the billable flag, and writes one rolling
+utilisation CSV that the daily brief reads for the exception line.
 
 Hybrid pattern: the Salesforce connection and auth live in tam-ops (where the
 team maintains them); the classification, the billable-% logic and the output
@@ -14,13 +14,14 @@ Run weekly, alongside refresh_salesforce_hours.py, under the tam-ops venv:
 
     cd ~/repos/tam-ops && ./venv/bin/python "<DRIVE>/.claude/scripts/refresh_personal_utilisation.py" [--dry-run]
 
-Auth is the cached sf CLI OAuth token (alexis.smith@zendesk.com). Browser
-sign-in only needed when that token expires.
+Auth is the cached sf CLI OAuth token (your email). Browser sign-in only needed
+when that token expires.
 """
 
 import argparse
 import csv
 import datetime as dt
+import json
 import os
 import sys
 from pathlib import Path
@@ -34,11 +35,42 @@ if TAM_OPS not in sys.path:
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parents[1]  # the "00 AVS Claude Code" drive root
 OUT_DIR = ROOT / "Claude | Admin" / "Admin | Utilisation"
+CONSULTANT_CFG = SCRIPT_DIR.parent / ".consultant"
+LEDGER_CONFIG = SCRIPT_DIR / "hours_ledger_config.json"
 
-# --- who and what -----------------------------------------------------------
-RESOURCE = "Lexie Smith"          # confirmed via probe 2026-09-18
+
+def _load_consultant():
+    """Read identity (resource name, email) from .consultant."""
+    with open(CONSULTANT_CFG, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _own_account_keywords():
+    """Derive the account-matching keywords from hours_ledger_config.json.
+
+    Each account's `names` list holds the matching strings; the first is the
+    stable legal-entity fragment that survives renewals. Falls back to the
+    `name` field if `names` is absent.
+    """
+    with open(LEDGER_CONFIG, encoding="utf-8") as f:
+        cfg = json.load(f)
+    kws = []
+    for a in cfg.get("accounts", []):
+        if not a.get("active"):
+            continue
+        if "BoB" not in a.get("folder", ""):
+            continue  # EAC accounts are not "own accounts" for the split
+        names = a.get("names") or [a.get("name")]
+        for n in names:
+            if n:
+                kws.append(str(n))
+    return tuple(kws)
+
+
+CONSULTANT = _load_consultant()
+RESOURCE = CONSULTANT["sf_resource_name"]
+OWN_ACCOUNT_KEYWORDS = _own_account_keywords()
 DAYS_BACK = 140                   # ~20 weeks: a stable rolling 4-wk plus history
-OWN_ACCOUNT_KEYWORDS = ("Guzman", "ZipMoney", "Cotality", "Pacific Blue", "Amaysim")
 EAC_MARKER = "Expert Access"
 
 
@@ -65,7 +97,7 @@ def classify(project: str, billable: bool) -> str:
 
 
 def query_timecards(client, since, today):
-    """All of Lexie's timecards across all projects, with the billable flag."""
+    """All of your timecards across all projects, with the billable flag."""
     q = (
         "SELECT pse__Start_Date__c, pse__End_Date__c, pse__Project__r.Name, "
         "pse__Milestone__r.Name, pse__Billable__c, pse__Exclude_from_Billing__c, "
@@ -99,14 +131,14 @@ def query_timecards(client, since, today):
 
 def write_csv(rows, today, dry_run):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    name = f"Lexie_utilisation_as_at_{today.strftime('%d%b%Y')}.csv"
+    name = f"utilisation_as_at_{today.strftime('%d%b%Y')}.csv"
     path = OUT_DIR / name
     if dry_run:
         print(f"  [dry-run] would write {name} ({len(rows)} rows)")
         return
     # Remove prior dated CSVs so only the latest remains.
     import re
-    pattern = re.compile(r"^Lexie_utilisation_as_at_.*\.csv$")
+    pattern = re.compile(r"^utilisation_as_at_.*\.csv$")
     for old in OUT_DIR.iterdir():
         if old.is_file() and pattern.match(old.name) and old.name != name:
             old.unlink()

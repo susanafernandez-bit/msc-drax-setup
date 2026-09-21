@@ -34,7 +34,7 @@ NONBILL_WORKING_CATS = ("admin", "internal", "training", "customer-travel")
 
 
 def latest_csv() -> Path | None:
-    files = sorted(glob.glob(str(UTIL_DIR / "Lexie_utilisation_as_at_*.csv")))
+    files = sorted(glob.glob(str(UTIL_DIR / "utilisation_as_at_*.csv")))
     return Path(files[-1]) if files else None
 
 

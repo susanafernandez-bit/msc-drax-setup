@@ -32,7 +32,12 @@
     "by refresh_salesforce_hours.py to match projects in Certinia. Find it by",
     "querying Account WHERE Name LIKE '%<partial name>%'. The ID is stable across",
     "renewals (the project name is not). Leave it empty for an account you have not",
-    "yet connected to Salesforce."
+    "yet connected to Salesforce.",
+    "",
+    "PROFILE_PATH. The path (relative to repo root) to the account profile, used by",
+    "harvest_tasks.py to find open task rows. Usually the sibling of the Hours",
+    "Reports folder with 'Profile' in place of 'Hours Reports'. Only needed on",
+    "active accounts."
   ],
   "accounts": [
     {
@@ -42,6 +47,7 @@
       "active": true,
       "folder": "Claude | BoB/01 CB | Example Company/CB_EXAMPLE | Hours Reports",
       "salesforce_account_id": "001XXXXXXXXXXXXXXX",
+      "profile_path": "Claude | BoB/01 CB | Example Company/CB_EXAMPLE | Profile/example-account-profile.md",
       "names": [
         "Example Company",
         "example company",

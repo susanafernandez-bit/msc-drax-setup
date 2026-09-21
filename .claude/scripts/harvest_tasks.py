@@ -78,40 +78,54 @@ REPO = Path(__file__).resolve().parents[2]
 ADMIN = REPO / "Claude | Admin"
 BOB = REPO / "Claude | BoB"
 EAC = REPO / "Claude | EAC"
+LEDGER_CONFIG = Path(__file__).resolve().parent / "hours_ledger_config.json"
+CONSULTANT_CFG = Path(__file__).resolve().parents[1] / ".consultant"
 
-# --- The live task sources. THIS TABLE IS THE ONE PLACE THEY ARE LISTED. -----
+
+# --- The live task sources. BUILT FROM CONFIG, NOT HARDcoded. ---------------
+# The account profile sources come from hours_ledger_config.json: every active
+# BoB account with a `profile_path` field. The manager profile and open EAC
+# engagements come from .consultant. ADMIN_TASKS is a fixed structural path.
+#
 # `active` False means a zero open count is a legitimate state rather than a
 # fault, for a profile still read for context but carrying no open rows of
-# Lexie's. Nothing is flagged False as at 14 August 2026, so every source here
-# must return rows or something is broken. The flag is kept for the next account
-# that sits in that middle state.
-# An account leaving the portfolio is a one-line edit here (see EH, TIC and AG,
-# handed over in July and August 2026 and deliberately not listed).
-#
-# EAC engagements are listed individually and removed when they close, added
-# 17 August 2026. They are not globbed on purpose: an Expert Access engagement
-# is finite, so a closed one legitimately holds no open rows, and a glob would
-# turn every closed engagement into a permanent ZERO OPEN ROWS fault. Take the
-# row out at close, or set `active` False if the profile is still worth reading.
-SOURCES = [
-    {"code": "GYG", "label": "Guzman Y Gomez", "active": True,
-     "path": BOB / "05 CB | GYG" / "CB_GYG | Profile" / "gyg-account-profile.md"},
-    {"code": "ZM", "label": "Zip", "active": True,
-     "path": BOB / "02 CB | ZipMoney" / "CB_ZM | Profile" / "zm-account-profile.md"},
-    {"code": "COT", "label": "Cotality", "active": True,
-     "path": BOB / "06 CB | Cotality" / "CB_COT | Profile" / "cot-account-profile.md"},
-    {"code": "PBE", "label": "Pacific Blue Energy", "active": True,
-     "path": BOB / "07 CB | Pacific Blue Energy" / "CB_PBE | Profile" / "pbe-account-profile.md"},
-    {"code": "AMY", "label": "Amaysim", "active": True,
-     "path": BOB / "08 CB | Amaysim" / "CB_AMY | Profile" / "amy-account-profile.md"},
-    {"code": "ADMIN", "label": "Lexie's own work", "active": True, "whole_file": True,
-     "path": ADMIN / "ADMIN_TASKS.md"},
-    {"code": "KEVIN", "label": "Manager-visible", "active": True,
-     "path": ADMIN / "Admin | Internal Meetings" / "INT_Kevin Profile.md"},
-    {"code": "EAC:TNG", "label": "Expert Access, TNG Digital", "active": True,
-     "path": EAC / "01 EAC | TNG DIGITAL" / "EAC_TNG | Profile"
-     / "tng-engagement-profile.md"},
-]
+# yours. Nothing is flagged False by default, so every source here must return
+# rows or something is broken. The flag is kept for the next account that sits
+# in that middle state.
+# An account leaving the portfolio is a one-line edit in hours_ledger_config.json
+# (set `active` false). EAC engagements are listed individually in .consultant
+# and removed when they close. They are not globbed on purpose: an Expert Access
+# engagement is finite, so a closed one legitimately holds no open rows, and a
+# glob would turn every closed engagement into a permanent ZERO OPEN ROWS fault.
+# Take the row out at close, or set `active` False if the profile is still worth
+# reading.
+def _load_sources():
+    sources = []
+    with open(LEDGER_CONFIG, encoding="utf-8") as f:
+        cfg = json.load(f)
+    for a in cfg.get("accounts", []):
+        if not a.get("active") or not a.get("profile_path"):
+            continue
+        if "BoB" not in a.get("folder", ""):
+            continue  # EAC accounts are not task sources here
+        sources.append({"code": a["code"], "label": a.get("name", a["code"]),
+                        "active": True, "path": REPO / a["profile_path"]})
+    sources.append({"code": "ADMIN", "label": "your own work", "active": True,
+                    "whole_file": True, "path": ADMIN / "ADMIN_TASKS.md"})
+    with open(CONSULTANT_CFG, encoding="utf-8") as f:
+        cons = json.load(f)
+    mp = cons.get("manager_profile")
+    if mp:
+        sources.append({"code": "MANAGER", "label": "Manager-visible",
+                        "active": True, "path": REPO / mp})
+    for e in cons.get("eac_engagements", []):
+        if e.get("active") and e.get("path"):
+            sources.append({"code": e["code"], "label": e.get("label", e["code"]),
+                            "active": True, "path": REPO / e["path"]})
+    return sources
+
+
+SOURCES = _load_sources()
 
 # The task heading in each file. Account profiles use `## 11. Next Actions &
 # Follow-ups`, Kevin's uses `## Open Threads & Commitments` and an EAC
