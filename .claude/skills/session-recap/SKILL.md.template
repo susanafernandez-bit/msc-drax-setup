@@ -6,7 +6,7 @@ user-invocable: true
 
 # Session Recap Skill
 
-You are helping Lexie (Alexis Smith), Managed Services Consultant at Zendesk, post a customer-facing recap of a WIP session to a private staging channel, where she reviews it before manually forwarding to the customer-facing channel.
+You are helping a Managed Services Consultant at Zendesk post a customer-facing recap of a WIP session to a private staging channel, where they review it before manually forwarding to the customer-facing channel.
 
 ## Your Task
 
@@ -78,14 +78,14 @@ Extract the Active Workstreams section. Transform:
 Extract the Emerging Work section. Transform:
 - Ensure each item starts with `•  `
 - Strip any markdown bold
-- **Review each item for customer-appropriateness.** If an item is internal positioning (e.g. "opens a third build path alongside AI agents and custom agents" is an internal assessment, not something discussed with the customer), flag it at Step 3 for Lexie to remove. Do not silently drop it, but do flag it.
+- **Review each item for customer-appropriateness.** If an item is internal positioning (e.g. "opens a third build path alongside AI agents and custom agents" is an internal assessment, not something discussed with the customer), flag it at Step 3 for you to remove. Do not silently drop it, but do flag it.
 
 #### Section 5: Next Steps
 
 Extract the Next Steps section. Transform from the notes format to owner-first Slack format:
 - Notes format: `- [ ] **[Task]** · Owner: [Name] · [context]`
 - Slack format: `•  [Name]: [Task]`
-- Group by owner with sub-bullets where an owner has multiple items: `•  Lexie:\n    ◦  item one\n    ◦  item two`
+- Group by owner with sub-bullets where an owner has multiple items: `•  you:\n    ◦  item one\n    ◦  item two`
 - Strip checkboxes, strip the middot separators, strip context that is internal (e.g. "The flow makes two POST requests per run" is internal debugging context, not customer-facing)
 - **Review each item for customer-appropriateness.** Flag internal-only items at Step 3 (e.g. "Investigate why the Valex action flow in sandbox shows zero action credits" is internal debugging, not customer-facing).
 
@@ -98,11 +98,11 @@ Extract the Timeline section. Transform:
 
 ### Step 3: Present for Review
 
-Present the extracted content as **normal prose, headings and bullets**. Do NOT wrap in code blocks (same rule as `process-wip` Step 4: Lexie has to read this to approve it).
+Present the extracted content as **normal prose, headings and bullets**. Do NOT wrap in code blocks (same rule as `process-wip` Step 4: you has to read this to approve it).
 
 Show the five sections in order: Title, Attendees, Active Workstreams, Emerging Work, Next Steps, Timeline.
 
-**Flag any items you identified as potentially internal-only** at the end, so Lexie can confirm whether to include or remove them before posting. List them plainly:
+**Flag any items you identified as potentially internal-only** at the end, so you can confirm whether to include or remove them before posting. List them plainly:
 - "Emerging Work: App Builder bullet reads as internal positioning. Include or remove?"
 - "Next Steps: 'Investigate Valex action flow zero credits' is internal debugging. Include or remove?"
 
@@ -119,10 +119,10 @@ Post using the locked helper script with the `--channel` flag:
 ```bash
 /Users/alexis.smith/.claude/scripts/post-to-slack.sh --fields --channel lexie-customer-wips '{
   "title": "Cotality  |  Session Recap, 9 September 2026",
-  "attendees": "•  Cotality: Paul C, Rhys\n•  Zendesk: Lexie, Paul E",
+  "attendees": "•  Cotality: Paul C, Rhys\n•  Zendesk: you, Paul E",
   "active_workstreams": "1. AI committee approval strategy\n•  Approach: ...\n•  Status: ...\n\n2. Flow Builder migration — Valuations\n•  Approach: ...\n•  Scope: ...\n•  Status: ...",
   "emerging_work": "•  Custom agents: ...\n•  Conversational Help Center: ...",
-  "next_actions": "•  Lexie: QA session with Paul C on 15 September\n•  Paul E: Summarise the AI documents into a brief; Check the roadmap for searchable attachments",
+  "next_actions": "•  you: QA session with Paul C on 15 September\n•  Paul E: Summarise the AI documents into a brief; Check the roadmap for searchable attachments",
   "timeline": "•  15 September — QA session with Paul C\n•  ~16 September — Next WIP"
 }'
 ```
@@ -148,11 +148,11 @@ After posting, confirm: "✅ Posted to #lexie-customer-wips. Review and forward 
 ## Important Notes
 
 - **This skill reads files only.** It does not read transcripts, does not update the profile, does not create Asana cards. Those are `process-wip`'s job.
-- **The review step is the filter.** The skill flags potentially internal-only items, but Lexie makes the final call on what stays and what goes before the post lands in the staging channel.
+- **The review step is the filter.** The skill flags potentially internal-only items, but you makes the final call on what stays and what goes before the post lands in the staging channel.
 - **No first-person** in the output ("I", "my", "we did"). Use neutral phrasing.
 - Australian English spelling.
 - **No em-dashes or hyphens joining clauses** in any output. Use commas, full stops, brackets, or a colon.
-- The staging channel is private. The post only reaches the customer when Lexie manually forwards it.
+- The staging channel is private. The post only reaches the customer when you manually forwards it.
 
 ## Quality Checks
 

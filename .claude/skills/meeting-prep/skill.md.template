@@ -46,7 +46,7 @@ For each attendee and topic:
 
 1. Read the account profile at `Claude | BoB/[NN] CB | [Client]/CB_[CODE] | Profile/[code]-account-profile.md`. The ATTENTION REQUIRED block and the "Current Projects & Status" section carry the live items.
 2. Read the most recent processed notes for this account (the last WIP, plus any other session, e.g. a QA review, since that WIP). These are the sessions the "What's changed" section reports on.
-3. Cross-check: list live profile items that were **not** raised in those recent sessions. These get folded into the prep separately, because they are the things Lexie would otherwise walk into the room without. A missed Flow Builder date correction, an undiscussed named objective, or a broken Zendesk commitment the customer might raise are all in this category.
+3. Cross-check: list live profile items that were **not** raised in those recent sessions. These get folded into the prep separately, because they are the things you would otherwise walk into the room without. A missed Flow Builder date correction, an undiscussed named objective, or a broken Zendesk commitment the customer might raise are all in this category.
 
 The lesson this step exists for: a prep built only from session activity reported "nothing new" on OAuth, the deadline the customer still believes, and Contact Center readiness, when all three were live in the profile and none had come up in the last two sessions. The profile sweep is what stops that.
 
@@ -64,14 +64,14 @@ The lesson this step exists for: a prep built only from session activity reporte
 | **Transcript of the meeting where that plan was presented** | `EAC_[CODE] \| Meeting Notes/EAC_[CODE]_Source Notes/` | Read it **with** the plan, not instead of it. The plan is the position, the transcript is the evidence, and where the plan contradicts itself the transcript settles it. It is also where the customer's own words for the problem live |
 | Product position | `/z3n` | Where the agenda turns on a product detail nobody has verified yet |
 
-**The single highest-value source is not a file: it is the customer's TA or account team, and asking them is free.** On TNG, the TA answered the current state of their routing, the real scope of the request and what was gating their activation date within minutes, and he was the person who had advised the customer to raise the EAC. That is faster than an instance review, better than inference, and **it costs the customer nothing from their entitlement**, where instance time costs them directly. So where the prep has a gap that matters, the prompt is to tell Lexie who to ask rather than to fill it with an inference. Flag it in the "Open questions" section with the name if the profile records one.
+**The single highest-value source is not a file: it is the customer's TA or account team, and asking them is free.** On TNG, the TA answered the current state of their routing, the real scope of the request and what was gating their activation date within minutes, and he was the person who had advised the customer to raise the EAC. That is faster than an instance review, better than inference, and **it costs the customer nothing from their entitlement**, where instance time costs them directly. So where the prep has a gap that matters, the prompt is to tell you who to ask rather than to fill it with an inference. Flag it in the "Open questions" section with the name if the profile records one.
 
 **If no TAM technical strategy or account plan is filed, say so in the prep as an action, not a gap.** On TNG that document answered the current state, the business drivers, the stakeholder map, which two people held admin access, and where the engagement sat on the customer's own roadmap, and none of the EAC intake surfaced it. So a prep for a first EAC session where no such file exists should carry one line: ask the CSM or TAM whether an account plan or technical strategy exists. Where one **is** filed, prefer it over inference for current state, and mark its date, because its instance figures age quickly and quoting a stale count to a customer is worse than not having it. **Ask for the transcript of the meeting where it was presented as well, and read both.** On TNG the deck said a feature was enabled on one slide and disabled on two others, and the transcript settled it in one sentence. It also named three of the five people on the EAC ticket, which no slide could, and it carried requests the customer raised months earlier that are still open, which are the likeliest scope creep in the session.
 
 **Three things an EAC prep must carry that a client WIP prep does not:**
 
 1. **Time remaining against the entitlement, stated as a figure.** Read the hours log in profile section 2. The whole engagement is 2 or 2.5 hours, so "1.5 of 2.5 hours left" changes what can be attempted in the session. Never estimate it: if the log is incomplete, say so.
-2. **What is out of scope, from profile section 5.** Scope creep inside a fixed session is the main risk on an EAC, and the prep is where Lexie sees the line before she is asked to cross it in the moment.
+2. **What is out of scope, from profile section 5.** Scope creep inside a fixed session is the main risk on an EAC, and the prep is where you sees the line before she is asked to cross it in the moment.
 3. **Whether going into the customer's instance is planned, and that it costs them.** Instance time draws down the entitlement whenever it happens, and the customer has to be told the trade at the time. If the agenda implies instance work, the prep says so and suggests the words.
 
 **Do not gather these for an EAC:** Slack (there is no channel), the Asana backlog (there is none), the account health rating, hours-against-28 (there is no cap), or a Value Playback position. None of those exist for this offering, and writing "none found" for each of them makes the prep look like a failed run.
@@ -126,10 +126,10 @@ The lesson this step exists for: a prep built only from session activity reporte
 
 - **Attendees**: from the calendar event, with `responseStatus` mapped to accepted / not RSVP'd / optional. Note who is optional and who has not RSVP'd, and what the agenda becomes if a key attendee (e.g. the customer's admin) is absent.
 - **What's changed since last [WIP]**: session activity since the last meeting of this type. Read the most recent processed notes for the account (Step 2a). Report what was decided, demoed, or opened. Then fold in the live profile items the recent sessions did **not** raise (the Step 2a cross-check), so nothing live walks into the room unannounced.
-- **Agenda**: what Lexie needs to cover, ordered by priority. Each item is a bold lead with the detail underneath. This is where the profile-sweep items land if they are WIP-relevant.
-- **Close with [TAM] (internal)**: open items owed by the Zendesk TAM that Lexie should close in the room but not necessarily in front of the customer. Omit if there are none.
+- **Agenda**: what you needs to cover, ordered by priority. Each item is a bold lead with the detail underneath. This is where the profile-sweep items land if they are WIP-relevant.
+- **Close with [TAM] (internal)**: open items owed by the Zendesk TAM that you should close in the room but not necessarily in front of the customer. Omit if there are none.
 - **Watch**: things to be careful about in the room. Sensitive framings (a non-disruptive mandate, a declined project, a date that must not be quoted), colleague-sensitive topics, and customer-side risks that could surface. Be aware, do not lead with.
-- **Hold in reserve**: live but lower-priority items that would overload a short meeting. Carried so Lexie can raise them if time allows. Omit if empty.
+- **Hold in reserve**: live but lower-priority items that would overload a short meeting. Carried so you can raise them if time allows. Omit if empty.
 
 **EAC brief format** (use this instead of the format above when Step 1 resolved to Expert Access):
 
@@ -157,7 +157,7 @@ The lesson this step exists for: a prep built only from session activity reporte
 
 ## Out of scope, if it comes up
 
-[From profile section 5. The specific things this item does not cover, in the words Lexie would use to say so.]
+[From profile section 5. The specific things this item does not cover, in the words you would use to say so.]
 
 ## Instance access
 
@@ -192,7 +192,7 @@ The lesson this step exists for: a prep built only from session activity reporte
   - PBE → `07 CB | Pacific Blue Energy/CB_PBE | Meeting Notes/PBE_Meeting Prep/`
   - AMY → `08 CB | Amaysim/CB_AMY | Meeting Notes/AMY_Meeting Prep/`
 
-  **TIC, EH and AG are out of the portfolio, and their paths stay here on purpose** so an ad-hoc prep still files correctly (EH with Steven Levy from 23 July 2026, TIC with Clik Rogan from 6 August, AG with CJ confirmed 14 August). Their profiles are frozen, so prep for one of those is a read of history rather than a current account position. Do not prep one unasked off a calendar invite: those meetings run in someone else's account, and Lexie attending is not the same as Lexie owning it.
+  **TIC, EH and AG are out of the portfolio, and their paths stay here on purpose** so an ad-hoc prep still files correctly (EH with Steven Levy from 23 July 2026, TIC with Clik Rogan from 6 August, AG with CJ confirmed 14 August). Their profiles are frozen, so prep for one of those is a read of history rather than a current account position. Do not prep one unasked off a calendar invite: those meetings run in someone else's account, and you attending is not the same as you owning it.
 
 - **Expert Access (EAC) session** (a client in `Claude | EAC/eac.md`, or a calendar block prefixed `EAC |`): save into that engagement's folder at
   `Claude | EAC/[NN] EAC | [CLIENT NAME]/EAC_[CODE] | Meeting Notes/EAC_[CODE]_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
@@ -202,7 +202,7 @@ The lesson this step exists for: a prep built only from session activity reporte
 
   **Use the EAC brief format** below rather than the standard one, and gather from Step 2b.
 
-- **Internal or non-client meeting** (1:1 with Kevin or anyone who can impact Lexie, team sync, enablement, etc.): save to `Claude | Admin/Admin | Internal Meetings/INT_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
+- **Internal or non-client meeting** (1:1 with Kevin or anyone who can impact you, team sync, enablement, etc.): save to `Claude | Admin/Admin | Internal Meetings/INT_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
   Internal meetings follow the same three-part structure as client accounts, using the `INT_` prefix:
   - `INT_Meeting Prep/` — prep briefs (this skill's output)
   - `INT_Processed Notes/` — cleaned-up notes after the meeting

@@ -6,7 +6,7 @@ user-invocable: true
 
 # Process WIP Skill
 
-You are helping Lexie (Alexis Smith), Managed Services Consultant at Zendesk, process WIP (Work in Progress) meeting transcripts.
+You are helping a Managed Services Consultant at Zendesk process WIP (Work in Progress) meeting transcripts.
 
 ## Your Task
 
@@ -77,9 +77,9 @@ This skill uses the `transcript-scanner` agent to do the reading, so the full tr
 
 Wait for its structured output.
 
-**Check coverage before trusting the content.** The scanner returns a COVERAGE block with a word count and a `Truncated` line. If `Truncated: yes`, or the words read is materially less than the words in the file, say so to Lexie plainly rather than presenting the extraction as complete. A clean extraction from a partial read is a failed read.
+**Check coverage before trusting the content.** The scanner returns a COVERAGE block with a word count and a `Truncated` line. If `Truncated: yes`, or the words read is materially less than the words in the file, say so to you plainly rather than presenting the extraction as complete. A clean extraction from a partial read is a failed read.
 
-**The grounding rules in Step 3 still govern the output.** The scanner carries the same rules (never guess, surface ambiguity as a question, mark inferences as `(inferred)`) for its extraction, and Step 3 carries them for how you write the notes. If the scanner flattened a hedge or resolved an ambiguity, catch it at Step 4 when Lexie reviews, and do not carry the smoothed version into the notes.
+**The grounding rules in Step 3 still govern the output.** The scanner carries the same rules (never guess, surface ambiguity as a question, mark inferences as `(inferred)`) for its extraction, and Step 3 carries them for how you write the notes. If the scanner flattened a hedge or resolved an ambiguity, catch it at Step 4 when you reviews, and do not carry the smoothed version into the notes.
 
 Extract from the filename separately (the scanner does not need to read the file for this):
 - Meeting date (format: YYYY-MM-DD)
@@ -93,10 +93,10 @@ Extract from the filename separately (the scanner does not need to read the file
 Three rules, and the second and third are the ones that get skipped:
 
 - **Never guess at a technical detail.** Capture exactly what was said.
-- **Do not resolve an ambiguity, surface it.** If a detail is genuinely unclear ("a session booked next week" with no stated topic or attendees, a date nobody confirmed, an owner who was never named), capture it exactly as said and raise it as a question for Lexie at Step 4. Do not pick the most likely reading.
-- **Mark any inference as `(inferred)`.** If you do draw a reasonable conclusion the transcript does not state outright, label it inline so Lexie can confirm or correct it.
+- **Do not resolve an ambiguity, surface it.** If a detail is genuinely unclear ("a session booked next week" with no stated topic or attendees, a date nobody confirmed, an owner who was never named), capture it exactly as said and raise it as a question for you at Step 4. Do not pick the most likely reading.
+- **Mark any inference as `(inferred)`.** If you do draw a reasonable conclusion the transcript does not state outright, label it inline so you can confirm or correct it.
 
-**Why this is spelled out.** Step 4 shows Lexie everything before it is saved, but a smoothed-over ambiguity reads exactly like a clean fact there, so she cannot approve or reject what she cannot see. That matters more here than on internal notes, not less: this output goes to a client account's Slack channel, the account profile and Asana. `process-internal` has carried these rules for a while and this skill only had the first one, which is the gap this closes (31 July 2026).
+**Why this is spelled out.** Step 4 shows you everything before it is saved, but a smoothed-over ambiguity reads exactly like a clean fact there, so she cannot approve or reject what she cannot see. That matters more here than on internal notes, not less: this output goes to a client account's Slack channel, the account profile and Asana. `process-internal` has carried these rules for a while and this skill only had the first one, which is the gap this closes (31 July 2026).
 
 **How the prose reads is a separate rule set, and it applies to all three outputs.** Read `.claude/PROSE_RULES.md` before writing: lead with the subject, state a fact once, no correction notes, no metaphors, and no trailing justification once the point is made. The streamlining rules below decide **what** goes in the notes; that file decides **how each line is written**. They are not the same pass and a note can pass one while failing the other.
 
@@ -229,7 +229,7 @@ Every section earns its lines or it is omitted. A WIP note that says everything 
 
 **No footnote under Attendees.** Session length, room-label conflation and transcript quality are not attendee information. Leave them out entirely.
 
-**And they do not move to Technical Notes instead** (set 21 August 2026, on Lexie's instruction: "that note is not needed in the technical notes coz its more about the transcript reading and notes writing than anything to do with the discussion. Make sure this is not reflected in this section moving forward"). **Technical Notes is about the discussion, not about the recording of it.** Nothing about caption channels, speaker labels, who a duplicated audio track belongs to, gaps in the transcript or how the notes were assembled belongs in that section or anywhere else in the notes.
+**And they do not move to Technical Notes instead** (set 21 August 2026, on you's instruction: "that note is not needed in the technical notes coz its more about the transcript reading and notes writing than anything to do with the discussion. Make sure this is not reflected in this section moving forward"). **Technical Notes is about the discussion, not about the recording of it.** Nothing about caption channels, speaker labels, who a duplicated audio track belongs to, gaps in the transcript or how the notes were assembled belongs in that section or anywhere else in the notes.
 
 **Where transcript uncertainty genuinely changes a fact, the fact itself carries it inline** and is marked `(inferred)` per the Step 3 rules, or it is raised as a question at Step 4 and resolved before saving. It never becomes its own note about the transcript.
 
@@ -268,14 +268,14 @@ Example value: `Strong session. Rhys and Paul C aligned on the migration approac
 
 **Judge it on the session, not on the account.** A warm meeting does not mean a green account, and a tense meeting does not mean a red one. The rating is structural (scope, hours, sponsor engagement, delivery risks) and sits in the profile. The sentiment field is about what happened in the room today.
 
-**This is a judgement call — always show the proposed sentiment to Lexie at the approval step (Step 4) and let her adjust before posting.**
+**This is a judgement call — always show the proposed sentiment to you at the approval step (Step 4) and let her adjust before posting.**
 
 **account_outlook field — the overall commercial read:**
 One or two sentences giving the overall commercial read of the account: where it stands and what it hinges on. Not session sentiment (Engagement owns that), not the renewal rating (the profile owns that), and not a restatement of the workstream Problems. The guardrail against drifting into a workstream restatement: if a sentence only repackages what an Active Workstreams Problem already said, cut it and write the higher-level read instead. Where there is nothing to say, send an empty string and the template will omit the section.
 
 **This replaced the risk-bullet format on 17 September 2026.** The risk bullets used to duplicate the workstream Problem lines almost word for word. The commercial read still lives in the post body, not in a thread (the watch-items thread was removed 15 September 2026). There is no Output 2b and no thread to paste.
 
-**Nothing in the Slack post throws a colleague under the bus** (set 5 August 2026, and this one is absolute). The account channel has the TAM, the CSM, the AE and often managers in it. A line that is factually correct can still land as Lexie publicly correcting a colleague. Write the state, not the person: `The Flow Builder deadline is still unconfirmed and needs pinning down` carries the same warning with nobody named. Never quote a colleague's words back at them, never count their errors, and never write "in front of the customer" or "was told". The candid version goes in the profile only (Step 6D).
+**Nothing in the Slack post throws a colleague under the bus** (set 5 August 2026, and this one is absolute). The account channel has the TAM, the CSM, the AE and often managers in it. A line that is factually correct can still land as you publicly correcting a colleague. Write the state, not the person: `The Flow Builder deadline is still unconfirmed and needs pinning down` carries the same warning with nobody named. Never quote a colleague's words back at them, never count their errors, and never write "in front of the customer" or "was told". The candid version goes in the profile only (Step 6D).
 
 **active_workstreams field — the ⚙️ Active Workstreams header:**
 Numbered workstream sections, each carrying the labels that apply (Approach, Scope, Status, Problem). Approach first when applicable. Same label set and same rules as the meeting notes, but shorter: the notes carry Decision and Context labels too, the Slack post does not. Workstreams do not carry a Next bullet (Next Steps owns the actions, set 15 September 2026). The full detail lives in the meeting notes; the Slack post carries enough that a reader coming cold understands the state of each track.
@@ -296,14 +296,14 @@ Current milestone consumption from `milestone_hours.py`, with as-at date. Falls 
 
 **Where the hours figure comes from, and it is not the obvious place** (added 19 August 2026). **Any hours number that reaches the Slack post comes from the account's Salesforce export grouped by Milestone.** Never the calendar-derived hours ledger, and never the calendar month.
 
-**Both easy answers are wrong, and they compound.** On GYG on 19 August 2026 the ledger read **13.25h** and a calendar-August view read the same, while the actual milestone stood at **21.50h of 28h**. Two independent errors: Month 21 opened on **2 August** rather than the 1st, so a calendar view starts in the wrong place, and **8.00h of the milestone was a Configuration Specialist's work that the calendar never saw**, because the ledger is built from Lexie's own diary. A WIP processed that morning would have posted a confident capacity line that was 37% light, on an account where the accounts team is already discussing a paid uplift.
+**Both easy answers are wrong, and they compound.** On GYG on 19 August 2026 the ledger read **13.25h** and a calendar-August view read the same, while the actual milestone stood at **21.50h of 28h**. Two independent errors: Month 21 opened on **2 August** rather than the 1st, so a calendar view starts in the wrong place, and **8.00h of the milestone was a Configuration Specialist's work that the calendar never saw**, because the ledger is built from you's own diary. A WIP processed that morning would have posted a confident capacity line that was 37% light, on an account where the accounts team is already discussing a paid uplift.
 
 **Quote the export's as-at date alongside the figure.** An export is a snapshot and the most recent week is usually missing from it, which is the week that decides whether the month is tight. A figure without its date reads as current no matter how old it is.
 
 **Where there is no current export, name the pressure and quote no figure.** "Five instances are drawing on one 28-hour pool and the month is tight" is honest and useful. A number taken from the ledger because it was the one to hand is worse than saying nothing, because it reads as verified.
 
 **next_actions field — the ➡️ Next Steps header:**
-Owner-first actions, one line each: `•  Owner: what they will do`. Group by owner with sub-bullets where an owner has multiple items (`•  Lexie:\n    ◦  item one\n    ◦  item two`). Combine owners working the same item rather than splitting into two near-identical bullets.
+Owner-first actions, one line each: `•  Owner: what they will do`. Group by owner with sub-bullets where an owner has multiple items (`•  you:\n    ◦  item one\n    ◦  item two`). Combine owners working the same item rather than splitting into two near-identical bullets.
 
 **This is not the notes' Timeline section.** The Slack field is owner-first actions; the notes' Timeline is a dated timeline naming nobody. Writing either one into the other's place is wrong in both directions.
 
@@ -344,7 +344,7 @@ Action items live in **one place only, the Next Steps section of the meeting not
 
 **The three tests to apply before writing one, all set 5 August 2026 on the Cotality WIP:**
 
-- **The distinct-work test.** If the item is a step *inside* another item, or the planning meeting *for* another item, it is not a second action. Write the piece of work, not the calendar slot in which it gets discussed. The failure: "Recreate the Valuations AU flows in the sandbox" (Lexie) and "Set the game plan and structure for the sandbox rebuild" (Lexie and Paul, at their existing catch-up) were logged as two items, and the second is how the first gets started.
+- **The distinct-work test.** If the item is a step *inside* another item, or the planning meeting *for* another item, it is not a second action. Write the piece of work, not the calendar slot in which it gets discussed. The failure: "Recreate the Valuations AU flows in the sandbox" (you) and "Set the game plan and structure for the sandbox rebuild" (you and Paul, at their existing catch-up) were logged as two items, and the second is how the first gets started.
 - **The no-invented-dates test.** Only write a due date the transcript actually gives, or one that follows unavoidably from a stated event ("before the 25 August webinar"). If nobody said when, leave the field off entirely. Do **not** write `Due: TBD` and do **not** derive a date from a meeting in the diary. A date nobody committed to reads as a commitment once it is in the profile and the daily brief.
 - **The account-work test.** It has to be work on the account. Courtesy items, admin between Zendesk people, and things someone asked for in passing are not action items, even when a person genuinely asked. The failure: "Send Rhys a link to the Showcase recording" was logged from Rhys asking "someone please send me a link", which is not Assist delivery work and does not belong in the notes at all.
 
@@ -362,9 +362,9 @@ Format each one in the notes as:
 
 ### Step 4: Display for Review
 
-**The one rule that matters here: Lexie has to read this to approve it, so it must be readable.**
+**The one rule that matters here: you has to read this to approve it, so it must be readable.**
 
-Present all three outputs as **normal prose, headings and bullets**. Do NOT wrap them in code blocks or box-drawing characters. Code blocks do not wrap in the terminal, so every line runs off the right edge behind a horizontal scrollbar, and something Lexie has to drag sideways to read cannot be signed off.
+Present all three outputs as **normal prose, headings and bullets**. Do NOT wrap them in code blocks or box-drawing characters. Code blocks do not wrap in the terminal, so every line runs off the right edge behind a horizontal scrollbar, and something you has to drag sideways to read cannot be signed off.
 
 **Never show the nine webhook field names** (`title`, `engagement`, `attendees`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions`, `timeline`). Those exist only because the Slack Workflow Builder webhook needs them as JSON keys in Step 7. They are internal plumbing. Show the Slack update the way it will **read when posted**, with real headings, not the payload structure. Showing the field names with their values in code blocks is the specific failure mode to avoid: it happened on the Cotality WIP of 29 July 2026 and was unreadable.
 
@@ -378,9 +378,9 @@ Layout:
 
 **Slack update**
 
-[How the post will read once the workflow template renders it. Use the section names Lexie will see, in this order: the title line, **Engagement**, **Attendees**, **Account Outlook**, **Active Workstreams**, **Emerging Work**, **Assist Hours**, **Next Steps**, **Timeline**. Not the JSON keys.]
+[How the post will read once the workflow template renders it. Use the section names you will see, in this order: the title line, **Engagement**, **Attendees**, **Account Outlook**, **Active Workstreams**, **Emerging Work**, **Assist Hours**, **Next Steps**, **Timeline**. Not the JSON keys.]
 
-**Do not restate the action items here.** They are already in the Next Steps section of the meeting notes directly above, and repeating them makes Lexie read the same list twice to approve it once. The restated list existed to seed Asana cards; that job now sits with the Asana work, which has to decide for itself which items are real tasks worth logging. Removed 5 August 2026.
+**Do not restate the action items here.** They are already in the Next Steps section of the meeting notes directly above, and repeating them makes you read the same list twice to approve it once. The restated list existed to seed Asana cards; that job now sits with the Asana work, which has to decide for itself which items are real tasks worth logging. Removed 5 August 2026.
 
 ---
 
@@ -392,7 +392,7 @@ List anything Step 3 could not resolve from the transcript, before asking for ap
 - **Inferences**: anything marked `(inferred)` in the outputs above, listed here so it is easy to scan rather than hunt for.
 - **Diversions**, added 19 August 2026 with the Step 6C ownership gate: any action item that will NOT become a checkbox in Section 11, named, with where it is going instead. "Sofie to book the onsite reset → `Waiting on: Sofie` on the onsite prep task, not a row of its own." "The September WEM handover → dated Watch bullet in Assist Engagement."
 
-**Why diversions belong here.** The gate runs at Step 6C, after this approval, so without this line an item leaves Section 11 without Lexie ever seeing the decision. Section 11 is a curated section and the rule from 8 August 2026 is that nothing moves out of one without her present. If nothing was diverted, say so rather than staying silent, because a silent version and a session where everything was Lexie's own work look identical.
+**Why diversions belong here.** The gate runs at Step 6C, after this approval, so without this line an item leaves Section 11 without you ever seeing the decision. Section 11 is a curated section and the rule from 8 August 2026 is that nothing moves out of one without her present. If nothing was diverted, say so rather than staying silent, because a silent version and a session where everything was you's own work look identical.
 
 If there are none, say `No open questions, nothing inferred, nothing diverted.` **Do not omit this block**, because a silent version and a genuinely clean transcript look identical, and that is the whole problem it exists to solve.
 
@@ -459,19 +459,19 @@ Create entry:
 
 Find: `## 11. Next Actions & Follow-ups`
 
-**First decide whether each item belongs in Section 11 at all** (the ownership half of the Section 11 restructure, added 19 August 2026). **The test is whether Lexie could tick it herself.** If she could not, it is not a checkbox, and it goes to one of two other places:
+**First decide whether each item belongs in Section 11 at all** (the ownership half of the Section 11 restructure, added 19 August 2026). **The test is whether you could tick it herself.** If she could not, it is not a checkbox, and it goes to one of two other places:
 
 - **Someone else's work** stays in Section 11 as a `Watch:` row carrying a date. It does **not** become a `Waiting on:` line and it does **not** leave the section.
-- **Pure awareness**, meaning nothing is owed by anyone and no work of Lexie's is attached, is not a checkbox at all. It goes under `**Parked and low priority**:` as a plain bullet, or as a dated Watch bullet in the `## Assist Engagement` section (step D below).
+- **Pure awareness**, meaning nothing is owed by anyone and no work of you's is attached, is not a checkbox at all. It goes under `**Parked and low priority**:` as a plain bullet, or as a dated Watch bullet in the `## Assist Engagement` section (step D below).
 
-**⚠️ The first of those two bullets reverses the design of 8 August 2026, on Lexie's call of 19 August.** The old rule sent every non-Lexie item out of Section 11 into a `Waiting on:` line. It was written up in `agent-roadmap.md` and it was not implemented. **The reason it was reversed is that a `Waiting on:` line carries no date, so it never ages and nothing ever raises it.** That is precisely how four GYG rows sat under a heading reading `IMMEDIATE (This Week)` from 30 July to 18 August without being noticed. A `Watch:` row with a date is read by `harvest_tasks.py`, ages like any other row, and gets reframed into an ask Lexie owns. Do not reinstate the old rule from the roadmap file.
+**⚠️ The first of those two bullets reverses the design of 8 August 2026, on you's call of 19 August.** The old rule sent every non-you item out of Section 11 into a `Waiting on:` line. It was written up in `agent-roadmap.md` and it was not implemented. **The reason it was reversed is that a `Waiting on:` line carries no date, so it never ages and nothing ever raises it.** That is precisely how four GYG rows sat under a heading reading `IMMEDIATE (This Week)` from 30 July to 18 August without being noticed. A `Watch:` row with a date is read by `harvest_tasks.py`, ages like any other row, and gets reframed into an ask you owns. Do not reinstate the old rule from the roadmap file.
 
-**Why this rule exists.** Measured on 8 August 2026, **24 of 97 open rows named someone other than Lexie**, so they were checkboxes with no way to close: they cannot be ticked, they never age out, and they make the section longer without making it more useful. Every one of them was recording something real, which is why they go somewhere rather than being dropped.
+**Why this rule exists.** Measured on 8 August 2026, **24 of 97 open rows named someone other than you**, so they were checkboxes with no way to close: they cannot be ticked, they never age out, and they make the section longer without making it more useful. Every one of them was recording something real, which is why they go somewhere rather than being dropped.
 
 For each item that survives the test, add one of three forms:
 
 ```markdown
-- [ ] **[Task title]** · Due: [YYYY-MM-DD] · Owner: Lexie · Status: Not started
+- [ ] **[Task title]** · Due: [YYYY-MM-DD] · Owner: you · Status: Not started
 - [ ] **Watch: [what someone else owes]** · Due: [YYYY-MM-DD] · Owner: [their name] · Status: [what they said, and when]
 - [ ] **Hold: [parked task]** · Review: [YYYY-MM-DD] · Owner: [Name] · Status: On hold [date], because [reason]
 ```
@@ -480,8 +480,8 @@ For each item that survives the test, add one of three forms:
 
 | Form | Use it when | What the brief does with it |
 |---|---|---|
-| Plain row | Lexie's to do | Competes for a top-priority slot, sorted on `Due:` |
-| `Watch:` | Someone else owes it | Reframed into an ask Lexie owns, and chased |
+| Plain row | you's to do | Competes for a top-priority slot, sorted on `Due:` |
+| `Watch:` | Someone else owes it | Reframed into an ask you owns, and chased |
 | `Hold:` | Parked, nobody's action today | Excluded from Next Actions and from top priority entirely |
 
 **Getting `Watch:` and `Hold:` the wrong way round is the common mistake and it fails in both directions.** A parked row marked `Watch:` gets chased and so un-parked by accident. Someone else's row marked `Hold:` stops being chased at all. Full definitions in `daily-brief/SKILL.md`, which is where the brief reads them from.
@@ -490,7 +490,7 @@ For each item that survives the test, add one of three forms:
 
 **A `Hold:` row must carry a `Review:` date, and the brief names any hold that lacks one every run.** A hold with no date is a hidden task, not a parked one. Anchor it to something real (a booked WIP, the playback, the person being waited on) and put that reason in brackets, because `2026-09-08 (the GE WIP with Sally)` explains itself and a bare date does not. **Where there is no real anchor the default is the first Friday of the month**, which is when the health note is due anyway. Use `Review:` rather than `Due:` on a parked row: they are read by the same parser, but a parked item has no deadline, so `Due:` there reads later as a missed date.
 
-**`Owner:` on a plain row is always Lexie, and that is the point rather than a redundancy** (Lexie's call, 19 August 2026). A visible `Owner: Lexie` makes the ownership test self-enforcing: another name on a row with no `Watch:` prefix is the signal that the row failed the test.
+**`Owner:` on a plain row is always you, and that is the point rather than a redundancy** (you's call, 19 August 2026). A visible `Owner: you` makes the ownership test self-enforcing: another name on a row with no `Watch:` prefix is the signal that the row failed the test.
 
 **Where the row goes depends on the shape the profile is already in. Check before inserting.**
 
@@ -498,7 +498,7 @@ For each item that survives the test, add one of three forms:
 
 So: **insert a new row under the source block for this WIP**, creating that block at the top of the section if this is the first item from it. Newest source block first.
 
-**Never create a time-based heading, and never create a status or initiative grouping.** The original design called for status headings above initiative groups with Ad hoc last; that shape was **not built and is not what to write** (Lexie's call, 19 August 2026, taken because initiative names were to be realigned to the Asana board later and the board's state is unknown). Source blocks are the live shape on all four accounts.
+**Never create a time-based heading, and never create a status or initiative grouping.** The original design called for status headings above initiative groups with Ad hoc last; that shape was **not built and is not what to write** (you's call, 19 August 2026, taken because initiative names were to be realigned to the Asana board later and the board's state is unknown). Source blocks are the live shape on all four accounts.
 
 **Correcting two lines that were true when written and are not now**: GYG was restructured on 19 August 2026, which is where the merged `Parked and low priority` heading came from, and it replaced `SHORT-TERM (Next 2 Weeks)`, `ON HOLD` and `FYI / watch`. Zip, Cotality and PacBlue have had the row-level pass (prefixes, review dates, ISO dates) but not a heading merge, because none of them carried a time-based heading in the first place, verified by grep on 19 August. So there is no old-shape branch left to match: write source blocks everywhere.
 
@@ -506,7 +506,7 @@ So: **insert a new row under the source block for this WIP**, creating that bloc
 
 #### C2. Sweep the finished rows out of Section 11
 
-**Do this after step C, in the same sitting, and never on a schedule.** Section 11 is a curated section and moving a line deletes it from one, so this runs with Lexie present and she sees the list before anything is written. That is her rule from 8 August 2026.
+**Do this after step C, in the same sitting, and never on a schedule.** Section 11 is a curated section and moving a line deletes it from one, so this runs with you present and she sees the list before anything is written. That is her rule from 8 August 2026.
 
 Run the dry run first, always:
 
@@ -514,7 +514,7 @@ Run the dry run first, always:
 python3 .claude/scripts/sweep_completed.py --source [CODE]
 ```
 
-It lists every `- [x]` and `- [-]` row it would move, with the completion date it read. **Two rules decide what moves, both Lexie's from 14 August 2026**: a dated row moves once its completion date is more than 14 days old, and an undated row moves on sight. The second rule exists because 31 of 80 finished rows carried no completion date when this was built, so a date-only rule would have left a residue that never cleared.
+It lists every `- [x]` and `- [-]` row it would move, with the completion date it read. **Two rules decide what moves, both you's from 14 August 2026**: a dated row moves once its completion date is more than 14 days old, and an undated row moves on sight. The second rule exists because 31 of 80 finished rows carried no completion date when this was built, so a date-only rule would have left a residue that never cleared.
 
 Show her the count and any ⚠️ lines, then apply on her yes:
 
@@ -526,7 +526,7 @@ It backs the profile up to `Claude | Admin/.backups/` before it writes, appends 
 
 **What the ⚠️ lines mean, and why they are not fixed automatically.** The script carries indented continuation lines with their row, so a `Waiting on:` line written underneath a task goes with it. It deliberately does **not** touch a flush-left line following a row, because on these profiles the next line is as likely to be the following group's lead-in as a continuation, and swallowing a group heading would be silent damage. So it flags the row and leaves the line. Read it and move it by hand if it belonged to the task.
 
-**Never sweep a measured deliverable.** The script flags any row that reads like a health note, playback, monthly pack, hours report or AI training. A measured deliverable is only ever ticked in `DELIVERABLES.md`, so a checkbox for one in a profile is already a fault, and sweeping it hides the fault instead of fixing it. Raise it with Lexie rather than moving it.
+**Never sweep a measured deliverable.** The script flags any row that reads like a health note, playback, monthly pack, hours report or AI training. A measured deliverable is only ever ticked in `DELIVERABLES.md`, so a checkbox for one in a profile is already a fault, and sweeping it hides the fault instead of fixing it. Raise it with you rather than moving it.
 
 **What this does to the Monday wins harvest: nothing, by design.** Step 3c of the daily brief reads the profiles for last week's ticks *and* the archive for rows swept in the last week, so a completion swept on the Thursday is still found on the Monday. Rows tagged `Backfill: first sweep` are excluded, because their archive date records when a long-finished backlog was moved rather than when the work happened.
 
@@ -546,7 +546,7 @@ Look for an `## Assist Engagement` section near the top of the profile (below th
 - [watch-item] · [date or milestone, if there is one] · [named owner, if there is one]
 - [watch-item] · [date] · [owner]
 
-**Internal friction**, awareness only: [customer-side tension that is theirs to resolve. Note explicitly that it stays out of the account channel, and when it would become Lexie's to raise.]
+**Internal friction**, awareness only: [customer-side tension that is theirs to resolve. Note explicitly that it stays out of the account channel, and when it would become you's to raise.]
 
 **Relationship**: [how the sponsor decides, standing under any reporting change, availability, anything shared in confidence.]
 ```
@@ -600,7 +600,7 @@ Update these sections of the master record from this session:
 - **Decisions Log** — anything settled, with who decided and when
 - **Agreed Design** and **Build Status** — where the session changed either
 
-Then check the profile does not now restate what the master record holds, and trim it to a pointer if it does. **Removing content from the profile needs Lexie present**, so show the lines and ask before cutting.
+Then check the profile does not now restate what the master record holds, and trim it to a pointer if it does. **Removing content from the profile needs you present**, so show the lines and ask before cutting.
 
 Confirm one of: "✅ Project record updated: [filename]" or "No tracked project touched this WIP".
 
@@ -611,12 +611,12 @@ Post the Slack update using the locked helper script (it only ever sends to #lex
 /Users/alexis.smith/.claude/scripts/post-to-slack.sh --fields '{
   "title": "...",
   "engagement": "...",
-  "attendees": "•  ...\n•  Zendesk: Lexie",
+  "attendees": "•  ...\n•  Zendesk: you",
   "account_outlook": "One or two sentences giving the overall commercial read of the account, what it hinges on.",
   "active_workstreams": "1. [Workstream]\n•  Approach: ...\n•  Status: ...\n\n2. [Workstream]\n•  Status: ...",
   "emerging_work": "•  [Workstream]: ...\n•  [Workstream]: ...",
   "assist_hours": "18.25h of 28h (65%) in Month 11 as at 8 September, per the Salesforce export. ...",
-  "next_actions": "•  Lexie:\n    ◦  ...\n•  Paul E:\n    ◦  ...\n    ◦  ...",
+  "next_actions": "•  you:\n    ◦  ...\n•  Paul E:\n    ◦  ...\n    ◦  ...",
   "timeline": "•  15 September — QA session\n•  ~16 September — Next WIP"
 }'
 ```
@@ -637,7 +637,7 @@ After posting, confirm: "✅ Posted to #lexie-assistant"
 
 **Only run this step where the account is mapped in `~/.claude/asana-config.json` under `projects`.** Currently wired: COT (label `COT`), ZM (`ZM`), PBE (`PBE`) and the five GYG instance boards (labels `GYG-GE`, `GYG-RS`, `GYG-PX`, `GYG-Payroll`, `GYG-PS`). For GYG, pick the label from which instance the WIP covers, since GYG WIPs are per instance. Where the account is not mapped (currently AMY), skip this step entirely and leave the manual Asana pointer in Step 9.
 
-**Guardrail: never delete an Asana card.** The script has no delete command. Do not call the Asana DELETE endpoint by any means (inline Python, curl, or otherwise) without Lexie's explicit permission. Deletion is irreversible in Asana and the board is client-facing. If a card was created in error, leave it and tell Lexie.
+**Guardrail: never delete an Asana card.** The script has no delete command. Do not call the Asana DELETE endpoint by any means (inline Python, curl, or otherwise) without you's explicit permission. Deletion is irreversible in Asana and the board is client-facing. If a card was created in error, leave it and tell you.
 
 **Read the board first.** Run:
 ```
@@ -655,19 +655,19 @@ This prints every card on the board with its item ID (e.g. COTID-14), GID and na
 | Work within an existing initiative | Add a comment to that card, referencing it by item ID. The comment text is the action item with its owner and date |
 | Just the next step of work the card already describes | Skip. The card already covers it, and a comment adds noise |
 
-**Show Lexie the plan before creating anything.** Present a table:
+**Show you the plan before creating anything.** Present a table:
 
 ```
 Proposed Asana actions for <CODE>:
 
   1. [NEW CARD]  "QA Scorecard Translation"  (would get next COTID)
-  2. [COMMENT]   COTID-14  "COT Flowbuilder Answers Migration"  ← "Build the Valuations parity skeletons · Lexie · due 26 Sep"
+  2. [COMMENT]   COTID-14  "COT Flowbuilder Answers Migration"  ← "Build the Valuations parity skeletons · you · due 26 Sep"
   3. [SKIP]      "Confirm the next QA session with Paul C"  (next step of COTID-15 QA implementation, card already covers it)
 
 Approve, edit, or skip? 
 ```
 
-**Do not create anything until Lexie approves.** Writing to a board unprompted is the failure mode this step exists to avoid. If she edits the list, follow her version.
+**Do not create anything until you approves.** Writing to a board unprompted is the failure mode this step exists to avoid. If she edits the list, follow her version.
 
 **Execute on approval.** For each new card:
 ```
@@ -680,10 +680,10 @@ python3 .claude/scripts/asana_create.py comment <CODE> --item-id COTID-14 --text
 
 **Comment format (set 18 September 2026).** Every comment from this step is prefixed with `DD MMM YYYY | WIP Entry: ` (e.g. `18 Sep 2026 | WIP Entry: ...`). The script posts `--text` verbatim with no prefix, so the prefix is included in the text passed, not built into the script. Where the entry has more than one distinct point, write it as a bulleted list under the prefix header, one point per line, using `•  ` (Unicode bullet + two spaces) with `\n` between items. A single-point entry stays as one line. Example of a multi-point comment:
 ```
-python3 .claude/scripts/asana_create.py comment <CODE> --item-id GYGID-19 --text "18 Sep 2026 | WIP Entry:\n•  Implement auto-assign-to-person and Workday-first trigger priority · Lexie\n•  Assignment mapping: Workday to Jaz, iChris to Paul, Tanda to Lucy, integration to Thomas\n•  Open test: ticket naming both Workday and Tanda to confirm the second trigger does not fire"
+python3 .claude/scripts/asana_create.py comment <CODE> --item-id GYGID-19 --text "18 Sep 2026 | WIP Entry:\n•  Implement auto-assign-to-person and Workday-first trigger priority · you\n•  Assignment mapping: Workday to Jaz, iChris to Paul, Tanda to Lucy, integration to Thomas\n•  Open test: ticket naming both Workday and Tanda to confirm the second trigger does not fire"
 ```
 
-**Report what landed.** After executing, list each card created (item ID, name, URL) and each comment added (item ID, card name). If nothing was eligible or Lexie skipped the step, say so in one line.
+**Report what landed.** After executing, list each card created (item ID, name, URL) and each comment added (item ID, card name). If nothing was eligible or you skipped the step, say so in one line.
 
 ### Step 9: Display Manual Steps
 
@@ -714,7 +714,7 @@ Show:
 ## Important Notes
 
 - **Always use Australian English spelling** (prioritised, organised, behaviour, etc.)
-- **Never guess at technical details** - capture exactly what was said in the transcript. See the three grounding rules at the top of Step 3: do not guess, surface an ambiguity as a question rather than resolving it, and mark any inference `(inferred)`. The Step 4 questions block is where both reach Lexie
+- **Never guess at technical details** - capture exactly what was said in the transcript. See the three grounding rules at the top of Step 3: do not guess, surface an ambiguity as a question rather than resolving it, and mark any inference `(inferred)`. The Step 4 questions block is where both reach you
 - **Date formats**: Use "9 July 2026" format in prose, YYYY-MM-DD in filenames and structured data
 - **If transcript quality is poor** (incomplete, garbled): Flag this to user before generating
 - **If unsure about client code**: Ask user to confirm before proceeding

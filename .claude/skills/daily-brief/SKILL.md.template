@@ -1,0 +1,193 @@
+---
+name: daily-brief
+description: Run morning brief, check emails, read all Slack channels, create dashboard, alert if urgent
+user-invocable: true
+---
+
+# Daily Brief Skill
+
+You are helping the consultant start their day with a comprehensive brief of all account activity.
+
+This skill runs headless on a weekday schedule and is also run manually if the laptop opens later than the scheduled time. Mondays cover the weekend, not just the last 24 hours.
+
+## Your Task
+
+Produce the morning brief by working through these steps in order. Each step says what to gather and what rules to apply. The brief is overwritten every run, so an existing same-day file is not evidence the work is done.
+
+## Step 1: Email triage
+
+Run the `check-mail` skill's triage (Step 1 of that skill is Step 2a-i of this one). Apply its categorisation rules and aging. **Sync Mail before reading anything**: on a headless morning run the laptop may have just woken and Mail may not have pulled down overnight messages, so force a fetch and wait for it to land before the first query. The product radar reads the same cache, so one sync covers both.
+
+A named mailbox that does not exist is a failure, never an empty one. Confirm before reading.
+
+The full triage is written to the single rolling file `Claude | Admin/Daily Triage/Email-Triage.md` (overwrite each run), which this skill and `check-mail` share. Put a `**Date**:` and `**Last updated**:` line at the top.
+
+## Step 1b: Hours tally + forecast
+
+### Step 1b-i: This week's timesheet tally (pacing estimate)
+
+Produce a running timesheet tally for the CURRENT week (Monday to Friday), paced against a 37.5h target. This is a glance-check on whether the consultant is on pace, NOT the formal timesheet (that stays as the separate Monday `weekly-timesheet` job).
+
+1. Fetch this week's calendar (Monday morning's fetch covers Monday to Friday; other weekdays fetch from the Monday just gone).
+2. **Categorise + round using the exact rules from the `weekly-timesheet` skill**: exclude OOO/lunch/personal/declined/not-accepted; merge back-to-back same-category events into one block; round each block to the nearest quarter hour. Categories: Client (billable), Admin, Internal Meetings, Training.
+   - **Plain-titled internal meetings count**: any surviving event with attendees but no prefix and no client keyword is an Internal Meeting; do NOT drop it.
+   - **RSVP EXCLUSION (invited meetings only).** For any event with attendees where the consultant is an invitee, drop it unless their `responseStatus` is `accepted`. Exclude both `declined` AND `needsAction`. BUT this applies only to invited events. Self-owned focus/work blocks (prefixed `C |`, `EAC |`, `A |`, `T |`, `IM |`, typically no attendees and `self:true` organiser) have no RSVP and represent actual worked time, always keep them.
+   - **OVERLAP RESOLUTION (count each clock-minute once).** The calendar routinely double-books. Do NOT sum overlapping events. For any span covered by more than one surviving event, count it ONCE, choosing the event actually worked using precedence: (1) a client/billable `C |` event over a non-billable block; (2) an accepted meeting over a focus/admin block; (3) if still tied, the more specific/client-named event. Resolve overlaps BEFORE merging and rounding.
+   - **PREFIX TAKES PRECEDENCE OVER THE ACCOUNT NAME.** A `T |`, `A |`, `IM |` or `P |` event is non-billable even if a client name is in the title. Only count the account name as billable when there is no non-billable prefix.
+   - **`EAC |` counts towards the 37.5-hour week and towards NO 28-hour cap.** An `EAC | [CODE] | ...` block is real chargeable client time, so it belongs in the weekly tally like a `C |` block, with the client identified from the code after the pipe. But Expert Access is a separate purchase, so an EAC engagement never gets a row in the billable-by-client table or the cap watch, and never a `X.X/28` figure. Accounts with `"kind": "eac"` in `hours_ledger_config.json` are the EAC ones. Where the week holds EAC time, show it as its own line under the tally (`Expert Access ([CODE]): X.Xh, no cap`), so the 37.5h total reconciles without inventing a cap row.
+   - **Salesforce is the source of truth; this is a pacing estimate.** When the calendar is heavily double-booked the calc can drift from what was actually logged. If double-booking was heavy, note "calendar double-booked, estimate, reconcile against Salesforce" under the table.
+   - **CRITICAL, the Client (billable) total must reconcile with the billable-by-client table (step 6).** For the Client category ONLY, do not merge different clients' back-to-back events into one block. Merge back-to-back events per client, round each, then set `Client (billable)` = the SUM of the per-client rounded totals. Merging unlike clients together and rounding the combined block drops time and makes the two tables disagree. Admin, Internal and Training still merge normally within their own category.
+3. **Pacing maths**: `completed_weekdays` = weekdays Mon to yesterday (Mon morning = 0, Tue = 1, Wed = 2, Thu = 3, Fri = 4); `expected_by_now` = completed_weekdays × 7.5; `status` = 🟢 on track (within ±0.5h) / 🟡 behind / 🔵 ahead; `remaining` = 37.5 − logged; `pace_needed` = remaining ÷ weekdays left including today, shown as h/day.
+4. **On Monday morning**: completed_weekdays = 0, so show "New week, no completed days yet. Target 37.5h." and skip the pacing lines (but still show the MTD billable-by-client block below, since that spans the whole month).
+5. **Billable split by client (this week)**: within the Client (billable) total, break the `C |` events down per client so the consultant can see where their billable time went this week. Same categorise/merge/round rules; a client only appears if it has hours.
+6. **Billable running balance, month-to-date**: also compute billable hours per client from the 1st through yesterday (completed days only, same rules), and a MTD total. This is billable-only (skip Admin/Internal/Training for the MTD view). Fetch the earlier-in-month calendar as needed.
+
+### Step 1b-ii: Basis label
+
+The figures in the hours section are the consultant's calendar-derived time only, counting completed days, and they are an estimate against a double-booked calendar. **They are never the client-facing number.** What a client sees is every resource sourced to the account, grouped by contract Milestone, taken from Salesforce. **So never quote this section in an EBR, a monthly pack or a health note. Pull the Salesforce figure instead, and group it by Milestone.** The short basis label stays in the output, which is what stops the figure travelling without its meaning attached.
+
+### Step 1b-iii: Take month-to-date from the stored ledger, never by recomputing
+
+The per-client month-to-date figure comes from `.claude/scripts/hours_ledger.py`, which owns the classify / overlap / merge / round rules mechanically. The prose rules above still describe what those rules ARE (and still govern the weekly tally, which is a different question), but the MTD number itself is read, not derived.
+
+**Order every run, and the append comes first.**
+
+```bash
+# 1. Append yesterday and any earlier day not yet stored. Idempotent: a stored day is refused, so running twice changes nothing.
+python3 .claude/scripts/hours_ledger.py append /tmp/brief_calendar.json --month YYYY-MM --through YESTERDAY
+
+# 2. Read the stored totals. This is the figure that goes in the brief.
+python3 .claude/scripts/hours_ledger.py read --month YYYY-MM --through YESTERDAY --json
+```
+
+`append` needs the raw Google Calendar MCP output saved to a file (a bare list, a `{"result": [...]}` object, or several fetches concatenated). Duplicate event ids are dropped, so overlapping fetch windows are safe. **Fetch the full month unfiltered across all 24 hours**, exactly as the prose rules require.
+
+**`--through` is always YESTERDAY, never today.** Only completed days are stored.
+
+| Guard | Behaviour |
+|---|---|
+| A stored day never moves | `append` skips any date already held and says so. Never pass `--force` to make a figure "look right" |
+| A truncated calendar read | Three or more consecutive weekdays with no events at all inside the month is refused outright. That pattern is a failed fetch, not an empty diary |
+| A shared-account block that will not divide | Refused outright. **`--force` does not override this one.** Put the question to the consultant in the brief: which account takes the odd quarter hour. Defaulting it to one account is too much of an assumption |
+
+If any guard trips, say so in the brief's health line and use the last stored figure. Do not fall back to recomputing by hand: that reintroduces exactly the drift this replaced.
+
+When a fresh recompute differs from a stored day, the stored value stands. Run `verify <events.json> --month YYYY-MM` to see the day-by-day difference. A difference is not automatically the store being wrong, so check the day before deciding.
+
+Unmatched client work is a signal: if `append` reports a `C |`-prefixed event that matched no account, a project alias is probably missing from `hours_ledger_config.json`. Surface it in the brief rather than ignoring it.
+
+## Step 1c: Utilisation exception line
+
+A separate metric from the calendar tally above. **Certinia actuals**, pulled from the CSV that `refresh_personal_utilisation.py` writes weekly. It is consultant-level, never client-facing, and exists so the consultant knows their own rolling billable % before their manager asks.
+
+```bash
+python3 .claude/scripts/brief_utilisation.py
+```
+- If it prints a `> 📉 **Utilisation** ...` line (rolling 4-wk below the 60% floor), pass `--utilisation` to `scaffold_brief.py` at Step 3, and replace the template's utilisation blockquote line with the script's output verbatim.
+- If it prints `ABOVE_FLOOR`, do not pass `--utilisation`.
+- If it prints `NO_CSV` (no utilisation CSV yet), do not pass `--utilisation`.
+
+The floor is 60%, set in `brief_utilisation.py` to match the published account under-utilisation threshold. Change it there.
+
+## Step 1d: Product Update Radar (email only)
+
+**The radar's only source is a dedicated email query.** Do NOT call `helpcentre_radar.py` and do not read the help centre by any other route (the API gives no true publication date, so it silently reported about half of what published). Do not read a product-announcements Slack channel either (it was truncated on most reads). The radar has no source but email.
+
+Match product update / announcement emails to the clients who care, so the consultant can share them or prep for future conversations. Use the client interest map (`Claude | Admin/client-interests.md`) to match. For each match, suggest a move: share with client / read for own prep / note only, with a one-line "why" from the interest map context.
+
+**A verifiable question with a stated source is worth raising; an unverified list of account names is not.** Keep worked examples in the live skill file, not here.
+
+## Step 2: Check All Slack Channels
+
+> **⚠️ Slack auth pre-check (graceful degrade, prevents the run hanging).** The Slack MCP token expires periodically and a headless/scheduled run cannot refresh it. BEFORE reading any channels, do ONE cheap probe: read a single public all-staff channel (from `Claude | Admin/slack-channels.md`, limit 1). **Use a channel that is not tied to the portfolio**, so membership does not move with the book of business. `drax-health` check 1 uses the same channel.
+> **Do the probe yourself with `slack_read_channel`, not through the scanner.** It is the one direct channel read this skill keeps.
+> - If it succeeds, proceed with Step 2 as normal.
+> - If it fails with an auth/token error, DO NOT retry per channel and DO NOT hang. Skip the entire Slack read immediately. Render the Client Activity Channels table with every client showing `🟡 Slack unavailable` / "needs reconnect", put a callout banner: **"⚠️ Slack section skipped, token expired. Run `/mcp reconnect slack`, then `/daily-brief --slack-backfill`."** Still complete all non-Slack sections normally. Then finish and alert. Never block the whole brief on Slack.
+
+Every channel in Step 2 is read by the `slack-scanner` agent (one direct `slack_read_channel` call remains: the auth probe above). Spawn one scanner per monitored channel in a single message, not one at a time. Give each scanner:
+
+| What to pass | Value |
+|---|---|
+| Channel ID | From the registry (`Claude \| Admin/slack-channels.md`). Always the ID, never the name |
+| Channel name | For labelling |
+| Window start and end | The lookback window above, in your timezone. **The same window for every channel**, so the results describe one consistent period |
+| Account code | The client code, or `internal` for the team channel |
+
+**Some channels need a line of extra context in their prompt**, because the scanner cannot know it. Where a channel is shared with the customer (the customer reads along, so who said what matters more, and anything posted there is client-facing) versus internal Zendesk (the account team speaks candidly), keep them clearly apart in the write-up. Add a line of context per such channel when you build the registry.
+
+**The thread trap is the scanner's rule now, and it is written into `.claude/agents/slack-scanner.md`. Do not restate the method here.** What stays with this skill is the check on it: the scanner returns `Method notes`, and a zero count is only believable when those notes confirm an unfiltered fetch with thread selection by latest-reply timestamp. A quiet channel and a failed read look identical in the output, so the coverage block is the only thing that separates them.
+
+#### Step 2-ii: Check each scanner's coverage before trusting its content
+
+Each scanner returns a `COVERAGE` block. Read all before writing anything.
+- **`Truncated: yes`, or a window materially narrower than requested**, means that channel's summary is not complete. Say so plainly and treat it as a degraded source on the Drax health line.
+- **A zero count with clean coverage is a genuine quiet period.** A zero count with a truncation note is a failed read. They are not the same finding.
+- **One channel reading cleanly says nothing about the others.** Check each block on its own.
+- **If a scanner returns nothing at all**, re-spawn it once. If it fails again, show that client as `🟡 Read failed` with "re-run needed" and put it on the health line. Never write ✅ for a channel that was not read.
+
+Client channels, and where their history is written, live in `Claude | Admin/slack-channels.md` (the registry is the source of truth). One row per active account.
+
+**Accounts that have left the portfolio** come off the channel table: their channels are no longer read, no summary is written. The folder and history stay in place. If activity on a handed-over account reaches the consultant another way, treat it as another consultant's account: report it once if it names them, and never write it as an action.
+
+**Newly assigned accounts with no profile content yet.** Read the channel, but do not infer an account position from a single day of channel traffic: there is no profile to check a name or a project against, so attribute things to named people and say when something is unclear. Its history has not been pulled yet, so the first daily-brief read may reference threads with no recorded background. That is expected until the per-account summary skill has run once over the full channel and any knowledge transfer has been held.
+
+## Step 2c: Check profile freshness
+
+`python3 .claude/scripts/check_profile_dates.py` — checks every active account profile for a `**Last updated:**` marker and flags staleness.
+
+- **Read that line. Never infer the date from anything else.** If a profile has no such line, say so (`⚠️ [Client], no profile update marker, staleness cannot be checked`) rather than guessing from a heading or the file's modified time. `check_profile_dates.py` (check 8 of `drax-health`) now catches recurrences.
+- **Respect parked/reassigned/handed-over accounts (don't nag).** For a parked or handed-over account, do NOT flag staleness as an action, instead show it as `⏸️ Parked, [reason]` / `⏸️ Handed to [name]` so it reads as expected, not neglected. Only flag genuine staleness for accounts the consultant actively owns right now. The portfolio state in CLAUDE.md is the source of truth for which accounts are active vs parked.
+
+## Step 3: Today's meetings
+
+Pull today's calendar so the consultant can see how many real meetings they have to prep for.
+
+1. Fetch today's events.
+2. **Real meetings only**: exclude all-day events, declined, and self-owned focus blocks with no other attendees (detected by `organizer.self` true AND no attendees, or every attendee is the consultant themselves). These are focus time, not meetings: the `A |` daily brief review and day recap, `C | ... Prep` and `C | ... Post Session Notes`, `EAC | ... Prep`.
+3. Keep un-RSVP'd meetings in the list, do NOT drop meetings the consultant hasn't responded to. Flag RSVP status per meeting.
+4. Sort by start time.
+
+## Step 4: Compose and save the brief
+
+Run `scaffold_brief.py` with the flags today needs, then fill in the bracketed blanks.
+
+```bash
+python3 .claude/scripts/scaffold_brief.py --hours expanded [--health-note] [--packs] [--utilisation ...]
+```
+
+The script reads `BRIEF_TEMPLATE.md` and lays out the exact headings, fixed section order and every link already correct. Do NOT read `BRIEF_TEMPLATE.md` whole (reading it whole is what has killed runs before). Then run `verify_brief.py` until it exits clean, and do checks 10 and 11 by hand from the skill file.
+
+Do NOT post anything to Slack. With `DAILY_BRIEF_VIA_WRAPPER` set, skip the display-alert pop-up, the wrapper handles the notification.
+
+## Step 5: Top next actions (from harvest_tasks)
+
+```bash
+python3 .claude/scripts/harvest_tasks.py --scan-open
+```
+
+**Part 3, pick the top task per area** for the dashboard. Fixed rows: the active accounts, then Admin / Internal, then Manager-visible. Accounts that have left the portfolio do not appear. Plus one row per open EAC engagement, last in the table. An EAC row is conditional, removed when the engagement closes. **An EAC row is not an account row**, and the EAC rules do not extend to it.
+
+**Account rows**, from that account's block in the script output, apply first match wins:
+- Read every row in the account's block rather than taking the first plausible one. Sections are long and roughly newest-first, not priority-ordered, so the top item is where the last session's actions landed, not the same as what matters today.
+- `- [ ]` items only. A `- [-]` is honoured on sight (suppressed, never asked to confirm).
+- **Asking or nudging counts as a next action.** "Confirm who is building X" and "nudge [Manager] about Y" both qualify, because the asking is the consultant's even though the work is not. An item where the consultant has no next action at all belongs in Watch, not here.
+- Watch: `Watch:` is owed by someone else and needs chasing. `Hold:` is parked and is nobody's action right now, so it never competes for a top-priority slot. A `Hold:` with no `Review:` date is named every run because a dateless hold is a hidden task.
+
+**Named-owner test (do not invent an owner).** The first row of the next-actions table is the work's named owner, never "the account team". Where a post names a consultant, that consultant is the owner. Where it names a group, find the lead (usually the TAM or CSM on a customer-facing session) and write the watch item naming them, unless the consultant is the lead or is separately named. If nobody is named and no other owner exists at all (e.g., an AI Expert or AI delivery workstream), that is the SECOND row, not the first, because those workstreams always have a named owner even when the post does not say so.
+
+**AI delivery is never an Assist action.** The named-owner test applies: who was named, and if nobody, does any other owner exist at all. An AI Expert build or parallel AI delivery workstream is owned by its own delivery team and its own hours, never the Assist package. So never write an AI Expert build as pressure on a client's 28 hours. It is worth flagging for coordination and stakeholder load, never for Assist hours forecasting.
+
+## Step 6: Billable by client
+
+Within the Client (billable) total, break the `C |` events down per client, same categorise/merge/round rules. A client only appears if it has hours.
+
+## Output
+
+The brief is written to `Claude | Admin/DAILY_BRIEF.md`, overwritten every run. Use `scaffold_brief.py` to lay it out and `verify_brief.py` to check it. End with a desktop alert only (no Slack post).
+
+## Important Notes
+
+- Use Australian English spelling
+- Keep tone professional and grounded
+- The brief is overwritten every run; an existing same-day file is not evidence the work is done
+- Length follows the question: a quiet day is a short brief, a busy day is longer

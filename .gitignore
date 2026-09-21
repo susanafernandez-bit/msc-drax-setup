@@ -11,6 +11,15 @@ CLAUDE.md
 .claude/DRAX_CONFIG.md
 .claude/skills/weekly-timesheet/payload.json
 .claude/skills/menu/SKILL.md
+.claude/skills/check-mail/SKILL.md
+.claude/skills/daily-brief/SKILL.md
+.claude/skills/daily-brief/BRIEF_TEMPLATE.md
+.claude/skills/process-wip/skill.md
+.claude/skills/process-wip/USAGE.md
+.claude/skills/process-eac/SKILL.md
+.claude/skills/process-internal/skill.md
+.claude/skills/session-recap/SKILL.md
+.claude/skills/meeting-prep/skill.md
 Claude | BoB/
 Claude | Admin/
 Claude | EAC/

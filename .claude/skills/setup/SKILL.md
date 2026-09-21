@@ -72,6 +72,15 @@ Copy each `.template` file to its real filename:
 - `DRAX_CONFIG.md.template` → `DRAX_CONFIG.md` (generic capability index; keep as-is or tailor)
 - `.consultant.template` → `.consultant` (fill in your email, Certinia resource name and Salesforce Contact ID)
 - `.claude/skills/menu/SKILL.md.template` → `.claude/skills/menu/SKILL.md` (generic menu; the live one is gitignored so your portfolio's skill list stays private)
+- `.claude/skills/check-mail/SKILL.md.template` → `.claude/skills/check-mail/SKILL.md` (generic triage rules; fill in your client domains, legal entities and leadership names)
+- `.claude/skills/daily-brief/SKILL.md.template` → `.claude/skills/daily-brief/SKILL.md` (generic brief procedure; the live one is gitignored so your portfolio-specific procedure stays private)
+- `.claude/skills/daily-brief/BRIEF_TEMPLATE.md.template` → `.claude/skills/daily-brief/BRIEF_TEMPLATE.md` (generic layout; fill in your account codes and profile paths)
+- `.claude/skills/process-wip/skill.md.template` → `.claude/skills/process-wip/skill.md` (generic WIP procedure; the live one is gitignored)
+- `.claude/skills/process-wip/USAGE.md.template` → `.claude/skills/process-wip/USAGE.md`
+- `.claude/skills/process-eac/SKILL.md.template` → `.claude/skills/process-eac/SKILL.md` (generic EAC procedure; the live one is gitignored)
+- `.claude/skills/process-internal/skill.md.template` → `.claude/skills/process-internal/skill.md` (generic internal-meeting procedure; the live one is gitignored)
+- `.claude/skills/session-recap/SKILL.md.template` → `.claude/skills/session-recap/SKILL.md` (generic recap procedure; the live one is gitignored)
+- `.claude/skills/meeting-prep/skill.md.template` → `.claude/skills/meeting-prep/skill.md` (generic prep procedure; the live one is gitignored)
 - `hours_ledger_config.template.json` → `hours_ledger_config.json`
 - `slack-webhook-config.template.json` → `slack-webhook-config.json`
 - `settings.template.json` → `settings.local.json`
