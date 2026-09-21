@@ -33,7 +33,7 @@ if [ -z "$MSG" ]; then
   exit 1
 fi
 
-CONFIG="$(cd "$(dirname "$0")" && pwd)/slack-webhook-config.json"
+CONFIG="$(cd "$(dirname "$0")/.." && pwd)/slack-webhook-config.json"
 
 URL=$(python3 -c "import json; print(json.load(open('$CONFIG'))['$CHANNEL']['webhook_url'])")
 
