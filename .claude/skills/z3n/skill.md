@@ -49,15 +49,22 @@ Use `WebFetch` to access community articles and discussions:
 - Community contains user discussions, tips, and real-world solutions
 - Good for finding how other customers solved similar problems
 
-### 4. Internal Zendesk Resources (Unleash) — PAUSED, do not call
+### 4. Internal Note (internalnote.com)
+
+Use `WebFetch` to access this weekly Zendesk practitioner newsletter and blog:
+- Fetch the homepage for recent articles: `WebFetch` with https://internalnote.com/ URLs
+- Covers AI agents, action flows, the knowledge graph, Admin Copilot and product updates, with practical interpretation that often lands before the Help Centre does
+- This is interpretation, not documentation. It never overrules the Help Centre on how a feature is supposed to work, but it is useful for product direction, release interpretation and practical approaches that the documentation has not caught up with yet
+
+### 5. Internal Zendesk Resources (Unleash) — PAUSED, do not call
 
 **Unleash is unavailable and has been since 6 August 2026.** Every `search` call fails with a 401 at Unleash's own API, even though `/mcp` reports the server as connected. Connected only means the Zendesk gateway was reached. Do not call `mcp__unleash__*`, and do not retry it to check, because it returns nothing and costs a turn. It is deliberately commented out of `allowed-tools` above.
 
-What to do instead: answer from the Help Centre, developer docs, community and `#ask-*` Slack, and say in the response where an answer would normally have drawn on internal guidance so Lexie knows the internal view is missing rather than absent.
+What to do instead: answer from the Help Centre, developer docs, community, Internal Note and `#ask-*` Slack, and say in the response where an answer would normally have drawn on internal guidance so Lexie knows the internal view is missing rather than absent.
 
 When it comes back, uncomment the tool in the frontmatter and restore this section to a live source. What it covers when working: company-specific tools and processes, internal implementation guides, proprietary best practices, team documentation, and enterprise customer patterns.
 
-### 5. Local Knowledge Base
+### 6. Local Knowledge Base
 `.claude/skills/z3n/knowledge/` holds things the documentation cannot tell you: confirmed limitations, internal documents with no public equivalent, and workarounds that were actually tested. **Check here first when a question touches one of these topics, because the documentation will give a cleaner answer than reality.**
 
 **The index is `knowledge/README.md`, not this file.** Read it to see what is there and how reliable each file is. This table used to be the index and it drifted badly: it listed three files when sixteen existed, so eleven were invisible to a search that trusted it. One list, in the README, updated when a file is added.
@@ -78,7 +85,7 @@ Folders: `/guides/`, `/patterns/`, `/troubleshooting/`, `/examples/`, `/screensh
 
 **Two rules.** Anything here with a status, ETA or "still open" note may have moved on, so say when it was recorded rather than stating it as current fact. And a file here beats the documentation on what actually happens in practice, but never on how a feature is supposed to work.
 
-### 6. Slack Channels
+### 7. Slack Channels
 Use `mcp__slack__*` tools to search Slack channels starting with `#ask`:
 - `#ask-support` - Support product questions
 - `#ask-messaging` - Messaging product questions  
@@ -336,6 +343,7 @@ It does not replace the entitlement rule above. A build check for a feature the 
    - Check **Zendesk Help Center** (support.zendesk.com) for official customer documentation
    - Fetch **Developer docs** (developer.zendesk.com) for technical/API documentation
    - Query **Community** (community.zendesk.com) for real-world solutions and discussions
+   - Fetch **Internal Note** (internalnote.com) for practitioner interpretation and product-direction reads
    - Search **Slack #ask-*** channels for recent team knowledge and known issues
 
 3. **Provide best practice recommendations**:

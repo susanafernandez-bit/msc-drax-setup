@@ -136,7 +136,7 @@ Files sourced from peer conversation say so at the top. Verify before quoting an
 
 ## What belongs here, and what does not
 
-This folder earns its keep on things the documentation cannot tell you. Everything else is already covered by z3n's three live sources (Help Centre, developer docs, community) plus `#ask-*` search. Unleash was a fourth until 6 August 2026 and is paused, so the internal view is currently missing rather than covered. That raises the value of anything saved here that came from an internal document.
+This folder earns its keep on things the documentation cannot tell you. Everything else is already covered by z3n's four live sources (Help Centre, developer docs, community, Internal Note) plus `#ask-*` search. Unleash was a fifth until 6 August 2026 and is paused, so the internal view is currently missing rather than covered. That raises the value of anything saved here that came from an internal document.
 
 **Worth saving:**
 - A limitation you hit and had confirmed by the product or engineering team, especially where the obvious workaround does not work
