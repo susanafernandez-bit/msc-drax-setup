@@ -122,6 +122,10 @@ def _load_sources():
         if e.get("active") and e.get("path"):
             sources.append({"code": e["code"], "label": e.get("label", e["code"]),
                             "active": True, "path": REPO / e["path"]})
+    for e in cons.get("extra_sources", []):
+        if e.get("active") and e.get("path"):
+            sources.append({"code": e["code"], "label": e.get("label", e["code"]),
+                            "active": e.get("active", True), "path": REPO / e["path"]})
     return sources
 
 

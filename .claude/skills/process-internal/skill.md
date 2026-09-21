@@ -243,9 +243,9 @@ Skip this step for ad-hoc meetings unless Lexie asks.
 
 File: `INT_[Context] Profile.md`. If it doesn't exist, create it from the template below.
 
-**If you create a new profile, register it as a task source in the same sitting** (added 19 August 2026). Add a row to the `SOURCES` table in `.claude/scripts/harvest_tasks.py`, following the shape of the `KEVIN` entry. The `## Open Threads & Commitments` heading is already matched by the parser, so the row is the only change needed and no code changes.
+**If you create a new profile, register it as a task source in the same sitting** (added 19 August 2026). Add an entry to the `extra_sources` list in `.claude/.consultant`, with `code`, `label`, `active: true` and `path` (relative to the repo root). The `## Open Threads & Commitments` heading is already matched by the parser, so the entry is the only change needed and no code changes.
 
-**Why it cannot wait for later.** The daily brief only reads a profile that is listed in that table, and `SOURCES` is the one place the live sources are declared. An unregistered profile takes commitments in at step C below and the brief never sees them, so the meeting looks properly processed and its actions are silently invisible. That failure has no symptom, which is why it gets caught by doing it now rather than by noticing later. **As at 19 August 2026 `INT_Kevin Profile.md` is the only internal profile registered**, so this is a gap waiting for the first forum profile rather than an active one.
+**Why it cannot wait for later.** The daily brief only reads a profile that is listed as a task source, and `.consultant` is where the live sources are declared. An unregistered profile takes commitments in at step C below and the brief never sees them, so the meeting looks properly processed and its actions are silently invisible. That failure has no symptom, which is why it gets caught by doing it now rather than by noticing later. **The manager 1:1 profile is registered as `manager_profile` in `.consultant`**, so a forum profile is the first case that needs an `extra_sources` entry.
 
 Update these sections:
 

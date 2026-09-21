@@ -13,7 +13,10 @@
     "  the file harvest_tasks.py reads for manager-visible open actions.",
     "eac_engagements: one entry per open Expert Access engagement, removed at close.",
     "  An engagement is finite, so a closed one must come out or it becomes a",
-    "  permanent zero-open-rows fault in the daily brief."
+    "  permanent zero-open-rows fault in the daily brief.",
+    "extra_sources: any additional internal task-source profiles (e.g. a team",
+    "  forum profile) that harvest_tasks.py should read for open actions. Add an",
+    "  entry here when you create a new internal profile, in the same sitting."
   ],
   "name": "Jane",
   "full_name": "Jane Doe",
@@ -24,5 +27,6 @@
   "eac_engagements": [
     {"code": "EAC:EXAMPLE", "label": "Expert Access, Example Client", "active": true,
      "path": "Claude | EAC/01 EAC | EXAMPLE/EAC_EX | Profile/example-engagement-profile.md"}
-  ]
+  ],
+  "extra_sources": []
 }

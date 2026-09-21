@@ -212,7 +212,7 @@ List what is left for Lexie to do by hand, because none of it can be done from h
 2. **Set the ticket's next state.** The macro sequence is scheduling, then post-session, then close, then set **Outcome of Request**. `Not delivered` is a legitimate outcome, so do not assume the close.
 3. **File any deliverable** into `EAC_[CODE] | Deliverables/`, including the recording where the item owes one.
 4. **Log the calendar time** if a block was not already sitting there. Prefix `EAC | [CODE]`, so it reaches the ledger and the 37.5-hour week.
-5. **Where the engagement is now complete**: it comes out of the wiring rather than being archived. The `SOURCES` entry in `harvest_tasks.py`, the account entry in `hours_ledger_config.json`, and the EAC row in the daily brief's Next Actions table all come out, and the register in `eac.md` records it as closed. Raise this as a prompt, do not do it unasked.
+5. **Where the engagement is now complete**: it comes out of the wiring rather than being archived. The engagement entry in `.consultant`'s `eac_engagements`, the account entry in `hours_ledger_config.json`, and the EAC row in the daily brief's Next Actions table all come out, and the register in `eac.md` records it as closed. Raise this as a prompt, do not do it unasked.
 
 ## Important notes
 
