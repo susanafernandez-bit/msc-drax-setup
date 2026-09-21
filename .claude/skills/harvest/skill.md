@@ -80,7 +80,7 @@ Anything about a named client: their configuration, volumes, decisions, people, 
 
 Social chat, other consultants' troubleshooting on accounts that are not Lexie's and that teaches nothing general, and anything already covered by public documentation.
 
-**On bucket 4 and public docs**: the z3n knowledge base earns its keep on what documentation cannot tell you. z3n already searches the Help Centre, developer docs and community live. Unleash is paused from 6 August 2026, so anything that came from an internal document is worth more here than it used to be. A copied Help Centre article goes stale in the folder and adds nothing. See the "What belongs here, and what does not" section of `.claude/skills/z3n/knowledge/README.md` and apply it strictly.
+**On bucket 4 and public docs**: the z3n knowledge base earns its keep on what documentation cannot tell you. z3n already searches the Help Centre, developer docs, community and Internal Note live. There is no internal-only search available, so anything that came from an internal document is worth more here than it used to be. A copied Help Centre article goes stale in the folder and adds nothing. See the "What belongs here, and what does not" section of `.claude/skills/z3n/knowledge/README.md` and apply it strictly.
 
 ## Step 3: Check z3n for overlap before writing anything
 

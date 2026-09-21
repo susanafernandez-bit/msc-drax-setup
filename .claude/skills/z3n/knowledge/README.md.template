@@ -80,8 +80,8 @@ When you ask Z3N a question:
    - Zendesk Help Center (support.zendesk.com)
    - Developer docs (developer.zendesk.com, via WebFetch)
    - Community (community.zendesk.com)
+   - Internal Note (internalnote.com, via WebFetch)
    - Slack #ask-* channels
-   - Unleash (internal resources) is **paused from 6 August 2026**, returns 401, not called
 4. Provides comprehensive answer citing all sources
 
 ## Quick Start
@@ -109,7 +109,7 @@ Files sourced from peer conversation say so at the top. Verify before quoting an
 
 ## What belongs here, and what does not
 
-This folder earns its keep on things the documentation cannot tell you. Everything else is already covered by z3n's four live sources (Help Centre, developer docs, community, Internal Note) plus `#ask-*` search. Unleash was a fifth until 6 August 2026 and is paused, so the internal view is currently missing rather than covered. That raises the value of anything saved here that came from an internal document.
+This folder earns its keep on things the documentation cannot tell you. Everything else is already covered by z3n's four live sources (Help Centre, developer docs, community, Internal Note) plus `#ask-*` search. There is no internal-only search available, so anything saved here that came from an internal document is worth more than it used to be.
 
 **Worth saving:**
 - A limitation you hit and had confirmed by the product or engineering team, especially where the obvious workaround does not work

@@ -101,8 +101,6 @@ Guide each, then verify with a check before moving on. The exact commands live o
 
 **6d. Salesforce, via tam-ops.** Check whether `~/repos/tam-ops` exists. If not, give the clone command (`git clone https://github.com/zendesk/tam-ops ~/repos/tam-ops`) and point to the before-you-start page for the bootstrap (Python 3.12 venv, browser sign-in). If they do not have access to the repo, set up the manual Salesforce export route: they pull the hours CSV by hand each week and drop it into the account folder, which `milestone_hours.py` reads unchanged.
 
-**Skip unleash.** It returns 401 and IT has not confirmed a fix.
-
 ### 7. Optional: Asana
 
 If the adopter uses Asana the way Drax expects, walk them through creating `.asana-config.json` with their token and board ID. If not, skip. Either way is fine.

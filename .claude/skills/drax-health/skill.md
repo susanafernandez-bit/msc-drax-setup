@@ -16,7 +16,7 @@ Run `claude mcp list` and parse the health line for each server. Flag any server
 - **slack** is the critical one (the daily brief and process-wip depend on it). If slack is unhealthy, that's a 🔴 — the scheduled brief will skip Slack (or, if the graceful-degrade ever regresses, hang).
 - **google-calendar** is also brief-critical (hours, meetings). Flag 🔴 if unhealthy.
 - Others (researcher, tavily, z2-help-center) are 🟡 if down — used by z3n/research, not the daily brief.
-- **unleash is known-down since 6 August 2026** and z3n no longer calls it. It shows as connected in `claude mcp list` because the gateway answers, while Unleash's own API returns 401. Report it as a known pause, not a new 🟡, so it does not become noise every run. If a `search` call ever succeeds, that is worth flagging: it means IT fixed it and z3n can be switched back on.
+- **unleash** was removed on 22 September 2026 (access permanently disabled). If it still appears in `claude mcp list`, that is a stale registration: flag it as cleanup-needed, not as unhealthy.
 - **zendeskdev was removed on 31 July 2026** and should no longer appear in the list. If it reappears, that is unexpected: do not treat it as unhealthy, flag that something re-added it.
 - Note: right after a reconnect, a server can briefly show "Needs authentication" in the CLI even when it works. If slack shows unhealthy, do a one-shot live probe (read 1 message from `#apac-all`, `C01GBKJQ0JV`) to confirm before calling it 🔴. **Probe a channel that is not tied to the portfolio.** This used TIC's channel until 5 August 2026, which would have reported a Slack outage rather than a departed channel once TIC was handed over. The daily brief's own pre-check uses the same channel for the same reason.
 

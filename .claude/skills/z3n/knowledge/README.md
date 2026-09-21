@@ -80,8 +80,8 @@ When you ask Z3N a question:
    - Zendesk Help Center (support.zendesk.com)
    - Developer docs (developer.zendesk.com, via WebFetch)
    - Community (community.zendesk.com)
+   - Internal Note (internalnote.com, via WebFetch)
    - Slack #ask-* channels
-   - Unleash (internal resources) is **paused from 6 August 2026**, returns 401, not called
 4. Provides comprehensive answer citing all sources
 
 ## Quick Start
@@ -118,7 +118,7 @@ The correct base path is `.claude/skills/z3n/knowledge/`. An earlier version of 
 | `examples/admin-copilot-team-member-export.md` | Admin Copilot prompt for a CSV of admins, agents, roles and custom roles, and why the config-audit extension does not cover it | Alisha Strawbridge, suggested approach with a screen recording, not a tested procedure |
 | `troubleshooting/ocr-reassign-through-queues.md` | Why previously-assigned tickets land in the standard queue, three configuration traps including primary/secondary group assignment, **the offer-order logic (skills, queue priority, SLA breach; ticket priority is not a direct factor)**, **why removing an assignee via automation does not reliably re-trigger OCR routing**, plus the messaging routing-channel ineligibility that pairs with it, and **why a custom voice status "defaults to Online" despite an Offline idle timeout** (disconnection status overrides idle; check the per-status row) | Confirmed by product and engineering. The primary/secondary trap is a peer answer. **Offer-order and automation-unassign sections added 2 Sep 2026: offer order from Niall Colfer plus Help Centre article 6712096584090 (quotable); automation-unassign from Edgar Comper/Audrey Susanto, peer-confirmed and unverified by product, with one thread counter-observation flagged in place. Custom-status-defaults-to-Online section added 10 Sep 2026: mechanism documented in article 5286614817562 (quotable); the symptom-to-cause diagnostic is the added value; corroborated by the MudFlap `#ask-voice` report 27 June 2026 (inverse symptom)** |
 | `troubleshooting/api-token-eol-and-ai-agent-private-article-import.md` | The 30-day unused token rule and April 2027 removal, and the AI agent private article import that depends on tokens | Peer discussion, **unresolved**. Open question, not an answer |
-| `troubleshooting/ai-agent-reply-and-frt-sla.md` | AI agent public reply stops FRT SLA on email/webform, no native exclusion; messaging AI agent replies do not stop native FRT. Channel difference not in public docs | Marisa Spencer (Zendesk), Slack #ext-cdbaby-zendesk, 2 September 2026. **Unleash paused, so internal view cannot be reverified.** |
+| `troubleshooting/ai-agent-reply-and-frt-sla.md` | AI agent public reply stops FRT SLA on email/webform, no native exclusion; messaging AI agent replies do not stop native FRT. Channel difference not in public docs | Marisa Spencer (Zendesk), Slack #ext-cdbaby-zendesk, 2 September 2026 |
 | `guides/procedures-versus-dialogues-and-the-email-bot.md` | When to use a procedure and when a dialogue, the 20% versus 50% automated resolution figures behind the direction, three ways to force exact wording, and why email is a different build | Peer answers from Jarrad Richards, with Lars Lichon and Andy McDonald. The use-when rule is safe guidance. **The AR figures are second hand and hedged, and the verbatim behaviour is untested** |
 | `troubleshooting/pci-credit-card-redaction-over-redacts.md` | Why out-of-the-box credit card redaction also redacts customer reference numbers, that redaction is permanent, and four untested workarounds | Peer discussion, **unresolved**. The over-redaction and permanence are reliable (Andy McDonald cites the documentation). The workarounds are suggestions, and whether redaction beats entity detection is an open question |
 | `guides/lisbon-conversational-help-centre-theme.md` | Lisbon, the new conversational Help Centre theme, and Messenger embedded in ChatGPT | Peer report, **unverified**. Nobody in the room had it enabled. Both items are early stage, so availability has moved |
@@ -136,7 +136,7 @@ Files sourced from peer conversation say so at the top. Verify before quoting an
 
 ## What belongs here, and what does not
 
-This folder earns its keep on things the documentation cannot tell you. Everything else is already covered by z3n's four live sources (Help Centre, developer docs, community, Internal Note) plus `#ask-*` search. Unleash was a fifth until 6 August 2026 and is paused, so the internal view is currently missing rather than covered. That raises the value of anything saved here that came from an internal document.
+This folder earns its keep on things the documentation cannot tell you. Everything else is already covered by z3n's four live sources (Help Centre, developer docs, community, Internal Note) plus `#ask-*` search. There is no internal-only search available, so anything saved here that came from an internal document is worth more than it used to be.
 
 **Worth saving:**
 - A limitation you hit and had confirmed by the product or engineering team, especially where the obvious workaround does not work
