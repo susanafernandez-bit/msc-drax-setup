@@ -5,17 +5,17 @@
 After a WIP meeting, just tell me:
 
 ```
-Process TIC WIP
+Process [CODE] WIP
 ```
 
 or
 
 ```
-/process-wip TIC
+/process-wip [CODE]
 ```
 
 I'll automatically:
-1. Find the latest transcript in TIC_Source Notes
+1. Find the latest transcript in [CODE]_Source Notes
 2. Generate meeting notes, Slack update, and action items
 3. Show you everything for review
 4. Save notes and update profile after your approval
@@ -23,34 +23,34 @@ I'll automatically:
 
 ## All Client Codes
 
-In the portfolio: `ZM` Zip, `GYG` Guzman Y Gomez, `COT` Cotality, `PBE` Pacific Blue Energy, `AMY` Amaysim.
+In the portfolio: `[CODE]` for each active account.
 
-Out of the portfolio, codes kept so an old transcript still resolves: `TIC` The Iconic, `EH` Employment Hero, `AG` Accent Group.
+Out of the portfolio, codes kept so an old transcript still resolves: `[CODE]` for each archived account.
 
 ## Examples
 
 ### Most Recent WIP
 
 ```
-Process TIC WIP
+Process [CODE] WIP
 ```
 
 ### Specific Date
 
 ```
-Process TIC WIP from July 9
+Process [CODE] WIP from July 9
 ```
 
 or
 
 ```
-/process-wip TIC 2026-07-09
+/process-wip [CODE] 2026-07-09
 ```
 
 ### Natural Language
 
 ```
-Can you process the WIP meeting for The Iconic?
+Can you process the WIP meeting for [Client]?
 ```
 
 ## What Happens
@@ -73,7 +73,7 @@ Can you process the WIP meeting for The Iconic?
 - 📍 Timeline: dated timeline, naming nobody
 - 🔧 Technical Notes: configuration detail and product mechanics (notes file only, never on Slack)
 
-**Slack Update** (posted to #lexie-assistant via the workflow webhook):
+**Slack Update** (posted to [staging channel] via the workflow webhook):
 - Title line: Client | Meeting Type, Date
 - 🤝 Engagement: session sentiment
 - 👥 Attendees
@@ -103,7 +103,7 @@ You can:
 - Updates profile timestamp
 
 **Posts:**
-- The Slack update to #lexie-assistant, automatically, via the locked webhook script
+- The Slack update to [staging channel], automatically, via the locked webhook script
 
 ## What Gets Updated in Profile
 
@@ -144,7 +144,7 @@ No need for separate Claude API key.
 **"Can't find transcript"**
 - Check it's in the right Source Notes folder
 - Make sure it's a `.txt` file
-- Try specifying the date: "Process TIC WIP from July 9"
+- Try specifying the date: "Process [CODE] WIP from July 9"
 
 **"Transcript date unclear"**
 - Rename file to start with `YYYY-MM-DD_`

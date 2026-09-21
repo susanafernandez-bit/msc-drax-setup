@@ -64,9 +64,9 @@ The lesson this step exists for: a prep built only from session activity reporte
 | **Transcript of the meeting where that plan was presented** | `EAC_[CODE] \| Meeting Notes/EAC_[CODE]_Source Notes/` | Read it **with** the plan, not instead of it. The plan is the position, the transcript is the evidence, and where the plan contradicts itself the transcript settles it. It is also where the customer's own words for the problem live |
 | Product position | `/z3n` | Where the agenda turns on a product detail nobody has verified yet |
 
-**The single highest-value source is not a file: it is the customer's TA or account team, and asking them is free.** On TNG, the TA answered the current state of their routing, the real scope of the request and what was gating their activation date within minutes, and he was the person who had advised the customer to raise the EAC. That is faster than an instance review, better than inference, and **it costs the customer nothing from their entitlement**, where instance time costs them directly. So where the prep has a gap that matters, the prompt is to tell you who to ask rather than to fill it with an inference. Flag it in the "Open questions" section with the name if the profile records one.
+**The single highest-value source is not a file: it is the customer's TA or account team, and asking them is free.** On one engagement, the TA answered the current state of their routing, the real scope of the request and what was gating their activation date within minutes, and the TA was the person who had advised the customer to raise the EAC. That is faster than an instance review, better than inference, and **it costs the customer nothing from their entitlement**, where instance time costs them directly. So where the prep has a gap that matters, the prompt is to tell you who to ask rather than to fill it with an inference. Flag it in the "Open questions" section with the name if the profile records one.
 
-**If no TAM technical strategy or account plan is filed, say so in the prep as an action, not a gap.** On TNG that document answered the current state, the business drivers, the stakeholder map, which two people held admin access, and where the engagement sat on the customer's own roadmap, and none of the EAC intake surfaced it. So a prep for a first EAC session where no such file exists should carry one line: ask the CSM or TAM whether an account plan or technical strategy exists. Where one **is** filed, prefer it over inference for current state, and mark its date, because its instance figures age quickly and quoting a stale count to a customer is worse than not having it. **Ask for the transcript of the meeting where it was presented as well, and read both.** On TNG the deck said a feature was enabled on one slide and disabled on two others, and the transcript settled it in one sentence. It also named three of the five people on the EAC ticket, which no slide could, and it carried requests the customer raised months earlier that are still open, which are the likeliest scope creep in the session.
+**If no TAM technical strategy or account plan is filed, say so in the prep as an action, not a gap.** On one engagement that document answered the current state, the business drivers, the stakeholder map, which two people held admin access, and where the engagement sat on the customer's own roadmap, and none of the EAC intake surfaced it. So a prep for a first EAC session where no such file exists should carry one line: ask the CSM or TAM whether an account plan or technical strategy exists. Where one **is** filed, prefer it over inference for current state, and mark its date, because its instance figures age quickly and quoting a stale count to a customer is worse than not having it. **Ask for the transcript of the meeting where it was presented as well, and read both.** On that same engagement the deck said a feature was enabled on one slide and disabled on two others, and the transcript settled it in one sentence. It also named three of the five people on the EAC ticket, which no slide could, and it carried requests the customer raised months earlier that are still open, which are the likeliest scope creep in the session.
 
 **Three things an EAC prep must carry that a client WIP prep does not:**
 
@@ -180,29 +180,22 @@ The lesson this step exists for: a prep built only from session activity reporte
 
 **Save location depends on whether the meeting is client-specific:**
 
-- **Client-specific meeting** (a named client account is the subject — TIC/The Iconic, GYG, AG/Accent, EH/Employment Hero, COT/Cotality, ZM/Zip, PBE/Pacific Blue Energy, AMY/Amaysim): save into that client's folder at
+- **Client-specific meeting** (a named client account is the subject — any account in `Claude | BoB/`): save into that client's folder at
   `Claude | BoB/[NN] CB | [Client]/CB_[CODE] | Meeting Notes/[CODE]_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
   Create the `[CODE]_Meeting Prep` subfolder if it doesn't exist (match the `[CODE]_` prefix of sibling folders like `[CODE]_Processed Notes`).
-  - TIC → `04 CB | The Iconic/CB_TIC | Meeting Notes/TIC_Meeting Prep/`
-  - EH → `01 CB | Employment Hero/CB_EH | Meeting Notes/EH_Meeting Prep/`
-  - ZM → `02 CB | ZipMoney/CB_ZM | Meeting Notes/ZM_Meeting Prep/`
-  - AG → `03 CB | Accent/CB_AG | Meeting Notes/AG_Meeting Prep/`
-  - GYG → `05 CB | GYG/CB_GYG | Meeting Notes/GYG_Meeting Prep/`
-  - COT → `06 CB | Cotality/CB_COT | Meeting Notes/COT_Meeting Prep/`
-  - PBE → `07 CB | Pacific Blue Energy/CB_PBE | Meeting Notes/PBE_Meeting Prep/`
-  - AMY → `08 CB | Amaysim/CB_AMY | Meeting Notes/AMY_Meeting Prep/`
+  - [CODE] → `[NN] CB | [Client]/CB_[CODE] | Meeting Notes/[CODE]_Meeting Prep/`
 
-  **TIC, EH and AG are out of the portfolio, and their paths stay here on purpose** so an ad-hoc prep still files correctly (EH with Steven Levy from 23 July 2026, TIC with Clik Rogan from 6 August, AG with CJ confirmed 14 August). Their profiles are frozen, so prep for one of those is a read of history rather than a current account position. Do not prep one unasked off a calendar invite: those meetings run in someone else's account, and you attending is not the same as you owning it.
+  **Accounts that have moved to another consultant still have their paths here on purpose** so an ad-hoc prep still files correctly. Their profiles are frozen, so prep for one of those is a read of history rather than a current account position. Do not prep one unasked off a calendar invite: those meetings run in someone else's account, and you attending is not the same as you owning it.
 
 - **Expert Access (EAC) session** (a client in `Claude | EAC/eac.md`, or a calendar block prefixed `EAC |`): save into that engagement's folder at
   `Claude | EAC/[NN] EAC | [CLIENT NAME]/EAC_[CODE] | Meeting Notes/EAC_[CODE]_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
-  - TNG → `01 EAC | TNG DIGITAL/EAC_TNG | Meeting Notes/EAC_TNG_Meeting Prep/`
+  - [CODE] → `[NN] EAC | [CLIENT NAME]/EAC_[CODE] | Meeting Notes/EAC_[CODE]_Meeting Prep/`
 
   The inner folders carry an `EAC_[CODE]_` prefix where BoB carries `[CODE]_`, which is the only difference in the pattern, so derive the path rather than hard-coding a second client here when one is added. **An EAC engagement is not an account**, so do not add it to the client list above and do not let it appear anywhere an account count is read from.
 
   **Use the EAC brief format** below rather than the standard one, and gather from Step 2b.
 
-- **Internal or non-client meeting** (1:1 with Kevin or anyone who can impact you, team sync, enablement, etc.): save to `Claude | Admin/Admin | Internal Meetings/INT_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
+- **Internal or non-client meeting** (1:1 with your manager or anyone who can impact you, team sync, enablement, etc.): save to `Claude | Admin/Admin | Internal Meetings/INT_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
   Internal meetings follow the same three-part structure as client accounts, using the `INT_` prefix:
   - `INT_Meeting Prep/` — prep briefs (this skill's output)
   - `INT_Processed Notes/` — cleaned-up notes after the meeting
@@ -227,22 +220,22 @@ The lesson this step exists for: a prep built only from session activity reporte
 
 User: "prep me for my 2pm"
 → Look up 2pm meeting in calendar
-→ Identify it's "The Iconic | OCR UAT Check In"
-→ Search Slack for messages from Kathleen, Liam, Kristine in last 7 days
-→ Search Slack for "TIC" or "Iconic" or "OCR" keywords
-→ Check emails from @theiconic.com.au addresses
+→ Identify it as a client WIP check-in
+→ Search Slack for messages from attendees in last 7 days
+→ Search Slack for account or topic keywords
+→ Check emails from attendee addresses
 → Create brief with context
 
-User: "prep me for the TNG discovery session"
-→ Resolve the offering first: TNG is in `Claude | EAC/eac.md`, so this is Expert Access, not an account
-→ Read `EAC_TNG | Profile/tng-engagement-profile.md` (sections 3, 5, 9, 10 and the section 2 hours log)
-→ Read ticket #15121152 from the PDF beside it, using the Swift PDFKit script
-→ Do NOT search Slack: there is no channel, and TNG has no client Slack presence
+User: "prep me for the [CODE] discovery session"
+→ Resolve the offering first: [CODE] is in `Claude | EAC/eac.md`, so this is Expert Access, not an account
+→ Read `EAC_[CODE] | Profile/[code]-engagement-profile.md` (sections 3, 5, 9, 10 and the section 2 hours log)
+→ Read the ticket PDF beside it, using the Swift PDFKit script
+→ Do NOT search Slack: there is no channel, and this engagement has no client Slack presence
 → Build the EAC brief format, with hours remaining and the scope line stated
-→ Save to `EAC_TNG | Meeting Notes/EAC_TNG_Meeting Prep/YYYY-MM-DD_Discovery-Session_Prep.md`
+→ Save to `EAC_[CODE] | Meeting Notes/EAC_[CODE]_Meeting Prep/YYYY-MM-DD_Discovery-Session_Prep.md`
 
-User: "prepare for my meeting with Kevin"
-→ Look up today's calendar for Kevin Chong
-→ Find 4pm meeting
+User: "prepare for my meeting with [manager name]"
+→ Look up today's calendar for that person
+→ Find the meeting
 → Pull recent context
 → Create brief

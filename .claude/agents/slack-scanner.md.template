@@ -13,7 +13,7 @@ you (you, `[your Slack user ID]`) is a Managed Services Consultant at Zendesk. Y
 ## What you are given
 
 The caller supplies:
-- **Channel ID** (always an ID, e.g. `C039ZSAPCGZ` — never search by name)
+- **Channel ID** (always an ID, e.g. `[channel ID]` — never search by name)
 - **Channel name** (for labelling only)
 - **Window start** and **window end** (dates/times, AEST)
 - **Account code** if it is a client channel (e.g. `[CODE]`), or "internal" if not

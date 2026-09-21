@@ -16,9 +16,9 @@ Some recurring sessions have no continuity for you: rotating attendees, nothing 
 
 For those, use `harvest`. It files the product knowledge into the z3n knowledge base, reports anything else in chat, and writes no notes and no profile.
 
-**The dividing line**: if the meeting needs to be **remembered** (a direction from Kevin, a commitment carried, context needed next time), use this skill. If the **facts** just need extracting, use `harvest`.
+**The dividing line**: if the meeting needs to be **remembered** (a direction from your manager, a commitment carried, context needed next time), use this skill. If the **facts** just need extracting, use `harvest`.
 
-This skill stays the right tool for Kevin 1:1s and the APAC MSC team meeting.
+This skill stays the right tool for manager 1:1s and the APAC MSC team meeting.
 
 ## Your Task
 
@@ -32,10 +32,10 @@ Then save the notes and update the relevant context profile.
 ## Usage
 
 User will invoke with:
-- `/process-internal Kevin` (finds latest transcript for the Kevin context)
+- `/process-internal [manager]` (finds latest transcript for the manager context)
 - `/process-internal team` (APAC MSC team meeting)
-- `/process-internal Kevin 2026-07-15` (specific date)
-- "Process my Kevin 1:1"
+- `/process-internal [manager] 2026-07-15` (specific date)
+- "Process my manager 1:1"
 
 If you asks for the **consultant standup** here, say that `harvest` is the better fit and why, then let her choose. She may still want notes for a particular session, and that is her call.
 
@@ -43,21 +43,21 @@ you saves the transcript into `INT_Source Notes/` herself before invoking, the s
 
 ## Folder Structure
 
-Base path: `/Users/alexis.smith/Library/CloudStorage/GoogleDrive-alexis.smith@zendesk.com/My Drive/00 AVS Claude Code/Claude | Admin/Admin | Internal Meetings`
+Base path: `[your base path]/Claude | Admin/Admin | Internal Meetings`
 
 ```
 Admin | Internal Meetings/
   INT_Meeting Prep/          ← prep briefs (from the meeting-prep skill)
   INT_Source Notes/          ← find the transcript here
   INT_Processed Notes/       ← save clean notes here
-  INT_[Context] Profile.md   ← update the matching profile (e.g. INT_Kevin Profile.md)
+  INT_[Context] Profile.md   ← update the matching profile (e.g. INT_[Context] Profile.md)
 ```
 
 ## Profiles: one per recurring context
 
 Profile the thing that has **continuity**, not the format of the meeting.
 
-- A 1:1 with a person (e.g. Kevin) → profile keyed to that **person**: `INT_Kevin Profile.md`
+- A 1:1 with a person (e.g. your manager) → profile keyed to that **person**: `INT_[Context] Profile.md`
 - A recurring **forum** where decisions land on you (e.g. the APAC MSC team meeting) → profile keyed to the **forum**
 - An **ad-hoc** session → no profile unless you asks. Just save notes and surface action items.
 
@@ -69,7 +69,7 @@ Do NOT keep one giant shared profile, and do NOT create a "me profile". Match th
 
 ### Step 1: Identify context and find transcript
 
-1. Resolve the argument to a context (e.g. "Kevin" → Kevin 1:1, "team" → APAC MSC team meeting).
+1. Resolve the argument to a context (e.g. "manager" → manager 1:1, "team" → APAC MSC team meeting).
 2. Look in `INT_Source Notes/` for the transcript.
 3. If a date was given, find the file starting `YYYY-MM-DD_*`. Otherwise take the most recent relevant file.
 4. Confirm with you: "Found transcript: [filename]. Process this one?"
@@ -82,15 +82,15 @@ This skill uses the `transcript-scanner` agent to do the reading, so the full tr
 - The file path to the transcript (from Step 1)
 - Context type: `internal`
 - Account code: internal
-- Extraction focus: directions and commitments (especially from Kevin), plus anything relevant to you's accounts. Social chat and other consultants' client troubleshooting are discarded
+- Extraction focus: directions and commitments (especially from your manager), plus anything relevant to you's accounts. Social chat and other consultants' client troubleshooting are discarded
 
 Wait for its structured output.
 
 **Check coverage before trusting the content.** The scanner returns a COVERAGE block. If `Truncated: yes`, or the words read is materially less than the words in the file, say so to you plainly rather than presenting the extraction as complete.
 
-**The firewall survives the handoff.** The scanner carries the firewall rule: it may surface something relevant to a client account in its return value, but it does not write into any client profile, and neither do you. Step 3's filter and its "do not auto-write into client profiles from an internal transcript" rule still govern what happens with the extraction. The scanner extracting a TIC reference from a standup is fine; it going anywhere near the TIC profile is not.
+**The firewall survives the handoff.** The scanner carries the firewall rule: it may surface something relevant to a client account in its return value, but it does not write into any client profile, and neither do you. Step 3's filter and its "do not auto-write into client profiles from an internal transcript" rule still govern what happens with the extraction. The scanner extracting a [CODE] reference from a standup is fine; it going anywhere near the [CODE] profile is not.
 
-**The ambiguity rules survive the handoff.** The scanner captures unclear detail exactly as said, surfaces ambiguity as a question, and marks inferences as `(inferred)`. Step 3's rules still govern how you write the notes. If the scanner flattened a hedge from a Kevin direction, catch it at the review step, because a flattened hedge from a 1:1 leaves no trace to catch later.
+**The ambiguity rules survive the handoff.** The scanner captures unclear detail exactly as said, surfaces ambiguity as a question, and marks inferences as `(inferred)`. Step 3's rules still govern how you write the notes. If the scanner flattened a hedge from a manager direction, catch it at the review step, because a flattened hedge from a 1:1 leaves no trace to catch later.
 
 Extract the meeting date and confirm the context (person vs forum) from the filename.
 
@@ -107,7 +107,7 @@ Before writing anything, sort what's in the transcript:
 - Directions, decisions, and priorities relevant to you
 - Commitments made (by you or to you)
 - Work-relevant personal context (someone on leave, someone covering a task, resourcing changes) → affects who does what, so keep it
-- For a standup: anything about **you's** clients (TIC, EH, ZM, AG, GYG, COT) or advice that solves a problem she is already working on
+- For a standup: anything about **you's** clients ([CODE], [CODE], [CODE], [CODE], [CODE], [CODE]) or advice that solves a problem she is already working on
 
 **Filter out (do not summarise):**
 - Pure social small talk: weekend stories, footy, holidays, "how are you" chatter
@@ -148,7 +148,7 @@ If a standup discussion about a client issue IS relevant (her client, or solves 
 
 **Style is `.claude/PROSE_RULES.md`, read it before writing.** Lead with the subject, state a fact once, no correction notes, no metaphors, no trailing justification, and the standing `CLAUDE.md` rules (Australian English, no clause-joining dashes, no buzzwords) apply throughout. The streamlining rules below decide **what** goes in the notes; that file decides **how each line is written**.
 
-**Attendees is one bullet per group, first names only.** Most internal sessions are one group, so one bullet is the normal output (`- Zendesk: Kevin, you`). Where a session spans teams and the split matters, use a bullet each (`- Assist APAC: ...` / `- Centre of Excellence: ...`). No roles, no titles. Where two people share a first name, add the surname initial to both and use that short form everywhere in the notes. **No footnote under Attendees**: transcript-quality caveats belong in the notes only where they change a stated fact, and then inline against that fact.
+**Attendees is one bullet per group, first names only.** Most internal sessions are one group, so one bullet is the normal output (`- Zendesk: [manager first name], you`). Where a session spans teams and the split matters, use a bullet each (`- Assist APAC: ...` / `- Centre of Excellence: ...`). No roles, no titles. Where two people share a first name, add the surname initial to both and use that short form everywhere in the notes. **No footnote under Attendees**: transcript-quality caveats belong in the notes only where they change a stated fact, and then inline against that fact.
 
 ### The streamlining rules (set 12 August 2026, and they are the point of this format)
 
@@ -176,9 +176,9 @@ The test before writing a **Relevant to You** bullet: does it name a person who 
 
 **Length follows the session, not the template.** A 20-minute 1:1 may give two decisions, two key points, no summary and no relevant-to-you list, and that is the correct output. Do not pad a section back up to look complete. A section that looks full but adds nothing costs you a second read to discover there was nothing in it.
 
-**The failure case these rules exist to prevent** (12 August 2026): the Zip WIP of that date was an 18-minute session and the first draft ran to four paragraphs of overview, eleven key items and four decisions. The real content was three decisions and three key items. It took four rounds of review to strip back, and the cut material was either entailed by other lines or belonged in the profile as context.
+**The failure case these rules exist to prevent** (12 August 2026): the [Client] WIP of that date was an 18-minute session and the first draft ran to four paragraphs of overview, eleven key items and four decisions. The real content was three decisions and three key items. It took four rounds of review to strip back, and the cut material was either entailed by other lines or belonged in the profile as context.
 
-**And the failure that added the Action Items and supporting-notes rules** (13 August 2026): the PBE reset WIP followed the streamlining rules on Decisions and Key Items, then ran to 8 action items where one owner had a single piece of work, with supporting notes as six prose paragraphs of standing Assist scope already recorded in the profile. The structure was right and the discipline was not, so those two sections are now named explicitly rather than left to inference.
+**And the failure that added the Action Items and supporting-notes rules** (13 August 2026): the [Client] reset WIP followed the streamlining rules on Decisions and Key Items, then ran to 8 action items where one owner had a single piece of work, with supporting notes as six prose paragraphs of standing Assist scope already recorded in the profile. The structure was right and the discipline was not, so those two sections are now named explicitly rather than left to inference.
 
 #### Output 2: Action items
 
@@ -198,13 +198,13 @@ Three tests before writing one, the same three `process-wip` uses:
 - **The no-invented-dates test.** Only write a due date the transcript gives, or one that follows unavoidably from a stated event. If nobody said when, leave the field off. Do not write `Due: TBD` and do not derive a date from something in the diary, because a date nobody committed to reads as a commitment once it is in the profile and the daily brief.
 - **The real-work test.** Courtesy items and things someone asked for in passing are not action items, even when a person genuinely asked.
 
-Action items are written into the profile's **Open Threads & Commitments** section (Step 7), and that is where they live. The daily brief reads `INT_Kevin Profile.md` for its Manager-visible row, so an item recorded there surfaces the next morning. **Tick it in the profile, not anywhere else**: nothing regenerates the file, so the tick stays. There is no master task list, retired 8 August 2026.
+Action items are written into the profile's **Open Threads & Commitments** section (Step 7), and that is where they live. The daily brief reads `INT_[Context] Profile.md` for its Manager-visible row, so an item recorded there surfaces the next morning. **Tick it in the profile, not anywhere else**: nothing regenerates the file, so the tick stays. There is no master task list, retired 8 August 2026.
 
 #### Output 3: Relevant-to-you list
 
 Short bullets of things she needs to be aware of. For standups, this is where relevant client-help items land, flagged for her to route to the client if she wants.
 
-**This list is not the action items reworded.** If a bullet names someone who owes something, it is an action. What belongs here is what has no owner: a direction that will land on one of her accounts, a change to what is measured or expected, a date she has to plan back from, a resourcing change, or advice that helps a problem she is already working on. Where the point genuinely has both an action and an awareness angle, the action item carries the task and this list carries only the part the task does not: "the September WEM handover means the Cotality AI committee will need a position before then", not "chase Kevin on WEM".
+**This list is not the action items reworded.** If a bullet names someone who owes something, it is an action. What belongs here is what has no owner: a direction that will land on one of her accounts, a change to what is measured or expected, a date she has to plan back from, a resourcing change, or advice that helps a problem she is already working on. Where the point genuinely has both an action and an awareness angle, the action item carries the task and this list carries only the part the task does not: "the September WEM handover means the [Client] AI committee will need a position before then", not "chase your manager on WEM".
 
 If nothing qualifies, say so. An empty or one-line list is a real outcome, not a gap to fill.
 
@@ -234,7 +234,7 @@ Then ask: **"Approve? (yes/edit/cancel)"**
 
 ### Step 6: Save notes
 
-Filename: `YYYY-MM-DD_[Context]_Notes.md` (e.g. `2026-07-15_Kevin_Notes.md`, `2026-07-15_Consultant-Standup_Notes.md`)
+Filename: `YYYY-MM-DD_[Context]_Notes.md` (e.g. `2026-07-15_Manager_Notes.md`, `2026-07-15_Consultant-Standup_Notes.md`)
 Save to `INT_Processed Notes/`. Confirm: "✅ Notes saved: [filename]".
 
 ### Step 7: Update the context profile
@@ -259,7 +259,7 @@ Update these sections:
 
 The same split applies in the profile as in the notes: **Open Threads carries the commitments, Recent Activity carries what happened.** Do not write a commitment into both. Recent Activity can reference one in passing where it explains the session ("agreed the specialisation nomination sits with you"), but the tracked line with its owner lives in Open Threads only, because that is the section the daily brief reads for its Manager-visible row and a duplicate there surfaces as two tasks.
 
-**D. What matters / how they work (person profiles) or Forum notes (forum profiles):** update standing context, e.g. Kevin's priorities and working preferences, or who owns what in the standup.
+**D. What matters / how they work (person profiles) or Forum notes (forum profiles):** update standing context, e.g. your manager's priorities and working preferences, or who owns what in the standup.
 
 Save, then confirm: "✅ Profile updated: INT_[Context] Profile.md" (or "Profile skipped (ad-hoc)").
 
@@ -289,7 +289,7 @@ If any "Relevant to you" item concerns one of you's clients, remind her she can 
 
 **Type:** Person 1:1 | Recurring forum
 **Cadence:** [e.g. weekly, fortnightly]
-**Who:** [Kevin Chong (manager) | rotating consultant team]
+**Who:** [manager name | rotating consultant team]
 
 ## What matters / Standing context
 - [Their priorities, or the forum's purpose and regular topics]

@@ -10,24 +10,24 @@ You are helping a Managed Services Consultant at Zendesk post a customer-facing 
 
 ## Your Task
 
-Read a processed WIP notes file that `process-wip` already wrote, extract the customer-facing sections, present them for review, and post to `#lexie-customer-wips` via the locked helper script.
+Read a processed WIP notes file that `process-wip` already wrote, extract the customer-facing sections, present them for review, and post to the `[staging channel]` via the locked helper script.
 
 **This skill does not read transcripts.** It reads the processed notes file. The heavy lifting (transcript extraction, notes writing, profile update) is done by `process-wip`. This skill is a thin selector: it grabs the customer-appropriate sections, reformats them for Slack, and posts.
 
 ## Usage
 
 User will invoke with:
-- `/session-recap COT` (finds latest processed notes)
-- `/session-recap COT 2026-09-09` (specific date)
-- "Post session recap for Cotality" (natural language)
+- `/session-recap [CODE]` (finds latest processed notes)
+- `/session-recap [CODE] YYYY-MM-DD` (specific date)
+- "Post session recap for [Client]" (natural language)
 
 ## Client Codes
 
-Same as `process-wip`: ZM, GYG, COT, PBE, AMY. Plus retired codes TIC, EH, AG if needed.
+Same as `process-wip`: `[CODE]` for each active account. Plus retired codes if needed.
 
 ## Client Folder Structure
 
-Base path: `/Users/alexis.smith/Library/CloudStorage/GoogleDrive-alexis.smith@zendesk.com/My Drive/00 AVS Claude Code/Claude | BoB`
+Base path: `Claude | BoB`
 
 For each client:
 ```
@@ -55,8 +55,8 @@ Read the processed notes file. Extract these five sections and transform them fo
 #### Section 1: Title
 
 Change the title from the notes format to the customer-facing format:
-- Notes: `# Cotality | WIP - 9 September 2026`
-- Session Recap: `Cotality  |  Session Recap, 9 September 2026`
+- Notes: `# [Client] | WIP - [date]`
+- Session Recap: `[Client]  |  Session Recap, [date]`
 
 Note the double spaces around the pipe, matching the `process-wip` Slack post title format.
 
@@ -87,7 +87,7 @@ Extract the Next Steps section. Transform from the notes format to owner-first S
 - Slack format: `•  [Name]: [Task]`
 - Group by owner with sub-bullets where an owner has multiple items: `•  you:\n    ◦  item one\n    ◦  item two`
 - Strip checkboxes, strip the middot separators, strip context that is internal (e.g. "The flow makes two POST requests per run" is internal debugging context, not customer-facing)
-- **Review each item for customer-appropriateness.** Flag internal-only items at Step 3 (e.g. "Investigate why the Valex action flow in sandbox shows zero action credits" is internal debugging, not customer-facing).
+- **Review each item for customer-appropriateness.** Flag internal-only items at Step 3 (e.g. "Investigate why the [client system] action flow in sandbox shows zero action credits" is internal debugging, not customer-facing).
 
 #### Section 6: Timeline
 
@@ -104,7 +104,7 @@ Show the five sections in order: Title, Attendees, Active Workstreams, Emerging 
 
 **Flag any items you identified as potentially internal-only** at the end, so you can confirm whether to include or remove them before posting. List them plainly:
 - "Emerging Work: App Builder bullet reads as internal positioning. Include or remove?"
-- "Next Steps: 'Investigate Valex action flow zero credits' is internal debugging. Include or remove?"
+- "Next Steps: 'Investigate [client system] action flow zero credits' is internal debugging. Include or remove?"
 
 Ask: **"Approve this session recap? (yes/edit/cancel)"**
 
@@ -117,13 +117,13 @@ If **yes**: Proceed to Step 4
 Post using the locked helper script with the `--channel` flag:
 
 ```bash
-/Users/alexis.smith/.claude/scripts/post-to-slack.sh --fields --channel lexie-customer-wips '{
-  "title": "Cotality  |  Session Recap, 9 September 2026",
-  "attendees": "•  Cotality: Paul C, Rhys\n•  Zendesk: you, Paul E",
-  "active_workstreams": "1. AI committee approval strategy\n•  Approach: ...\n•  Status: ...\n\n2. Flow Builder migration — Valuations\n•  Approach: ...\n•  Scope: ...\n•  Status: ...",
+post-to-slack.sh --fields --channel [staging-channel] '{
+  "title": "[Client]  |  Session Recap, [date]",
+  "attendees": "•  [Client]: [colleague], [colleague]\n•  Zendesk: you, [colleague]",
+  "active_workstreams": "1. AI committee approval strategy\n•  Approach: ...\n•  Status: ...\n\n2. Flow Builder migration — [workstream]\n•  Approach: ...\n•  Scope: ...\n•  Status: ...",
   "emerging_work": "•  Custom agents: ...\n•  Conversational Help Center: ...",
-  "next_actions": "•  you: QA session with Paul C on 15 September\n•  Paul E: Summarise the AI documents into a brief; Check the roadmap for searchable attachments",
-  "timeline": "•  15 September — QA session with Paul C\n•  ~16 September — Next WIP"
+  "next_actions": "•  you: QA session with [colleague] on [date]\n•  [colleague]: Summarise the AI documents into a brief; Check the roadmap for searchable attachments",
+  "timeline": "•  [date] — QA session with [colleague]\n•  ~[date] — Next WIP"
 }'
 ```
 
@@ -135,13 +135,13 @@ Post using the locked helper script with the `--channel` flag:
 - Escape single quotes/double quotes properly in the JSON argument.
 - All formatting (headers, emojis, spacing) lives in the workflow template. These fields carry content only.
 
-After posting, confirm: "✅ Posted to #lexie-customer-wips. Review and forward to the customer channel when ready."
+After posting, confirm: "✅ Posted to the staging channel. Review and forward to the customer channel when ready."
 
 ### Step 5: Remind of Manual Step
 
 ```
 📋 Next Manual Step:
-   • Review the post in #lexie-customer-wips
+   • Review the post in the staging channel
    • Forward to the customer-facing channel when ready
 ```
 
