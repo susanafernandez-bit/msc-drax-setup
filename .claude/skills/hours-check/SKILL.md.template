@@ -6,17 +6,17 @@ user-invocable: true
 
 # Hours Check Skill
 
-A forward-looking what-if: you types what she is about to agree to and gets back whether the month can absorb it. It exists because Kevin's "forecast before committing" expectation applies at the moment a client is waiting, which is why this is a pull skill and not another line in the brief.
+A forward-looking what-if: you types what she is about to agree to and gets back whether the month can absorb it. It exists because your manager's "forecast before committing" expectation applies at the moment a client is waiting, which is why this is a pull skill and not another line in the brief.
 
 The forecast maths lives in `hours_ledger.py forecast`. This skill is a thin caller: fetch the calendar, refresh the store, run the forecast with the extra hours, present one line.
 
 ## Your Task
 
 When you invokes this skill, she provides:
-1. **Account code** (e.g. `GYG`, `ZM`, `COT`, `PBE`, `AMY`)
+1. **Account code** (e.g. `[CODE]`)
 2. **Hours she is about to commit** (e.g. `4`)
 
-Parse these from the invocation. The code is the Salesforce/account code, not the full name. If she gives a name, map it: Guzman = GYG, Zip = ZM, Cotality = COT, Pacific Blue = PBE, Amaysim = AMY.
+Parse these from the invocation. The code is the Salesforce/account code, not the full name. If she gives a name, map it to the account code (e.g. `[Client name]` = `[CODE]`).
 
 ## Instructions
 

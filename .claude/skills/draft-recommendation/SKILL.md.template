@@ -22,14 +22,14 @@ Turn a problem + an account profile into a client-facing recommendation doc, a s
 ## Usage
 
 - `/draft-recommendation` — ask what the recommendation is about, then draft it
-- `/draft-recommendation TIC draft a recommendation for the exceptions field` — draft a client recommendation from a problem + the TIC profile, invoking z3n for the design assessment
-- `/draft-recommendation COT draft a recommendation for the OCR rollout` — draft a client recommendation from a problem + the COT profile, invoking z3n for the design assessment
+- `/draft-recommendation [CODE] draft a recommendation for the exceptions field` — draft a client recommendation from a problem + the [CODE] profile, invoking z3n for the design assessment
+- `/draft-recommendation [CODE] draft a recommendation for a project rollout` — draft a client recommendation from a problem + the [CODE] profile, invoking z3n for the design assessment
 
 ## Step 1: Establish the problem and account
 
 Work out what the recommendation should address from:
 - **Explicit problem** the user stated (e.g. "the exceptions field", "the OCR rollout")
-- **An account code** — e.g. "TIC" means read `Claude | BoB/04 CB | The Iconic/CB_TIC | Profile/tic-account-profile.md`. Read the profile before drafting.
+- **An account code** — e.g. "[CODE]" means read `Claude | BoB/NN CB | [Client]/CB_[CODE] | Profile/[code]-account-profile.md`. Read the profile before drafting.
 - If neither is clear, ask: "What problem is this recommendation addressing, and which account?"
 
 Read the ATTENTION REQUIRED block, the **Plan & Entitlements** table in Section 4, the relevant project in Section 5, the stakeholders in Section 2, and Section 11. What matters: who is actually doing the build, what the account is entitled to, what is currently blocked and why, what the client has already been told, and any approval process that gates the obvious solution.
@@ -96,7 +96,7 @@ Show the user the proposed recommendation doc in chat first. Ask: "Draft this in
 
 Save to `Claude | BoB/NN CB | ACCOUNT/CB_[CODE] | Projects/[Project Name]/[Project]_Recommendation.md`. Use the Write tool. Do NOT save to the profile folder, a deliverables folder, or anywhere else. The project folder is the home because the recommendation is working material tied to a build, not a source of truth or a deliverable.
 
-**Filename**: `[Project]_Recommendation.md` (e.g. `TIC_Exceptions-Field_Recommendation.md`). Match the existing project-file naming in that folder.
+**Filename**: `[Project]_Recommendation.md` (e.g. `[CODE]_Project-Name_Recommendation.md`). Match the existing project-file naming in that folder.
 
 ## Notes
 

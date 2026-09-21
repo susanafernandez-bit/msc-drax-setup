@@ -22,7 +22,7 @@ So this skill produces one saved output and one spoken one:
 
 **Use a different skill when:**
 - you attended a client WIP → `process-wip` (produces notes, a Slack post, a profile update)
-- It is a Kevin 1:1 or the APAC team meeting, where commitments and continuity matter → `process-internal`
+- It is a 1:1 with your manager or the team meeting, where commitments and continuity matter → `process-internal`
 
 The dividing line: if you needs the meeting **remembered**, use `process-internal`. If she needs the **facts extracted**, use this.
 
@@ -179,9 +179,9 @@ Australian English. No em-dashes or hyphens joining clauses in prose. Flat lists
 
 Consultant standup, 30 July 2026. What the sort produced:
 
-**To z3n**, three files: the API token deprecation clashing with the AI agent private article import (unresolved, saved to `troubleshooting/`), multibrand end-user separation with the private groups CC and follower flaw (`guides/`), and the AI agent access levels plus the two unrelated features both called "templates" (`guides/`). Each one graded: the private groups flaw reliable since Steven took it to product repeatedly, the token question explicitly unresolved, the roadmap dates unverified.
+**To z3n**, three files: the API token deprecation clashing with the AI agent private article import (unresolved, saved to `troubleshooting/`), multibrand end-user separation with the private groups CC and follower flaw (`guides/`), and the AI agent access levels plus the two unrelated features both called "templates" (`guides/`). Each one graded: the private groups flaw reliable since a colleague took it to product repeatedly, the token question explicitly unresolved, the roadmap dates unverified.
 
-**Reported in chat**: Playwright for browser control, Snowflake access, Steven's role permissioning audit workflow, and how the team's AI use compares to you's. Real value, but not Zendesk facts, so nothing saved.
+**Reported in chat**: Playwright for browser control, Snowflake access, a colleague's role permissioning audit workflow, and how the team's AI use compares to yours. Real value, but not Zendesk facts, so nothing saved.
 
 **Discarded**: ten minutes on razors at the start.
 

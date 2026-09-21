@@ -16,18 +16,18 @@ Same shape, one change. It is `/process-wip` with the Slack post removed (the se
 |---|---|---|
 | Output 1 | Meeting notes | Session notes. Same format, one section added |
 | Output 2 | Slack update for the accounts team | **None.** The session notes are the customer deliverable |
-| Where output 2 goes | Posted by script to `#lexie-assistant` | N/A, output 2 no longer exists |
+| Where output 2 goes | Posted by script to `[staging channel]` | N/A, output 2 no longer exists |
 | Profile updated | Account profile, sections 10 and 11 | Engagement profile, sections 2, 6, 8, 10 and 11 |
 | Backlog | Asana Initiatives Board | None. EAC has no backlog |
 | Hours | Against the 28-hour cap | Against the engagement's 2 or 2.5 hours. **No cap watch** |
 
-**Never post to Slack from this skill.** Not to a client channel, which does not exist, and not to `#lexie-assistant`. The session notes are the client communication and they go into the Z2 ticket under you's own send.
+**Never post to Slack from this skill.** Not to a client channel, which does not exist, and not to `[staging channel]`. The session notes are the client communication and they go into the Z2 ticket under you's own send.
 
 ## Usage
 
-- `/process-eac TNG` — finds the latest source file for that engagement
-- `/process-eac TNG 2026-08-26` — specific date
-- "Process the TNG discovery session" — natural language
+- `/process-eac [CODE]` — finds the latest source file for that engagement
+- `/process-eac [CODE] 2026-08-26` — specific date
+- "Process the [CODE] discovery session" — natural language
 
 Registered engagements are in `Claude | EAC/eac.md`. Resolve the code from there rather than from a list held here, so a second engagement needs no edit to this file.
 
@@ -45,7 +45,7 @@ EAC_[CODE] | Profile/
 EAC_[CODE] | Deliverables/       ← readout deck, best practice doc, recording
 ```
 
-TNG: `01 EAC | TNG DIGITAL/EAC_TNG | Meeting Notes/EAC_TNG_Source Notes/`
+[CODE]: `NN EAC | [CLIENT NAME]/EAC_[CODE] | Meeting Notes/EAC_[CODE]_Source Notes/`
 
 ## Step 1: Find the source, and transcribe it if it is audio
 
@@ -69,7 +69,7 @@ This skill uses the `transcript-scanner` agent to read the transcript, so the fu
 **Spawn the scanner.** Call the `transcript-scanner` agent with:
 - The file path to the transcript (from Step 1, after any audio has been transcribed to text)
 - Context type: `client-wip`
-- Account code: the EAC code (e.g. TNG)
+- Account code: the EAC code (e.g. `[CODE]`)
 - Extraction focus: what was covered, what was decided, what happens next, scope requests, action items with owners, and configuration/product mechanics detail for Technical Notes (returned as a Technical detail section)
 
 Wait for its structured output. Check the COVERAGE block. If `Truncated: yes`, say so to you rather than presenting the extraction as complete.
@@ -162,7 +162,7 @@ Ask: **"Approve these outputs? (yes/edit/cancel)"**
 
 ## Step 5: Save the session notes
 
-1. Filename: `YYYY-MM-DD_[CODE]_[Session-Type]_Notes.md` (e.g. `2026-08-26_TNG_Discovery_Notes.md`)
+1. Filename: `YYYY-MM-DD_[CODE]_[Session-Type]_Notes.md` (e.g. `2026-08-26_[CODE]_Discovery_Notes.md`)
 2. Save into `EAC_[CODE] | Meeting Notes/EAC_[CODE]_Processed Notes/`
 3. Confirm: "✅ Session notes saved: [filename]"
 
@@ -182,7 +182,7 @@ Five places, and the hours log is the one that gets forgotten.
 | [date] | [what it was] | Session / Prep / Write-up | [hours] | [Yes / No] |
 ```
 
-The last column is whether it draws down the customer's entitlement, and **it is a judgement, not a calculation**. Customer-facing session time and instance time are Yes. you's own write-up is No. Off-instance research is genuinely unresolved and is recorded as an open question in the TNG profile, so **ask rather than deciding it**. Then restate the running total in the section text: used, and remaining.
+The last column is whether it draws down the customer's entitlement, and **it is a judgement, not a calculation**. Customer-facing session time and instance time are Yes. you's own write-up is No. Off-instance research is genuinely unresolved and is recorded as an open question in the engagement profile, so **ask rather than deciding it**. Then restate the running total in the section text: used, and remaining.
 
 **C. Section 6, the deliverable checklist.** Tick what this session actually delivered. Do not tick something that is drafted but not sent.
 

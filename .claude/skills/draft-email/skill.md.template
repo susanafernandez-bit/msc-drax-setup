@@ -1,6 +1,6 @@
 ---
 name: draft-email
-description: Create an email draft in Apple Mail from provided or referenced content (e.g. a WIP recap, a follow-up, a client update). Saves it to Drafts so it persists and syncs. Optional args - a topic/source (e.g. "TIC WIP recap", "follow up to Mel") and/or recipients.
+description: Create an email draft in Apple Mail from provided or referenced content (e.g. a WIP recap, a follow-up, a client update). Saves it to Drafts so it persists and syncs. Optional args - a topic/source (e.g. "[CODE] WIP recap", "follow up to a colleague") and/or recipients.
 user-invocable: true
 ---
 
@@ -15,10 +15,10 @@ Turn provided or referenced content into a polished email draft and save it to A
 ## Usage
 
 - `/draft-email` — ask what the email is about, then draft it
-- `/draft-email TIC WIP recap` — draft a client recap from the latest TIC WIP notes
-- `/draft-email follow up to Mel re PX reporting` — draft from context
-- `/draft-email reply to Sandesh` — draft a **reply** to a specific person's recent email (see Reply Mode)
-- "Draft an email recapping today's GYG WIP" — natural language
+- `/draft-email [CODE] WIP recap` — draft a client recap from the latest [CODE] WIP notes
+- `/draft-email follow up to a colleague re reporting` — draft from context
+- `/draft-email reply to a colleague` — draft a **reply** to a specific person's recent email (see Reply Mode)
+- "Draft an email recapping today's [CODE] WIP" — natural language
 
 **Two modes:**
 - **New email** (default): Steps 1-5 below.
@@ -28,7 +28,7 @@ Turn provided or referenced content into a polished email draft and save it to A
 
 Work out what the email should say from:
 - **Explicit content** the user pasted or described
-- **A referenced source** — e.g. "the TIC WIP" means read the latest processed notes in that client's `[CODE]_Processed Notes/` folder and base the recap on it
+- **A referenced source** — e.g. "the [CODE] WIP" means read the latest processed notes in that client's `[CODE]_Processed Notes/` folder and base the recap on it
 - If neither is clear, ask: "What should this email cover, and who is it for (client or internal)?"
 
 If drafting from WIP notes, produce a **client-facing recap**: warm, practical, plain. Strip anything internal — never include the Assist Engagement rating, hours/overage, commercial risk, or internal team chatter. Recap what was discussed, decided, and the next steps only.
