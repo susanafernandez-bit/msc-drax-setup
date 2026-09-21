@@ -266,7 +266,7 @@ def main():
                     help="keep the 📊 monthly-packs blockquote (Step 2g decides)")
     ap.add_argument("--utilisation", action="store_true",
                     help="keep the 📉 utilisation line (Step 1b-iii decides; "
-                         "only when rolling billable % is below floor)")
+                         "only when rolling billable %% is below floor)")
     ap.add_argument("--monday", action="store_true",
                     help="force the 🏆 Wins section in (default: real weekday)")
     ap.add_argument("--out", default=str(BRIEF))
