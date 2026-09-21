@@ -37,7 +37,7 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 
 ## Per-account skills (build your own)
 
-The `[code]-summary` skills (gyg-summary, zip-summary, etc.) are per-account Slack summarisers. They are not in the repo. You create your own with `/scaffold-account` when an account lands, from the `_template-account-summary` template.
+The `[code]-summary` skills (e.g. `acme-summary`) are per-account Slack summarisers, one per account. They are not in the repo. You create your own with `/scaffold-account` when an account lands, from the `_template-account-summary` template.
 
 ## Agents
 

@@ -41,15 +41,9 @@ Communication:
 13b. draft-recommendation - Draft a client-facing recommendation doc (solution proposal) from a problem + account profile, invoking z3n for the design assessment
 
 Client Summaries:
-14. gyg-summary - GYG Slack summary
-15. zip-summary - Zip Slack summary
-16. cotality-summary - Cotality Slack summary
-17. pbe-summary - Pacific Blue Energy Slack summary
-18. amaysim-summary - Amaysim Slack summary
+Per-account summary skills ([code]-summary) are created with /scaffold-account when an account lands. Run one by name, e.g. /acme-summary.
 
-_(Not a skill, so not numbered: live plan, entitlement, adoption and Gong call lookups run on request from `~/repos/tam-ops`. Ask for them in plain English, e.g. "what products is Zip paying for" — see capability 14 in DRAX_CONFIG.md.)_
-
-_(eh-summary, tic-summary and ag-summary are retired — EH handed to Steven Levy 23 July 2026, TIC to Clik Rogan 6 August 2026, AG confirmed as CJ's 14 August 2026; run any of them by name only if ever needed.)_
+_(Not a skill, so not numbered: live plan, entitlement, adoption and Gong call lookups run on request from `~/repos/tam-ops`. Ask for them in plain English, e.g. "what products is this account paying for" — see capability 14 in DRAX_CONFIG.md.)_
 
 Which would you like to run? (Enter number or name)
 ```

@@ -71,6 +71,7 @@ Copy each `.template` file to its real filename:
 - `PROSE_RULES.md.template` → `PROSE_RULES.md` (generic rules; keep as-is or tailor)
 - `DRAX_CONFIG.md.template` → `DRAX_CONFIG.md` (generic capability index; keep as-is or tailor)
 - `.consultant.template` → `.consultant` (fill in your email, Certinia resource name and Salesforce Contact ID)
+- `.claude/skills/menu/SKILL.md.template` → `.claude/skills/menu/SKILL.md` (generic menu; the live one is gitignored so your portfolio's skill list stays private)
 - `hours_ledger_config.template.json` → `hours_ledger_config.json`
 - `slack-webhook-config.template.json` → `slack-webhook-config.json`
 - `settings.template.json` → `settings.local.json`

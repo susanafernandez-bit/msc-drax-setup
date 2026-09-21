@@ -2,7 +2,7 @@
 
 Everything you need that happens outside the `/setup` wizard. The wizard itself runs inside Claude Code once you've opened the folder; this page covers the steps before and around it.
 
-If you're testing an early version, you may find some of these steps incomplete. Tell Lexie what dead-ended so it can be finished.
+If you're testing an early version, you may find some of these steps incomplete. Let the person who shared this with you know what dead-ended so it can be finished.
 
 ---
 

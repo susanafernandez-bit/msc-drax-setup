@@ -66,7 +66,7 @@ python3 fetch_zendesk_config.py --skip agents                # leave one out
 
 **Not covered:** Help Centre, Talk, WFM, QA and skill-based routing. Reasoning and effort in `Claude | Admin/agent-roadmap.md` under "the config fetch beyond Ticketing".
 
-**Covers two gaps in Julie Mathevet's Chrome extension export**, which does custom roles only at a high level and omits team members and group memberships. See `Claude | Admin/consultant-toolkit.md`.
+**Covers two gaps in a colleague's Chrome extension export**, which does custom roles only at a high level and omits team members and group memberships.
 
 **`account_settings` returns one object, not a list**, so it has its own fetch path and its file is a single JSON object.
 
@@ -101,11 +101,11 @@ python3 zendesk_config_summary.py <pull_dir> --sla-consistency sla_policies
 python3 zendesk_config_summary.py <pull_dir> --sla-consistency group_sla_policies
 ```
 
-**Why it exists:** reading the raw JSON is the single largest cost in an account review and almost all of it is waste. Zip has 1,419 triggers, 3,168 macros and 1,646 ticket fields, and the analysis needs a line per rule rather than the full record. **Never open the JSON files directly, use this.**
+**Why it exists:** reading the raw JSON is the single largest cost in an account review and almost all of it is waste. A large instance can hold over a thousand triggers, thousands of macros and over a thousand ticket fields, and the analysis needs a line per rule rather than the full record. **Never open the JSON files directly, use this.**
 
 **Five modes.** `--counts` gives every object type with its record count and, where the object has an active flag, the active/inactive split. `--summarise` gives one compact line per record, with `--detail` adding conditions, actions and the last-updated date. `--reconcile` compares a Chrome extension export CSV against the pull by record ID and states the verdict. `--sla-audit` runs three checks across `sla_policies` or `group_sla_policies`. `--sla-consistency` reads each policy on its own and gives it a verdict.
 
-**`--counts` also prints what the Admin Centre shows, and that is the figure to quote to a customer.** The API returns records the admin lists do not: **personal macros and views**, the ones an agent builds for themselves and carrying `restriction.type == "User"`, and the **Zendesk system ticket fields**. So a raw count is higher than what the customer sees on their own screen. On Zip that is 3,168 macros against 3,019, 903 views against 898, and 1,646 fields against 1,639 custom. It was caught because Lexie opened the instance while reviewing a draft slide, which is the only reason it did not reach the customer. **A customer-facing count that contradicts their own screen costs the credibility of every other figure alongside it**, so use the shared or custom figure in anything shared and say so where a raw total is used internally.
+**`--counts` also prints what the Admin Centre shows, and that is the figure to quote to a customer.** The API returns records the admin lists do not: **personal macros and views**, the ones an agent builds for themselves and carrying `restriction.type == "User"`, and the **Zendesk system ticket fields**. So a raw count is higher than what the customer sees on their own screen. On a large instance the raw macro count can be several hundred higher than the shared figure the admin screen shows, and the same applies to views and ticket fields. **A customer-facing count that contradicts their own screen costs the credibility of every other figure alongside it**, so use the shared or custom figure in anything shared and say so where a raw total is used internally.
 
 **Values are clipped to 60 characters** by default, raise with `--width`. Notification actions carry the whole email body, which is hundreds of words of no analytical value and would undo the point of the script. A clip is marked `…[+N]` so nothing looks complete when it is not.
 
@@ -118,9 +118,9 @@ python3 zendesk_config_summary.py <pull_dir> --sla-consistency group_sla_policie
 - **Identical filters.** Same test, different targets. Prints each policy's targets side by side so the intent behind the split is visible.
 - **Group coverage.** Which groups are named in a policy filter and which are named in none, plus the policies that name no group at all, because those can catch tickets from anywhere and have to be read alongside the first check.
 
-On Zip this found two unreachable policies out of 32 and 19 groups of 33 named in no policy, neither of which was visible in the interface.
+On a large instance this can find a handful of unreachable policies out of thirty-odd and several groups named in no policy at all, neither of which is visible in the interface.
 
-**Why `--sla-consistency` exists, and how it differs.** `--sla-audit` looks **across** policies for shadowing and coverage. `--sla-consistency` looks **inside** each one and gives every policy a verdict, so the pass is complete rather than a selection of the interesting ones. Added 24 August 2026 to Lexie's design for the Zip readout: the customer-facing output is the high-level picture first, then a per-policy pass naming what looks wrong in each against how Zendesk actually behaves. The checks:
+**Why `--sla-consistency` exists, and how it differs.** `--sla-audit` looks **across** policies for shadowing and coverage. `--sla-consistency` looks **inside** each one and gives every policy a verdict, so the pass is complete rather than a selection of the interesting ones. The customer-facing output is the high-level picture first, then a per-policy pass naming what looks wrong in each against how Zendesk actually behaves. The checks:
 - **ANY-ALWAYS-TRUE.** A MEET ANY block holding two or more `is not` conditions on the same single-select field is true for every ticket, because a ticket holds one value and can fail at most one condition. The block narrows nothing and the policy is really only its MEET ALL conditions. **This is the check most worth having**, because the admin screen lists conditions without evaluating them, so an always-true block looks identical to a working one.
 - **ANY-REDUNDANT.** A condition present in both the MEET ALL and the MEET ANY block. The MEET ALL copy is already required, so the OR is satisfied on every ticket that reaches the policy.
 - **PRIORITY-GAP.** A metric with a target on some priorities and not others, which leaves the missing ones with no clock. The most common cause of an SLA that appears not to work.
@@ -128,9 +128,9 @@ On Zip this found two unreachable policies out of 32 and 19 groups of 33 named i
 - **NO-CUSTOMER-TARGET** and **NO-FIRST-REPLY.** Targets only on internal metrics, or no time to first response. **Suppressed on `group_sla_policies`**, which can only measure `group_ownership_time`, so firing it there would report the product as a fault on all fourteen.
 - **SHORT-TARGET**, **LONG-TARGET**, **EXCLUSION-ONLY**, **NO-TARGETS**, **NO-FILTER**, **DEAD-REFERENCE.**
 
-**Nothing it reports is asserted as a fault**, and the output says so. Several checks have legitimate answers only the customer knows, so each goes to them as a question about intent. On Zip: 28 of 32 standard and 5 of 14 group policies had something to raise, of which two were logic faults and the rest were design questions.
+**Nothing it reports is asserted as a fault**, and the output says so. Several checks have legitimate answers only the customer knows, so each goes to them as a question about intent. On a large instance, most standard policies and a good share of group policies will have something to raise, of which a few are logic faults and the rest are design questions.
 
-**The finding that justified `--reconcile`:** the Chrome extension export is **active only, and it says so nowhere**. On Zip it showed 930 triggers where the instance holds 1,419, so 483 inactive ones were invisible and every proportion quoted off it had an active-only denominator. Run `--reconcile` before trusting any figure carried over from an extension-based analysis.
+**The finding that justified `--reconcile`:** the Chrome extension export is **active only, and it says so nowhere**. On a large instance it can show several hundred fewer triggers than the instance holds, so the inactive ones are invisible and every proportion quoted off it has an active-only denominator. Run `--reconcile` before trusting any figure carried over from an extension-based analysis.
 
 **The API carries no usage figures at all**, on triggers, automations, views or SLA policies. Fire counts and last-activity dates exist only in the extension export. So this script says what a rule does and never how often it runs. **Do not blend the two in one sentence**, label each figure with its source.
 
@@ -140,7 +140,7 @@ On Zip this found two unreachable policies out of 32 and 19 groups of 33 named i
 
 **Endpoints that are not available on an instance** (custom roles needs Enterprise, apps needs admin) return 403 or 404 and are skipped and reported, not treated as a failure.
 
-**Added:** 20 August 2026, built for the Zip config workbook data quality issue. Extended from 5 to 18 endpoints and pagination fixed, 21 August 2026, tested on `z3n-queenelexie`. Extended to 29 the same day for full account reviews. All 29 tested against live instances and returning the expected structure, and the full set has been run once end to end on a production instance.
+**Added:** built for a config data quality issue on a large account. Extended from 5 to 18 endpoints with pagination fixed, then to 29 the same day for full account reviews. All 29 tested against live instances and returning the expected structure, and the full set has been run once end to end on a production instance.
 
 **No usage data anywhere in the output.** Triggers, macros, views and SLA policies return their logic, position, active flag and dates, and no fire counts. Fire counts and last-activity dates come only from the Chrome extension export, so the two sources are complementary and every claim built on them needs to say which one it came from.
 
@@ -266,7 +266,7 @@ python3 milestone_hours.py export.xlsx
 ### zdeck.py
 Zendesk-branded presentation deck builder. Writes both .pptx and .png preview in one pass from the same coordinates.
 
-**Usage pattern:** Every presentation deck has a `_build.py` script alongside it (e.g., `GYG_Hours-Slide_build.py`, `GYG_Forward-Pipeline_build.py`) that imports zdeck and defines content as data structures (BARS, SPLIT, BULLETS, etc.). Running the build script outputs both PowerPoint and PNG preview.
+**Usage pattern:** Every presentation deck has a `_build.py` script alongside it (e.g., `[CODE]_Hours-Slide_build.py`) that imports zdeck and defines content as data structures (BARS, SPLIT, BULLETS, etc.). Running the build script outputs both PowerPoint and PNG preview.
 
 **Import:**
 ```python
@@ -278,36 +278,6 @@ from zdeck import Deck, CORAL, HAIR, INK, LIME_BRIGHT, MID, PAPER, SLATE
 **IMPORTANT:** When asked to create or update a presentation deck, always find and update the existing `_build.py` script. Never recreate from scratch with raw python-pptx.
 
 **Reusable:** Yes, highly reusable for any Zendesk-branded deck.
-
----
-
-## Account Setup
-
-### build_gyg_kickoff.py
-Generates GYG kick-off deck (account-specific).
-
-**Usage:**
-```bash
-python3 build_gyg_kickoff.py
-```
-
-**Uses:** zdeck.py
-
-**Reusable:** No, GYG-specific.
-
----
-
-### build_pbe_kickoff.py
-Generates PBE kick-off deck (account-specific).
-
-**Usage:**
-```bash
-python3 build_pbe_kickoff.py
-```
-
-**Uses:** zdeck.py
-
-**Reusable:** No, PBE-specific.
 
 ---
 
