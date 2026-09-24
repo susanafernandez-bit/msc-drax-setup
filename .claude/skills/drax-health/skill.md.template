@@ -94,7 +94,6 @@ Overall: [🟢 Healthy / 🟡 Attention / 🔴 Action needed]
 | Slack token expiry | [🟢/🟡/🔴] | [days remaining] |
 | Output files fresh | [🟢/🟡/🔴] | [last modified] |
 | Channel registry | [🟢/🟡/🔴] | [N of N IDs resolved] |
-| Rolling-file pairs | [🟢/🔴] | [N of N accounts consistent] |
 | Profile staleness markers | [🟢/🔴] | [N of N profiles readable] |
 
 **Action needed:** [only the 🔴/🟡 items, with the exact fix for each. If all 🟢, say "Nothing — Drax is healthy."]
