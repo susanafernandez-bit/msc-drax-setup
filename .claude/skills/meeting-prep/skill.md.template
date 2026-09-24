@@ -174,9 +174,15 @@ The lesson this step exists for: a prep built only from session activity reporte
 
 **Why this format is different rather than the standard one with empty sections.** An EAC engagement is fixed-scope and finite, so the questions worth answering before a session are what is left, what was bought, and where the line is. The standard format's Slack and email sections would be empty every time, and a prep full of empty headings trains you to skim it.
 
-### Step 4: Save and Display
+### Step 4: Display, then offer to save
 
-**Every filename ends in `_Prep`** (set 5 August 2026). The folder name is not enough: opened from a search result, a recent-files list or a Drive notification, a prep brief and a processed WIP note are indistinguishable, and the two say very different things about whether a meeting has happened yet. This mirrors the `_Notes` suffix `process-wip` already uses, so the pair reads as a pair. The nine files that predate this rule were renamed on the same date.
+**A prep is ephemeral.** It is built to be scanned mid-meeting, and once the meeting is over the processed notes are the record. So the default is to put the brief in chat and not save a file. Do not assume a save is wanted.
+
+1. Display the full brief in chat.
+2. End with a single one-line offer, such as "Say the word if you want this saved." Do not use the AskUserQuestion tool for this; a plain inline line is lighter and matches how the user works.
+3. Only if the user asks to save, write the file using the naming and location rules below.
+
+**When a save is requested, every filename ends in `_Prep`.** The folder name is not enough: opened from a search result, a recent-files list or a Drive notification, a prep brief and a processed WIP note are indistinguishable, and the two say very different things about whether a meeting has happened yet. This mirrors the `_Notes` suffix `process-wip` already uses, so the pair reads as a pair.
 
 **Save location depends on whether the meeting is client-specific:**
 
@@ -201,9 +207,6 @@ The lesson this step exists for: a prep built only from session activity reporte
   - `INT_Processed Notes/` — cleaned-up notes after the meeting
   - `INT_Source Notes/` — raw notes and recordings
 
-- Display summary to user
-- Provide file path for reference
-
 ## Technical Notes
 
 **Calendar lookup**: Use `mcp__google-calendar__calendar_list_events` with time range for today
@@ -225,6 +228,7 @@ User: "prep me for my 2pm"
 → Search Slack for account or topic keywords
 → Check emails from attendee addresses
 → Create brief with context
+→ Display in chat, offer to save on request
 
 User: "prep me for the [CODE] discovery session"
 → Resolve the offering first: [CODE] is in `Claude | EAC/eac.md`, so this is Expert Access, not an account
@@ -232,10 +236,11 @@ User: "prep me for the [CODE] discovery session"
 → Read the ticket PDF beside it, using the Swift PDFKit script
 → Do NOT search Slack: there is no channel, and this engagement has no client Slack presence
 → Build the EAC brief format, with hours remaining and the scope line stated
-→ Save to `EAC_[CODE] | Meeting Notes/EAC_[CODE]_Meeting Prep/YYYY-MM-DD_Discovery-Session_Prep.md`
+→ Display in chat, offer to save on request
 
 User: "prepare for my meeting with [manager name]"
 → Look up today's calendar for that person
 → Find the meeting
 → Pull recent context
 → Create brief
+→ Display in chat, offer to save on request
