@@ -35,6 +35,8 @@ Claude | About-Me/
 
 # Account-specific skills and decks
 .claude/skills/*-summary/
+# The generic account-summary template is shared (scaffold_account.py reads it).
+!.claude/skills/_template-account-summary/
 .claude/scripts/build_*_kickoff.py
 
 # z3n knowledge base (starter example is tracked, the rest is not).

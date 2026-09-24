@@ -59,17 +59,11 @@ The registry `Claude | Admin/slack-channels.md` is the single source of truth fo
 - Skip this check entirely if the Slack auth check in step 1 already failed — it would report false 🔴s. Say "not checked, Slack auth down" instead.
 - Do NOT edit the registry as part of this check. Report the fix and let you decide.
 
-### 7. Rolling-file pairs consistent
-Every account's Slack summaries live in a pair: `_LATEST.md` (full detail for 14 days, compressed after) and `_ARCHIVE.md` (full detail forever, never pruned). They are written in two separate steps, so one can be skipped or fail silently and the files still look complete on disk. Because `_LATEST.md` compresses at 14 days, an archive gap becomes unrecoverable on a two-week delay rather than being noticed.
+### 7. Rolling-file pairs — RETIRED 23 September 2026
+The archive (`_ARCHIVE.md`) was retired 23 Sep 2026: Slack is the permanent channel record, and `_LATEST.md` is now a short, recent, other-people-only working file that does not keep history (old entries drop out, not compressed). With no archive, there is no pair to check.
 
-- Run `python3 .claude/scripts/check_rolling_files.py` from the workspace root.
-- 🟢 exit 0, all pairs consistent.
-- 🔴 exit 1, one or more entries are in a `_LATEST.md` and missing from its `_ARCHIVE.md`. Name the account and the dates. The fix is to copy each entry from `_LATEST.md` into `_ARCHIVE.md`, newest first, keeping full detail.
-- 🔴 exit 2, structural problem (an `_ARCHIVE.md` is missing entirely, or no summaries folders were found).
-- **The check is one-directional and that is deliberate.** The archive holding entries the `_LATEST.md` does not is correct, because the archive is a superset by design. Do not report that as a gap.
-- The comparison is on the date in each `## ` heading, not the whole heading, so a reworded headline between the two files is not a finding. Dates are compared as a multiset, so two entries sharing a date (an account can have two for the same day) are handled.
-- **Do NOT backfill as part of the health check.** This skill reports and stops. Tell you which entries are missing and let her decide, since the fix writes into an account profile folder.
-- Found by hand 31 July 2026: two accounts were missing their 29 July entry. That is what prompted this check.
+- `check_rolling_files.py` is kept as a no-op: it prints "archive retired" and exits 0, so any caller or health check that still references it gets a clean report rather than a missing-file error.
+- No backfill, no pair gap to report. The check is one-directional and that stays deliberate, but with no archive the direction has nothing to check against.
 
 ### 8. Profile staleness markers readable
 The daily brief's Step 2c decides whether an account is stale by reading `_Last major profile update: [date]_` from the bottom of each profile. Two ways that returns a wrong answer without erroring, both found live on 4 August 2026: the line is **absent** (a brand-new account, added that morning, so there was nothing to read), or the line is **present but no longer the newest stamp** because a later `_Updated [date]_` line was added above it (one account read 29 July while the footer's newest stamp was 30 July). In both cases the brief still prints a date, so the output looks fine.

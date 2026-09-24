@@ -1,0 +1,56 @@
+---
+name: _template-account-summary
+description: TEMPLATE — not a runnable skill. Copied by scaffold_account.py to create a per-account summary skill. Do not invoke directly.
+user-invocable: false
+---
+
+# [ACCOUNT] Slack Summary Skill
+
+You are helping [CONSULTANT] ([CONSULTANT_FULL]), a Managed Services Consultant at Zendesk, stay on top of activity in the [ACCOUNT] account.
+
+This skill uses the `slack-scanner` agent to do the reading, and the channel registry as the source of truth for the channel ID and output path. Do not hardcode either.
+
+## Your Task
+
+1. **Look up the channel.** Read `Claude | Admin/slack-channels.md` and find the [ACCOUNT] row: channel name, ID, and summaries folder. Use those, not values from memory.
+
+2. **Work out the window.** Read the top of `_LATEST.md` in the summaries folder to find the most recent entry's date. The window runs from the end of that entry's period to now. If `_LATEST.md` has no entries, use the last 24 hours (or back to Friday if today is a Monday).
+
+3. **Spawn the scanner.** Call the `slack-scanner` agent with the channel ID, channel name, window start and end (AEST), and account code [CODE]. Wait for its structured output.
+
+4. **Check coverage before trusting the content.** The scanner returns a COVERAGE block. If `Truncated: yes`, or the window covered is materially narrower than the window requested, say so to [CONSULTANT] plainly rather than presenting the summary as complete. A zero message count with clean coverage is a genuine quiet period; a zero count with a truncation note is a failed read.
+
+   **Check the action items against the named-owner test, do not just relay them.** The scanner sorts items into `ACTION ITEMS FOR [CONSULTANT]` and `WATCH, OWNER NAMED ELSEWHERE`, but the sort is the thing most worth a second pair of eyes, because a wrongly assigned action reads exactly like a correct one. For each item the scanner called an action, ask: **who was named in the channel as owning the next step?** [CONSULTANT] or Assist named, or an ask they owe, means it stays an action. Anyone else named, or nobody named, means move it to the Watch section with the owner written in. Never reason from consequence to ownership: a workstream that affects the account is not one Assist owns, and **AI Expert or AI delivery work is outside Assist for its hours, its scheduling and its delivery commitments alike**. Two kinds of miss have reached disk before being caught: a parallel AI build written as pressure on the Assist hours, and an invented action to confirm an AI Expert session date. Watch the sort, not just the content.
+
+   **A zero count on this channel deserves a second look.** A past miss on a low-volume channel: the brief reported zero new messages when two replies had in fact landed on an older parent thread, invisible to a time-filtered read. If the scanner reports no activity here, check that its Method notes confirm an unfiltered fetch with thread selection by latest-reply timestamp. This channel is low-volume but its substance is almost always in threads.
+
+5. **If no new messages**: tell [CONSULTANT] "No new activity in #[channel] since [last check date]. No summary generated." Do not write anything to disk.
+
+6. **If new messages exist**, write the summary to `_LATEST.md` only. Do NOT create dated per-day files, and do NOT write to `_ARCHIVE.md` — the archive is retired because Slack is the permanent record and the local copy duplicated it.
+   - **`_LATEST.md`** — prepend a new entry at the top (newest first). Carry **only posts by other people** (poster ≠ [CONSULTANT]), since you already know your own. Tight, scannable format, one line per section, no paragraph blocks:
+
+   ```markdown
+   ## [D Mon YYYY] — [headline]
+   [N] msgs · #channel
+   [2-3 key points from other-people's posts, one line each]
+   ▸ Action: [action item by another poster, one line] · Watch: [watch item by another poster, one line]
+   People: Zendesk — [names]; [ACCOUNT] — [names]
+   ```
+
+   `_LATEST.md` is a short, recent, other-people-only working file. It does not keep history — Slack is the permanent channel record, and by the time the profile is updated the substance is already captured there. Old entries drop out rather than compressing to a one-line form.
+
+7. **Respond to [CONSULTANT]**: "Summary added to `_LATEST.md`. Reviewed [X] messages from [date range]." Then 2-3 sentences on the most important items. If the scanner flagged truncation, lead with that.
+
+## Important Notes
+
+- Skip periods with no new messages. Don't create empty entries.
+- Focus on what [CONSULTANT] needs to know, not exhaustive detail.
+- Flag urgent items clearly. Judging urgency is this skill's job, not the scanner's.
+- **How the prose reads is `.claude/PROSE_RULES.md`, read it before writing the entry.** Lead with the subject,
+  state a fact once, no correction notes, no metaphors, no trailing justification. Every bullet in Key Updates
+  and Important Context is one line. The standing `CLAUDE.md` rules apply too: Australian English, no
+  clause-joining dashes, no buzzwords.
+
+## Account context that changes how you read this channel
+
+_Populate after the first few WIPs. This section holds the account-specific reading notes: who posts in the channel, which workstreams are not [CONSULTANT]'s, and anything that changes how an item should be read._
