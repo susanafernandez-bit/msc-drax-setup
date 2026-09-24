@@ -40,8 +40,10 @@ Claude | About-Me/
 .claude/scripts/build_*_kickoff.py
 
 # z3n knowledge base (starter example is tracked, the rest is not).
-# Included: knowledge/README.md and the generalised chat-eol guide only.
+# Included: knowledge/README.md.template and the generalised chat-eol guide only.
+# The populated README.md index is personal (points at unshipped harvested files).
 # Adopters build their own via the harvest skill.
+.claude/skills/z3n/knowledge/README.md
 .claude/skills/z3n/knowledge/guides/
 .claude/skills/z3n/knowledge/patterns/
 .claude/skills/z3n/knowledge/troubleshooting/
