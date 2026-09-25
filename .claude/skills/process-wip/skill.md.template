@@ -117,14 +117,11 @@ Format:
 - [Client org]: [First name], [First name]
 - Zendesk: [First name], [First name]
 
-## 📈 Account Outlook
-
-[One or two sentences giving the overall commercial read of the account: where it stands and what it hinges on. Not session sentiment (that is Engagement), not the renewal rating (that is the profile), and not a restatement of the workstream Problems. State the account's overall direction and the one thing it hinges on, then stop. Where there is nothing to say, omit the section.]
-
 ## ⚙️ Active Workstreams
 
 **1. [Workstream name]**
-  - Status: [where it stands right now, including the agreed approach and background where they belong. Break into sub-bullets where the content has more than one distinct point, or keep to one line where that carries it.]
+  - Status: [category word alone on this line: New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog]
+    - [where it stands right now, including the agreed approach and background where they belong. One sub-bullet per distinct point.]
   - Risks / blockers / dependencies: [only where the risks are substantive. Omit the section for minor points.]
   - Next Steps: [the next concrete actions on this track, owner-first. No methodology or approach, which lives in Status.]
 
@@ -135,7 +132,8 @@ Format:
 
 **1. [Workstream name]**
   - Goal: [what the workstream is trying to achieve, or the problem it addresses. Emerging workstreams carry Goal because they are new and need establishing.]
-  - Status: [where it stands right now, including the agreed approach and background where they belong. Break into sub-bullets where the content has more than one distinct point.]
+  - Status: [category word alone on this line: New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog]
+    - [where it stands right now, including the agreed approach and background where they belong. One sub-bullet per distinct point.]
   - Risks / blockers / dependencies: [what is blocking or could block the work, and what it depends on]
   - Next Steps: [the next concrete actions on this track, owner-first. No methodology or approach, which lives in Status.]
 
@@ -200,9 +198,7 @@ _Timeline only. Owners and deliverables are in Next Steps above._
 
 Every section earns its lines or it is omitted. A WIP note that says everything says nothing, because it becomes wallpaper and the item that mattered is read at the same weight as the item that did not.
 
-**Engagement is session sentiment, not the health rating.** One or two sentences on how this session felt: was the energy good, was there resistance, was the customer distracted, did they push back. The health rating lives in the profile's Assist Engagement section (Step 6D) and is not repeated here. Engagement is ephemeral and does not exist elsewhere, which is why it earns its place. **Structural facts like capacity constraints belong in Account Outlook, not here.** Engagement owns the session feel; Account Outlook owns the account-level gating. Where a fact sits in both, keep it in Account Outlook and let Engagement carry the session-level expression only (set 24 September 2026).
-
-**Account Outlook is a one-to-two-sentence commercial summary of the account.** State the account's overall direction and the one thing it hinges on, then stop. Not session sentiment (Engagement owns that), not the renewal rating (the profile owns that), and not a restatement of the workstream Problems. The risk-bullet format this replaced used to duplicate the workstream Problem lines almost word for word, which is why it was changed on 17 September 2026. The guardrail against drifting back into a workstream restatement: if a sentence only repackages what an Active Workstreams Problem already said, cut it and write the higher-level read instead. Where there is nothing to say, omit the section.
+**Engagement is session sentiment, not the health rating.** One or two sentences on how this session felt: was the energy good, was there resistance, was the customer distracted, did they push back. The health rating lives in the profile's Assist Engagement section (Step 6D) and is not repeated here. Engagement is ephemeral and does not exist elsewhere, which is why it earns its place. Keep facts that affect the work (a participant dropped off and cut an item short, a key attendee was absent). Cut the handover and seating meta-narrative: "my first WIP", "the outgoing consultant led and I observed", "fitting the handover", "first delivery on the account". None of it tells the reader anything about the work or the account, it dates the notes to a moment that passes, and the workstreams should stand on their own regardless of who is in the seat (set 25 September 2026).
 
 **Active Workstreams is the core of the notes.** One numbered section per workstream that was discussed in the session. Active workstreams carry Status, Risks/blockers/dependencies, and Next Steps, but not Goal (Goal is Emerging-only, because emerging work is new and needs establishing, while active work is already going). Order Assist-led workstreams first, then customer-driven ones, so the reader sees your work before the customer's. A workstream with just a status has one line, not four. Decision and Context are not separate labels: the agreed approach and the background fold into Status where they belong. The old separate Decisions Made and Key Items Addressed sections are folded in: a decision sits inside the workstream's Status, and the workstream header provides the context that a standalone decision lacked.
 
@@ -214,7 +210,7 @@ Every section earns its lines or it is omitted. A WIP note that says everything 
 
 **Cut anything entailed by another line.** if bullet A only makes sense because B happened, B does not need its own bullet. Walking the customer through the workbook already tells the reader the data extract arrived, so "the extract has landed" is not a second bullet.
 
-**Omit an empty section rather than filling it.** No Account Outlook section on a session with no risks. No Emerging Work section on a session where nothing new surfaced. No `Nothing to report` lines.
+**Omit an empty section rather than filling it.** No Emerging Work section on a session where nothing new surfaced. No `Nothing to report` lines.
 
 **Next Steps (was Action Items) get the same treatment as Active Workstreams** (added 13 August 2026). One person's single piece of work is one item, not the three steps inside it. Where an owner described a sequence in one breath ("I'll go back to the team leads, comment on the cards, and raise a new one"), that is one action with the detail as context. Calendar admin is not an action item where the decision behind it is already recorded: sending the invite for a cadence change, or booking the session that a decision has already agreed, is execution of a decision rather than work in its own right. **A count is the fastest tell.** A tightly focused WIP runs to two or three actions and a reset or kickoff session to about five. Eight means one owner's work has been split.
 
@@ -259,7 +255,7 @@ Generate both layers as **content only** for the fields below. All formatting (e
 
 The closing line `Session details 🧵` is static text in the workflow template, not a sent variable, because it never changes.
 
-**Status markers** (new 24 September 2026). Three states: 🟢 On track, 🟡 At risk, 🔴 Off track. The marker carries the status call with no label word after it, and the reason sits as a plain line below the `📌 Status` header, starting with a capital letter. The header line is `📌 Status` plus the marker, no colon. This replaces both the Engagement sentiment and the Account Outlook commercial read on the Slack post: the notes keep those as separate sections, the post compresses them into the marker and the reason. Always show the proposed marker and reason to the user at Step 4 and let them adjust before posting.
+**Status markers** (new 24 September 2026). Three states: 🟢 On track, 🟡 At risk, 🔴 Off track. The marker carries the status call with no label word after it, and the reason sits as a plain line below the `📌 Status` header, starting with a capital letter. The header line is `📌 Status` plus the marker, no colon. This replaces the Engagement sentiment on the Slack post: the notes keep Engagement as a section, the post compresses the account read into the marker and the reason. Always show the proposed marker and reason to the user at Step 4 and let them adjust before posting.
 
 **WIP Highlights is a judgement call, not a formula.** Pick the points that matter most to an account-level reader across all workstreams. It is not every workstream summarised, and it is not capped at three. The streamlining rules apply: only what changes the work or the account, nothing entailed by another line.
 
@@ -273,7 +269,7 @@ The closing line `Session details 🧵` is static text in the workflow template,
 
 **Why this is flagged rather than just deleted from the list.** The old field shape survived in this file for six days after the template changed in August, so a WIP processed in between was drafted to a layout Slack could no longer render. The same risk applies to this change.
 
-**Engagement and Account Outlook do not appear on the post.** They compress into the Status marker and reason. The notes keep them as separate sections; the post does not. The candid version of the account read goes in the profile only (Step 6D).
+**Engagement does not appear on the post.** It compresses into the Status marker and reason along with the account read. The notes keep Engagement as a section; the post does not. The candid version of the account read goes in the profile only (Step 6D).
 
 **Nothing in the Slack post throws a colleague under the bus** (set 5 August 2026, and this one is absolute). The account channel has the TAM, the CSM, the AE and often managers in it. A line that is factually correct can still land as you publicly correcting a colleague. Write the state, not the person: `The Flow Builder deadline is still unconfirmed and needs pinning down` carries the same warning with nobody named. Never quote a colleague's words back at them, never count their errors, and never write "in front of the customer" or "was told". The candid version goes in the profile only (Step 6D).
 
@@ -283,13 +279,13 @@ The thread splits into **⚙️ Active Workstreams** and **🧭 Emerging Work**,
 
 Active workstreams carry Status, Risks/blockers/dependencies (only where substantive), and Next Steps, but **not Goal**. Emerging workstreams carry Goal (to establish the new track) plus Status, Risks and Next Steps. Cross-track dependencies are named in each track's Risks line by pointing at the other workstream's number.
 
-**Format (Active):** `**1. [Workstream name]**\n  - Status: [category + one line, or sub-bullets]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...` — sections separated by a blank line.
+**Format (Active):** `**1. [Workstream name]**\n  - Status: [category word alone]\n    - [detail sub-bullet]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...` — sections separated by a blank line.
 
-**Format (Emerging):** `**1. [Workstream name]**\n  - Goal: ...\n  - Status: [category + sub-bullets]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...`
+**Format (Emerging):** `**1. [Workstream name]**\n  - Goal: ...\n  - Status: [category word alone]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...`
 
 The thread carries its own bold and bullet structure because you paste it as plain text.
 
-**Status leads with a category word** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog), then the detail in sub-bullets or one line. The category gives a quick read of where the track sits.
+**Status leads with a category word** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog) sitting alone on the Status line, then the detail as sub-bullets underneath (or a single sub-bullet where one point suffices). The category gives a quick read of where the track sits. Do not put the category word and the first detail sentence on the same line.
 
 **Risks only where they are substantive.** Omit the Risks section for minor points that don't genuinely gate the work. The chatbot broken-link example is minor, so its thread block carries no Risks section.
 
@@ -303,7 +299,7 @@ The streamlining rules still apply: only what changes the work or the account, n
 
 ##### What the post drops from the notes
 
-Engagement, Account Outlook, Assist Hours (below threshold) and Technical Notes do not appear on the Slack post. They are notes-only (Engagement, Account Outlook, Technical Notes) or conditional (Assist Hours, see above). Emerging Work **does** appear in the thread, under the 🧭 header. The main post is the trimmed account-level view; the notes are the full record.
+Engagement, Assist Hours (below threshold) and Technical Notes do not appear on the Slack post. They are notes-only (Engagement, Technical Notes) or conditional (Assist Hours, see above). Emerging Work **does** appear in the thread, under the 🧭 header. The main post is the trimmed account-level view; the notes are the full record.
 
 ##### Where the hours figure comes from (it is not the obvious place)
 
@@ -322,7 +318,7 @@ Engagement, Account Outlook, Assist Hours (below threshold) and Technical Notes 
 - Focus on outcomes and actions, not meeting mechanics
 - No vague statements like "making progress" or "we discussed"
 - Australian English spelling
-- Main post: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Account Outlook, no Emerging Work, no Technical Notes on the post.
+- Main post: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
 - Thread: numbered workstreams, four labels each (Goal, Status, Risks/blockers/dependencies, Next Steps), sub-bullets where a label has more than one point. 3-5 workstreams, fewer is normal.
 - Next Steps on the main post is yours only, owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
@@ -747,13 +743,12 @@ Show:
 
 Before showing outputs for approval, verify:
 - ✅ Attendees is one bullet per organisation, first names only, surname initial where a first name is shared, and no footnote underneath
-- ✅ Engagement is session sentiment, not the health rating. One or two sentences on how the session felt. Structural facts like capacity belong in Account Outlook, not here
-- ✅ Account Outlook is one or two sentences on the overall commercial read, not a restatement of workstream Risks. Omitted where there is nothing to say
+- ✅ Engagement is session sentiment, not the health rating. One or two sentences on how the session felt. Keep facts that affect the work (a participant dropped off, a key attendee absent). No handover or seating meta-narrative ("first WIP", "led and observed", "fitting the handover", "first delivery on the account")
 - ✅ Active Workstreams has one numbered section per workstream discussed in this WIP. Each carries Status, Risks/blockers/dependencies (only where substantive), and Next Steps, but not Goal. Order Assist-led workstreams first, then customer-driven. Decision and Context fold into Status, not separate labels
 - ✅ **Long content breaks into sub-bullets** under a label, not a single run-on line. A label with one point stays as one line
 - ✅ **A one-off process decision (cadence change, meeting-format agreement) is not presented as a workstream.** it goes in Timeline
 - ✅ **Thread splits into ⚙️ Active Workstreams and 🧭 Emerging Work.** Numbering runs 1-N within Active, then resets to 1 for Emerging. Active workstreams carry no Goal; Emerging workstreams carry Goal (to establish the new track)
-- ✅ **Status leads with a category word** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog), then sub-bullets or one line
+- ✅ **Status leads with a category word** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog) sitting alone on the Status line, then detail as sub-bullets underneath. The category word and the first detail sentence are not on the same line
 - ✅ **Risks only where substantive.** Omit the Risks section for minor points that don't genuinely gate the work
 - ✅ **Next Steps are concrete actions, not methodology.** Approach like "build in sandbox first" lives in Status, not Next Steps
 - ✅ Emerging Work calls an upcoming workstream, not a task inside an existing track. Omitted where nothing new emerged
@@ -768,7 +763,7 @@ Before showing outputs for approval, verify:
 - ✅ No action item carries a date the transcript did not give. No `Due: TBD`
 - ✅ The action items appear once only, in the notes. Not restated at the approval step or in the manual steps
 - ✅ Nothing in the Slack post names a colleague's error, quotes them back, or reads as a public correction
-- ✅ **Main post carries**: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Account Outlook, no Emerging Work, no Technical Notes on the post.
+- ✅ **Main post carries**: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
 - Thread: numbered workstreams, four labels each (Goal, Status, Risks/blockers/dependencies, Next Steps), sub-bullets where a label has more than one point. 3-5 workstreams, fewer is normal.
 - Next Steps on the main post is yours only, owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
