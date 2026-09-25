@@ -250,7 +250,7 @@ Generate both layers as **content only** for the fields below. All formatting (e
 - **attendees**: one bullet per organisation, first names only, no roles: `•  [Org]: name, name\n•  Zendesk: name`. Where two attendees share a first name, add the surname initial to both (`Paul C`, `Paul E`)
 - **status**: the status marker (🟢/🟡/🔴) plus a one-line reason. See the Status markers section below
 - **highlights**: the key points that landed across all workstreams, one line each. Uncapped, curated judgement call. Renders under the 📝 header
-- **next_steps**: your actions only, owner-first. Customer-side actions live in the thread under each workstream's Next Steps, not here. Renders under the ➡️ header
+- **next_steps**: Zendesk-side actions only (yours and other Zendesk owners'), owner-first. Customer-side actions live in the thread under each workstream's Next Steps, not here. Renders under the ➡️ header
 - **timeline**: dated timeline, no people. Renders under the 📍 header
 
 The closing line `Session details 🧵` is static text in the workflow template, not a sent variable, because it never changes.
@@ -259,7 +259,7 @@ The closing line `Session details 🧵` is static text in the workflow template,
 
 **WIP Highlights is a judgement call, not a formula.** Pick the points that matter most to an account-level reader across all workstreams. It is not every workstream summarised, and it is not capped at three. The streamlining rules apply: only what changes the work or the account, nothing entailed by another line.
 
-**Next Steps on the main post is yours only.** Customer-side actions sit in the thread under each workstream's Next Steps. The notes' Next Steps carries all actions (yours and customer-side), so the notes remain the full record.
+**Next Steps on the main post carries Zendesk-side actions only (yours and other Zendesk owners').** Customer-side actions sit in the thread under each workstream's Next Steps. The notes' Next Steps carries all actions, so the notes remain the full record.
 
 **Hours are conditional on the main post.** No standing hours line, and no separate hours variable in the workflow. When the milestone is at or above 60% utilisation or tracking toward the cap, the skill appends an `Hours:` line to the **status** field value, so it renders as a third line under the Status block. Below threshold, the status field is just the marker and the reason, and no hours line appears anywhere. The figure comes from `milestone_hours.py` (Salesforce export grouped by Milestone, never the calendar ledger). The notes' Assist Hours section runs every time regardless. Where there is no current export, name the pressure and quote no figure.
 
@@ -326,7 +326,7 @@ Engagement, Assist Hours (below threshold) and Technical Notes do not appear on 
 - Australian English spelling
 - Main post: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
 - Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
-- Next Steps on the main post is yours only, owner-first. The thread carries customer-side actions under each workstream's Next Steps.
+- Next Steps on the main post carries Zendesk-side actions only (yours and other Zendesk owners'), owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
 
 **What to include:**
@@ -772,7 +772,7 @@ Before showing outputs for approval, verify:
 - ✅ Nothing in the Slack post names a colleague's error, quotes them back, or reads as a public correction
 - ✅ **Main post carries**: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
 - Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
-- Next Steps on the main post is yours only, owner-first. The thread carries customer-side actions under each workstream's Next Steps.
+- Next Steps on the main post carries Zendesk-side actions only (yours and other Zendesk owners'), owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
 - ✅ **Assist Hours figure comes from the Salesforce export grouped by Milestone**, never the calendar ledger. As-at date quoted. Where no export, pressure named and no figure quoted
 - ✅ Australian spelling throughout
