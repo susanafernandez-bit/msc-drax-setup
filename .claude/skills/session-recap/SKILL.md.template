@@ -70,7 +70,7 @@ A judgement call across all workstreams, the same as the `process-wip` WIP Highl
 
 ##### Section 4: Next Steps
 
-Owner-first, grouped by owner with `◦  ` sub-bullets where an owner has multiple items. **Your actions only** on the main post. Customer-side actions live in the thread under each workstream's Next Steps, not here. Strip checkboxes, strip the middot separators, strip internal context.
+Owner-first, grouped by owner with `◦  ` sub-bullets where an owner has multiple items. **All owners' actions appear on the main post**, since the recap is customer-facing and the customer needs to see who owes what across every track. The thread carries the per-workstream Next Steps too, so the same actions appear in both places at different granularity: the main post groups them by owner for a scannable summary, the thread carries them under each workstream for the detail. Strip checkboxes, strip the middot separators, strip internal context.
 
 ##### Section 5: Timeline
 
@@ -166,7 +166,7 @@ After posting the main post, confirm: "✅ Main post sent to the staging channel
 Before presenting for review, verify:
 - ✅ Title renders as `📅 {date} | {client} Session Recap`, not the notes' WIP title
 - ✅ Attendees is one bullet per organisation, first names only
-- ✅ Main post carries: Highlights, Next Steps (your own only), Timeline. No Engagement, no Assist Hours, no Technical Notes, no status marker
+- ✅ Main post carries: Highlights, Next Steps (all owners, grouped by owner), Timeline. No Engagement, no Assist Hours, no Technical Notes, no status marker
 - ✅ **Thread splits into ⚙️ Active Workstreams, 🔹 Also discussed and 🧭 Emerging Work.** Numbering runs 1-N across Active, then Also discussed, then resets to 1 for Emerging. Active workstreams carry no Goal; Emerging workstreams carry Goal. Also-discussed carries one-liners only
 - ✅ **Full block vs Also-discussed one-liner decided by rich context, not headcount** (same rule as `process-wip`)
 - ✅ **Owner label on every full block and every one-liner in the thread**, since the recap is customer-facing
