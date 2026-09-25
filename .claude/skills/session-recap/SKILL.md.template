@@ -10,9 +10,9 @@ You are helping a Managed Services Consultant at Zendesk post a customer-facing 
 
 ## Your Task
 
-Read a processed WIP notes file that `process-wip` already wrote, extract the customer-facing sections, present them for review, and post to the `[staging channel]` via the locked helper script.
+Read a processed WIP notes file that `process-wip` already wrote, extract the customer-facing sections, present them for review, and post a **two-layer update** to the staging channel via the locked helper script: a scannable main post, and a thread reply carrying the per-workstream detail that the user pastes manually.
 
-**This skill does not read transcripts.** It reads the processed notes file. The heavy lifting (transcript extraction, notes writing, profile update) is done by `process-wip`. This skill is a thin selector: it grabs the customer-appropriate sections, reformats them for Slack, and posts.
+**This skill does not read transcripts.** It reads the processed notes file. The heavy lifting (transcript extraction, notes writing, profile update, Asana card creation) is done by `process-wip`. This skill is a thin selector: it grabs the customer-appropriate sections, reformats them for Slack, and posts.
 
 ## Usage
 
@@ -48,120 +48,129 @@ For each client:
 
 ### Step 2: Read Notes and Extract Customer-Facing Sections
 
-Read the processed notes file. Extract these five sections and transform them for the customer-facing post. **Do not include** Engagement, Account Outlook, Assist Hours, or Technical Notes. Those are internal-only.
+Read the processed notes file. The recap is **two-layer**: a scannable main post, and a thread reply carrying the per-workstream detail. Read `.claude/PROSE_RULES.md` before writing either layer. The same prose rules apply: lead with the subject, state a fact once, no correction notes, no metaphors, no trailing justification.
 
-**Read `.claude/PROSE_RULES.md` before writing the output.** The same prose rules apply: lead with the subject, state a fact once, no correction notes, no metaphors, no trailing justification.
+**Do not include** Engagement, Assist Hours, or Technical Notes in either layer. Those are internal-only. Account Outlook does not exist in the notes (dropped 25 September 2026).
 
-#### Section 1: Title
+#### Main post sections (scannable)
 
-Change the title from the notes format to the customer-facing format:
-- Notes: `# [Client] | WIP - [date]`
-- Session Recap: `[Client]  |  Session Recap, [date]`
+The main post carries the trimmed account-level view. Five fields, posted via the webhook:
 
-Note the double spaces around the pipe, matching the `process-wip` Slack post title format.
+##### Section 1: Title
 
-#### Section 2: Attendees
+The title line renders from two variables: `📅 {date} | {client} Session Recap`. The `📅 ` prefix, the ` | ` pipe and `Session Recap` are static text in the template; `{date}` and `{client}` are the variables.
+
+##### Section 2: Attendees
 
 Extract the Attendees section verbatim. It is already one bullet per organisation, first names only. Ensure each line starts with `•  ` (Unicode bullet + two spaces).
 
-#### Section 3: Active Workstreams
+##### Section 3: Highlights
 
-Extract the Active Workstreams section. Transform:
-- **Strip the markdown bold** from workstream headers: `**1. AI committee approval strategy**` becomes `1. AI committee approval strategy`. Slack Workflow Builder does not render bold inside variable content.
-- **Strip Decision and Context label bullets.** These are notes-only labels. Keep Approach, Scope, Status, and Problem labels only. Workstreams no longer carry a Next bullet; Next Steps owns the actions (set 15 September 2026).
-- **Keep the label-led bullet format**: `•  Approach: ...`, `•  Status: ...`, etc.
-- **Separate workstream sections with `\n\n`**.
-- Number each workstream: `1. [Workstream]\n•  Approach: ...\n•  Status: ...\n\n2. [Workstream]\n...`
+A judgement call across all workstreams, the same as the `process-wip` WIP Highlights field but customer-facing. Pick the points that matter most to an account-level reader. Uncapped, curated. The streamlining rules apply: only what changes the work or the account, nothing entailed by another line.
 
-#### Section 4: Emerging Work
+##### Section 4: Next Steps
 
-Extract the Emerging Work section. Transform:
-- Ensure each item starts with `•  `
-- Strip any markdown bold
-- **Review each item for customer-appropriateness.** If an item is internal positioning (e.g. "opens a third build path alongside AI agents and custom agents" is an internal assessment, not something discussed with the customer), flag it at Step 3 for you to remove. Do not silently drop it, but do flag it.
+Owner-first, grouped by owner with `◦  ` sub-bullets where an owner has multiple items. **Your actions only** on the main post. Customer-side actions live in the thread under each workstream's Next Steps, not here. Strip checkboxes, strip the middot separators, strip internal context.
 
-#### Section 5: Next Steps
+##### Section 5: Timeline
 
-Extract the Next Steps section. Transform from the notes format to owner-first Slack format:
-- Notes format: `- [ ] **[Task]** · Owner: [Name] · [context]`
-- Slack format: `•  [Name]: [Task]`
-- Group by owner with sub-bullets where an owner has multiple items: `•  you:\n    ◦  item one\n    ◦  item two`
-- Strip checkboxes, strip the middot separators, strip context that is internal (e.g. "The flow makes two POST requests per run" is internal debugging context, not customer-facing)
-- **Review each item for customer-appropriateness.** Flag internal-only items at Step 3 (e.g. "Investigate why the [client system] action flow in sandbox shows zero action credits" is internal debugging, not customer-facing).
+Dated timeline, no people. Strip any internal-only dates (renewal dates that were not discussed with the customer, internal milestones). Format each line as `•  [Date] — [event]`.
 
-#### Section 6: Timeline
+The closing line `Session details 🧵` is static text in the workflow template, not a sent variable, because it never changes.
 
-Extract the Timeline section. Transform:
-- Strip markdown bold from dates: `**15 September 2026**` becomes `15 September 2026`
-- Format each line as `•  [Date] — [event]`
-- **Review for customer-appropriateness.** Strip internal-only dates (e.g. "January 2028 — Chat infrastructure end of life" may be internal if not discussed with the customer). Flag at Step 3 rather than silently dropping.
+#### Thread reply sections (pasted manually)
+
+The thread carries the per-workstream detail, mirroring the notes' Active Workstreams and Emerging Work but in a customer-facing tone. It splits into **⚙️ Active Workstreams**, **🔹 Also discussed** and **🧭 Emerging Work**, with numbering running 1-N across Active, then Also discussed, then resetting to 1 for Emerging.
+
+Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps) plus an **Owner** label per block. Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context).
+
+**Full block vs Also-discussed one-liner** uses the same rich-context rule as `process-wip`: a workstream earns a full block when the session gave it rich context (a decision, a substantive risk or blocker, or an active build with a concrete next step), and drops to a one-liner under 🔹 Also discussed when it got only a status ping, a quick mention, or a waiting state.
+
+**Owner label** appears on every full block and every one-liner in the thread, since the recap is customer-facing and the customer needs to see who owns each track. Owner sits as a bullet: `- Owner: [Name] ([Org])`.
+
+**Customer-facing tone.** No status marker, no hours line, no Z2 ticket numbers, no off-record pricing detail, no other-customers mentions. Where the notes carry an internal-only detail, the thread either omits it or reframes it for the customer.
+
+**BSAT reframe.** Where the notes say "product declined the BSAT customisation request", the thread says "product is looking into using the new CSAT experience instead of improving BSAT's customisability, and will reopen the BSAT requests if the CSAT route proves infeasible". No other-customers mention, no "declined" framing.
+
+**Thread format (Active):** `**1. [Workstream name]**\n  - Owner: [Name] ([Org])\n  - Status: [category word alone]\n    - [detail sub-bullet]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...` — sections separated by a blank line.
+
+**Thread format (Emerging):** `**1. [Workstream name]**\n  - Owner: [Name] ([Org])\n  - Goal: ...\n  - Status: [category word alone]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...`
+
+**Thread format (Also-discussed one-liner):** `N. [Workstream name] — [category]. [one-line detail].\n    - Owner: [Name] ([Org])\n    - [extra context bullet, where the session revealed any]`
+
+The thread carries its own bold and bullet structure because the user pastes it as plain text.
 
 ### Step 3: Present for Review
 
-Present the extracted content as **normal prose, headings and bullets**. Do NOT wrap in code blocks (same rule as `process-wip` Step 4: you has to read this to approve it).
+Present both layers as **normal prose, headings and bullets**. Do NOT wrap in code blocks (same rule as `process-wip` Step 4: the user has to read this to approve it).
 
-Show the five sections in order: Title, Attendees, Active Workstreams, Emerging Work, Next Steps, Timeline.
+Show the main post as it will read when posted (title line, Attendees, Highlights, Next Steps, Timeline, then the `Session details 🧵` line). Then show the thread reply as the user will paste it (numbered workstream blocks with Owner/Goal/Status/Risks/Next Steps sub-bullets, plus 🔹 Also discussed one-liners and 🧭 Emerging Work).
 
-**Flag any items you identified as potentially internal-only** at the end, so you can confirm whether to include or remove them before posting. List them plainly:
-- "Emerging Work: App Builder bullet reads as internal positioning. Include or remove?"
-- "Next Steps: 'Investigate [client system] action flow zero credits' is internal debugging. Include or remove?"
+**Flag any items you identified as potentially internal-only** at the end, so the user can confirm whether to include or remove them before posting. List them plainly:
+- "Next Steps: [item] reads as internal debugging. Include or remove?"
+- "Timeline: [date] was not discussed with the customer. Include or remove?"
+
+If there are none, say `No items flagged.`
 
 Ask: **"Approve this session recap? (yes/edit/cancel)"**
 
-If **edit**: Ask what needs changing, regenerate
+If **edit**: Ask what needs changing, regenerate that layer
 If **cancel**: Stop, don't post
 If **yes**: Proceed to Step 4
 
-### Step 4: Post to Staging Channel
+### Step 4: Post Main Post to Staging Channel
 
-Post using the locked helper script with the `--channel` flag:
-
+Post the **main post** using the locked helper script with the `--channel` flag in `--fields` mode. The **thread reply is not auto-posted**: the webhook returns no message timestamp, so it cannot thread. Instead, show the thread content to the user at Step 3 and again here for them to paste manually once the main post lands.
 ```bash
-post-to-slack.sh --fields --channel [staging-channel] '{
-  "title": "[Client]  |  Session Recap, [date]",
+/Users/alexis.smith/.claude/scripts/post-to-slack.sh --fields --channel [staging-channel] '{
+  "date": "[date]",
+  "client": "[Client]",
   "attendees": "•  [Client]: [colleague], [colleague]\n•  Zendesk: you, [colleague]",
-  "active_workstreams": "1. AI committee approval strategy\n•  Approach: ...\n•  Status: ...\n\n2. Flow Builder migration — [workstream]\n•  Approach: ...\n•  Scope: ...\n•  Status: ...",
-  "emerging_work": "•  Custom agents: ...\n•  Conversational Help Center: ...",
-  "next_actions": "•  you: QA session with [colleague] on [date]\n•  [colleague]: Summarise the AI documents into a brief; Check the roadmap for searchable attachments",
-  "timeline": "•  [date] — QA session with [colleague]\n•  ~[date] — Next WIP"
+  "highlights": "•  [highlight one]\n•  [highlight two]\n•  ...",
+  "next_steps": "•  you:\n    ◦  [your action one]\n    ◦  [your action two]\n•  ...",
+  "timeline": "•  [date] — [event]\n•  ..."
 }'
 ```
 
 **How this works (do not deviate):**
-- This is a **Slack Workflow Builder webhook**, NOT a classic incoming webhook. Do NOT send Block Kit or plain `text`.
-- **Six keys, matching the workflow variables exactly**: `title`, `attendees`, `active_workstreams`, `emerging_work`, `next_actions`, `timeline`.
-- **No asterisks in field content.** Workflow Builder does not render bold inside variable content. Workstream headers are plain numbered text.
-- Use `•  ` (Unicode bullet + two spaces) with `\n` between items. Use `\n\n` between numbered workstream sections in `active_workstreams`.
+- This is a **Slack Workflow Builder webhook**, NOT a classic incoming webhook. Do NOT send Block Kit / `--blocks` and do NOT send plain `text`.
+- **Main-post keys, and they MUST match the workflow variables exactly**: `date`, `client`, `attendees`, `highlights`, `next_steps`, `timeline`. Five keys. The template renders the first line as `📅 {date} | {client} Session Recap` (the "📅 " prefix and " Session Recap" suffix are static text, `{date}` and `{client}` are the variables). The closing `Session details 🧵` line is also static text in the template, not a key.
+- **No asterisks in field content.** Workflow Builder does not render bold inside variable content. The workstream names and label prefixes in the thread reply ARE content, include them, but the thread is pasted by the user, not sent via the webhook.
+- Use `•  ` (Unicode bullet + two spaces) with `\n` between items. Group `next_steps` by owner with `◦  ` sub-bullets.
 - Escape single quotes/double quotes properly in the JSON argument.
-- All formatting (headers, emojis, spacing) lives in the workflow template. These fields carry content only.
 
-After posting, confirm: "✅ Posted to the staging channel. Review and forward to the customer channel when ready."
+After posting the main post, confirm: "✅ Main post sent to the staging channel"
 
-### Step 5: Remind of Manual Step
+**Then present the thread reply for manual pasting.** Print the thread content (the numbered workstream blocks with Owner/Goal/Status/Risks/Next Steps sub-bullets, plus 🔹 Also discussed one-liners and 🧭 Emerging Work) and tell the user to paste it as a reply in the thread of the post that just landed. The thread content is in the processed notes file too, so it is recoverable if they pastes later.
+
+### Step 5: Remind of Manual Steps
 
 ```
-📋 Next Manual Step:
-   • Review the post in the staging channel
+📋 Next Manual Steps:
+   • Review the main post in the staging channel
+   • Paste the thread reply (shown above) into the thread of the main post
    • Forward to the customer-facing channel when ready
 ```
 
 ## Important Notes
 
 - **This skill reads files only.** It does not read transcripts, does not update the profile, does not create Asana cards. Those are `process-wip`'s job.
-- **The review step is the filter.** The skill flags potentially internal-only items, but you makes the final call on what stays and what goes before the post lands in the staging channel.
+- **The review step is the filter.** The skill flags potentially internal-only items, but the user makes the final call on what stays and what goes before the post lands in the staging channel.
 - **No first-person** in the output ("I", "my", "we did"). Use neutral phrasing.
 - Australian English spelling.
 - **No em-dashes or hyphens joining clauses** in any output. Use commas, full stops, brackets, or a colon.
-- The staging channel is private. The post only reaches the customer when you manually forwards it.
+- The staging channel is private. The post only reaches the customer when the user manually forwards it.
 
 ## Quality Checks
 
 Before presenting for review, verify:
-- ✅ Title uses "Session Recap" not "WIP"
+- ✅ Title renders as `📅 {date} | {client} Session Recap`, not the notes' WIP title
 - ✅ Attendees is one bullet per organisation, first names only
-- ✅ Active Workstreams has no Decision or Context labels
-- ✅ No asterisks in any field content
-- ✅ No Engagement, Account Outlook, Assist Hours, or Technical Notes in the output
-- ✅ Next Steps is owner-first, not checkbox format
+- ✅ Main post carries: Highlights, Next Steps (your own only), Timeline. No Engagement, no Assist Hours, no Technical Notes, no status marker
+- ✅ **Thread splits into ⚙️ Active Workstreams, 🔹 Also discussed and 🧭 Emerging Work.** Numbering runs 1-N across Active, then Also discussed, then resets to 1 for Emerging. Active workstreams carry no Goal; Emerging workstreams carry Goal. Also-discussed carries one-liners only
+- ✅ **Full block vs Also-discussed one-liner decided by rich context, not headcount** (same rule as `process-wip`)
+- ✅ **Owner label on every full block and every one-liner in the thread**, since the recap is customer-facing
+- ✅ **Customer-facing tone: no status marker, no hours, no Z2 ticket numbers, no off-record pricing, no other-customers. BSAT reframed to "looking into CSAT" (no "declined", no other-customers)
+- ✅ No asterisks in main-post field content. The thread reply is plain text the user pastes, so it carries its own bold and bullet structure
 - ✅ Potentially internal-only items are flagged, not silently dropped
 - ✅ Australian spelling throughout

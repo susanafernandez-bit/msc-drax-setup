@@ -249,7 +249,7 @@ Generate both layers as **content only** for the fields below. All formatting (e
 - **date**: `[Date]` (e.g. `24 September 2026`, no day name). The template renders the first line as `📅 {date} | Assist WIP Update`, so the date and the static "Assist WIP Update" label share the first line. The client name is not in the title
 - **attendees**: one bullet per organisation, first names only, no roles: `•  [Org]: name, name\n•  Zendesk: name`. Where two attendees share a first name, add the surname initial to both (`Paul C`, `Paul E`)
 - **status**: the status marker (🟢/🟡/🔴) plus a one-line reason. See the Status markers section below
-- **wip_highlights**: the key points that landed across all workstreams, one line each. Uncapped, curated judgement call. Renders under the 📝 header
+- **highlights**: the key points that landed across all workstreams, one line each. Uncapped, curated judgement call. Renders under the 📝 header
 - **next_steps**: your actions only, owner-first. Customer-side actions live in the thread under each workstream's Next Steps, not here. Renders under the ➡️ header
 - **timeline**: dated timeline, no people. Renders under the 📍 header
 
@@ -263,7 +263,7 @@ The closing line `Session details 🧵` is static text in the workflow template,
 
 **Hours are conditional on the main post.** No standing hours line, and no separate hours variable in the workflow. When the milestone is at or above 60% utilisation or tracking toward the cap, the skill appends an `Hours:` line to the **status** field value, so it renders as a third line under the Status block. Below threshold, the status field is just the marker and the reason, and no hours line appears anywhere. The figure comes from `milestone_hours.py` (Salesforce export grouped by Milestone, never the calendar ledger). The notes' Assist Hours section runs every time regardless. Where there is no current export, name the pressure and quote no figure.
 
-**⚠️ Template dependency.** The Workflow Builder template in Slack must be updated to render the new main-post fields (`date`, `attendees`, `status`, `wip_highlights`, `next_steps`, `timeline`). The closing `Session details 🧵` line is static text in the template. This is a manual step in Slack, not something this skill can do. Until the template is updated, the post will not render correctly.
+**⚠️ Template dependency.** The Workflow Builder template in Slack must be updated to render the new main-post fields (`date`, `attendees`, `status`, `highlights`, `next_steps`, `timeline`). The closing `Session details 🧵` line is static text in the template. This is a manual step in Slack, not something this skill can do. Until the template is updated, the post will not render correctly.
 
 **⚠️ Old field names no longer exist. Do not write them and do not send them.** `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` are all retired from the post shape. The single nine-field post is replaced by the two-layer shape above. Anything reading like the old post (a `health` rating line, a flat `key_items` bullet, a watch-items thread, an `engagement` field) is the stale shape reasserting itself.
 
@@ -279,9 +279,15 @@ The thread splits into **⚙️ Active Workstreams** and **🧭 Emerging Work**,
 
 Active workstreams carry Status, Risks/blockers/dependencies (only where substantive), and Next Steps, but **not Goal**. Emerging workstreams carry Goal (to establish the new track) plus Status, Risks and Next Steps. Cross-track dependencies are named in each track's Risks line by pointing at the other workstream's number.
 
+**Full block vs Also-discussed one-liner (set 25 September 2026).** A workstream earns a full block when the session gave it rich context: a decision, a substantive risk or blocker, or an active build with a concrete next step owned by you or the customer. A workstream that got only a status ping, a quick mention, or a waiting state ("check with product", "pending someone", completed) drops to a one-liner under the 🔹 Also discussed header instead. The cut is grounded in what was actually said, not in a fixed headcount, so a session with many rich tracks runs more full blocks and a session of quick mentions runs more one-liners. This replaces the previous "3-5 workstreams" cap, which was a headcount rule and drifted from the content.
+
+**Also-discussed one-liner format:** `N. [Workstream name] — [category]. [one-line detail].` with a bullet underneath for any extra context the session revealed. Numbering continues 1-N across the full blocks, then the 🔹 Also discussed section, then 🧭 Emerging Work.
+
 **Format (Active):** `**1. [Workstream name]**\n  - Status: [category word alone]\n    - [detail sub-bullet]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...` — sections separated by a blank line.
 
 **Format (Emerging):** `**1. [Workstream name]**\n  - Goal: ...\n  - Status: [category word alone]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...`
+
+**Format (Also-discussed one-liner):** `N. [Workstream name] — [category]. [one-line detail].\n    - [extra context bullet, where the session revealed any]`
 
 The thread carries its own bold and bullet structure because you paste it as plain text.
 
@@ -319,7 +325,7 @@ Engagement, Assist Hours (below threshold) and Technical Notes do not appear on 
 - No vague statements like "making progress" or "we discussed"
 - Australian English spelling
 - Main post: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
-- Thread: numbered workstreams, four labels each (Goal, Status, Risks/blockers/dependencies, Next Steps), sub-bullets where a label has more than one point. 3-5 workstreams, fewer is normal.
+- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
 - Next Steps on the main post is yours only, owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
 
@@ -368,7 +374,7 @@ Format each one in the notes as:
 
 Present all three outputs as **normal prose, headings and bullets**. Do NOT wrap them in code blocks or box-drawing characters. Code blocks do not wrap in the terminal, so every line runs off the right edge behind a horizontal scrollbar, and something the user has to drag sideways to read cannot be signed off.
 
-**Never show the webhook field names** (`title`, `date`, `attendees`, `status`, `wip_highlights`, `next_steps`, `timeline`). Those exist only because the Slack Workflow Builder webhook needs them as JSON keys in Step 7. They are internal plumbing. Show the Slack update the way it will **read when posted**, with real headings, not the payload structure. Showing the field names with their values in code blocks is the specific failure mode to avoid: it happened on the Cotality WIP of 29 July 2026 and was unreadable.
+**Never show the webhook field names** (`title`, `date`, `attendees`, `status`, `highlights`, `next_steps`, `timeline`). Those exist only because the Slack Workflow Builder webhook needs them as JSON keys in Step 7. They are internal plumbing. Show the Slack update the way it will **read when posted**, with real headings, not the payload structure. Showing the field names with their values in code blocks is the specific failure mode to avoid: it happened on the Cotality WIP of 29 July 2026 and was unreadable.
 
 Layout:
 
@@ -618,7 +624,7 @@ Post the **main post** using the locked helper script (it only ever sends to #le
   "date": "24 September 2026",
   "attendees": "•  Pacific Blue Energy: Brian\n•  Zendesk: Lexie",
   "status": "🟡\nThe bot migration needs to be completed by December with no build started and no decision-maker, while Brian is at capacity through October 1.",
-  "wip_highlights": "•  Chatbot business hours fix cloned to production, one broken link to fix before publish\n•  AI agent migration needs to be completed by December, covering all bots (Brian, Millie, Flora)\n•  ...",
+  "highlights": "•  Chatbot business hours fix cloned to production, one broken link to fix before publish\n•  AI agent migration needs to be completed by December, covering all bots (Brian, Millie, Flora)\n•  ...",
   "next_steps": "•  Lexie:\n    ◦  Finish the account review and present findings at a future WIP\n    ◦  ...",
   "timeline": "•  1 October 2026 — KB article restructuring and chatbot changes go-live target\n•  December 2026 — Flow builder deprecation cutoff"
 }'
@@ -626,11 +632,11 @@ Post the **main post** using the locked helper script (it only ever sends to #le
 
 **How this works (do not deviate):**
 - This is a **Slack Workflow Builder webhook**, NOT a classic incoming webhook. it maps the JSON keys to named variables defined on the workflow trigger. Do NOT send Block Kit / `--blocks` (the workflow fails with "problem with how the workflow is set up") and do NOT send plain `text` for WIP updates.
-- **Main-post keys, and they MUST match the workflow variables exactly**: `date`, `attendees`, `status`, `wip_highlights`, `next_steps`, `timeline`. Six keys. The template renders the first line as `📅 {date} | Assist WIP Update` (the "Assist WIP Update" label is static text in the template, not a key). The template must be updated in Slack to declare these variables before this will render. The closing `Session details 🧵` line is also static text in the template, not a key.
+- **Main-post keys, and they MUST match the workflow variables exactly**: `date`, `attendees`, `status`, `highlights`, `next_steps`, `timeline`. Six keys. The template renders the first line as `📅 {date} | Assist WIP Update` (the "Assist WIP Update" label is static text in the template, not a key). The template must be updated in Slack to declare these variables before this will render. The closing `Session details 🧵` line is also static text in the template, not a key.
 - **Do not send the retired field names.** `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` are all retired. Treat any of them appearing in a payload as the stale shape leaking back.
 - **The `status` field carries the marker, the reason, and (only at threshold) an hours line, each separated by a newline.** The marker (🟢/🟡/🔴) is line one, the reason (starting with a capital) is line two, and an optional `Hours:` line is line three when the milestone is at or above 60% or approaching the cap. Below threshold, line three is omitted. The `📌 Status` header and the marker rendering live in the workflow template.
 - **All formatting lives in the workflow template** — the 📅 Date, 👥 Attendees, 📌 Status, 📝 WIP Highlights, ➡️ Next Steps and 📍 Timeline headers, dividers, bold labels, spacing. This script sends **content only**. Do NOT add `*bold*`, dividers, or section-marker emoji into the field values. (The workstream names and label prefixes in the thread reply ARE content — include them, but the thread is pasted by the user, not sent via the webhook.)
-- Use `•  ` (Unicode bullet + two spaces) with `\n` between items in `wip_highlights`, `next_steps` and `timeline`. Group `next_steps` by owner with `◦  ` sub-bullets.
+- Use `•  ` (Unicode bullet + two spaces) with `\n` between items in `highlights`, `next_steps` and `timeline`. Group `next_steps` by owner with `◦  ` sub-bullets.
 - Escape single quotes/double quotes properly in the JSON argument.
 
 After posting the main post, confirm: "✅ Main post sent to #lexie-assistant"
@@ -747,7 +753,8 @@ Before showing outputs for approval, verify:
 - ✅ Active Workstreams has one numbered section per workstream discussed in this WIP. Each carries Status, Risks/blockers/dependencies (only where substantive), and Next Steps, but not Goal. Order Assist-led workstreams first, then customer-driven. Decision and Context fold into Status, not separate labels
 - ✅ **Long content breaks into sub-bullets** under a label, not a single run-on line. A label with one point stays as one line
 - ✅ **A one-off process decision (cadence change, meeting-format agreement) is not presented as a workstream.** it goes in Timeline
-- ✅ **Thread splits into ⚙️ Active Workstreams and 🧭 Emerging Work.** Numbering runs 1-N within Active, then resets to 1 for Emerging. Active workstreams carry no Goal; Emerging workstreams carry Goal (to establish the new track)
+- ✅ **Thread splits into ⚙️ Active Workstreams, 🔹 Also discussed and 🧭 Emerging Work.** Numbering runs 1-N across Active, then Also discussed, then resets to 1 for Emerging. Active workstreams carry no Goal; Emerging workstreams carry Goal (to establish the new track). Also-discussed carries one-liners only (name, category, one-line detail, optional context bullet)
+- ✅ **Full block vs Also-discussed one-liner decided by rich context, not headcount.** A workstream earns a full block when the session gave it a decision, a substantive risk/blocker, or an active build with a concrete next step. A workstream that got only a status ping, a quick mention, or a waiting state drops to a one-liner under 🔹 Also discussed
 - ✅ **Status leads with a category word** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog) sitting alone on the Status line, then detail as sub-bullets underneath. The category word and the first detail sentence are not on the same line
 - ✅ **Risks only where substantive.** Omit the Risks section for minor points that don't genuinely gate the work
 - ✅ **Next Steps are concrete actions, not methodology.** Approach like "build in sandbox first" lives in Status, not Next Steps
@@ -764,7 +771,7 @@ Before showing outputs for approval, verify:
 - ✅ The action items appear once only, in the notes. Not restated at the approval step or in the manual steps
 - ✅ Nothing in the Slack post names a colleague's error, quotes them back, or reads as a public correction
 - ✅ **Main post carries**: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
-- Thread: numbered workstreams, four labels each (Goal, Status, Risks/blockers/dependencies, Next Steps), sub-bullets where a label has more than one point. 3-5 workstreams, fewer is normal.
+- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
 - Next Steps on the main post is yours only, owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
 - ✅ **Assist Hours figure comes from the Salesforce export grouped by Milestone**, never the calendar ledger. As-at date quoted. Where no export, pressure named and no figure quoted
