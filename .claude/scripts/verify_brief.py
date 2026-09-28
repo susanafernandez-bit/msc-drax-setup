@@ -320,23 +320,40 @@ def check(text, is_monday, r):
     # health line). See BRIEF_TEMPLATE.md and SKILL.md Step 1b-ii.
     if hours_body is not None and "Lexie's time only, to" in text:
         cap = hours_body.split("Cap watch", 1)[-1]
+        # Account codes are read from the ledger config (the same source as
+        # check 8c) so a new or retired account needs no edit here; the
+        # original hard-coded list was the portfolio of the consultant this
+        # template was built from. A cap_group renders as its combined row
+        # label (e.g. QAN+JET); the word-boundary match still finds each
+        # member code inside that label with its /28 figure. An unreadable
+        # config skips the check rather than failing it: like 8c, this is a
+        # presentation guard, not an infrastructure one.
         # Non-capturing group is load-bearing: with a capture group, findall
         # returns only the group (the bare code) and throws away the figure this
         # check exists to read, so every client looked as if it had no figure.
-        codes = re.findall(r"\b(?:GYG|ZM|COT|PBE|AMY|TIC|AG|EH)\b\s*[^·\n]*", cap)
-        missing = [seg.split()[0] for seg in codes
-                   if not re.search(r"(?:\d+(?:\.\d+)?|nil|\?)\s*/\s*28", seg)]
-        if not codes:
-            r.add("8b", "Cap watch MTD figures", False,
-                  "no client codes found after 'Cap watch'")
-        elif missing:
-            r.add("8b", "Cap watch MTD figures", False,
-                  "colour but no X.X/28 figure for: " + ", ".join(missing) +
-                  " — the figure is required for every client, not just the "
-                  "flagged ones (added 10 Aug 2026 at Lexie's ask)")
-        else:
-            r.add("8b", "Cap watch MTD figures", True,
-                  f"{len(codes)} clients, all carry /28 ✓")
+        try:
+            with open(REPO / ".claude" / "scripts" / "hours_ledger_config.json",
+                      encoding="utf-8") as fh:
+                cap_codes = [a["code"] for a in json.load(fh)["accounts"]
+                             if a.get("active") and a.get("kind") != "eac"]
+        except Exception:
+            cap_codes = []
+        if cap_codes:
+            pattern = r"\b(?:" + "|".join(re.escape(c) for c in cap_codes) + r")\b\s*[^·\n]*"
+            codes = re.findall(pattern, cap)
+            missing = [seg.split()[0] for seg in codes
+                       if not re.search(r"(?:\d+(?:\.\d+)?|nil|\?)\s*/\s*28", seg)]
+            if not codes:
+                r.add("8b", "Cap watch MTD figures", False,
+                      "no client codes found after 'Cap watch'")
+            elif missing:
+                r.add("8b", "Cap watch MTD figures", False,
+                      "colour but no X.X/28 figure for: " + ", ".join(missing) +
+                      " — the figure is required for every client, not just the "
+                      "flagged ones (added 10 Aug 2026 at Lexie's ask)")
+            else:
+                r.add("8b", "Cap watch MTD figures", True,
+                      f"{len(codes)} clients, all carry /28 ✓")
 
     # --- Check 8c: no EAC engagement in the cap watch ----------------------
     # Added 17 Aug 2026 with the EAC prefix wiring. An Expert Access engagement

@@ -36,12 +36,17 @@ def read_consultant():
     """Return (name, full_name) from .claude/.consultant, or (None, None)."""
     if not CONSULTANT_ID.exists():
         return None, None
-    data = {}
-    for line in CONSULTANT_ID.read_text().splitlines():
-        if "=" in line:
-            k, v = line.split("=", 1)
-            data[k.strip()] = v.strip()
-    return data.get("name"), data.get("full_name")
+    text = CONSULTANT_ID.read_text()
+    try:
+        data = json.loads(text)
+        return data.get("name"), data.get("full_name")
+    except (json.JSONDecodeError, ValueError):
+        data = {}
+        for line in text.splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                data[k.strip()] = v.strip()
+        return data.get("name"), data.get("full_name")
 
 
 def ask(prompt, default=None):
@@ -89,7 +94,7 @@ _First session pending. Replace this block after the first WIP: one icon, one wh
 * [not yet known]
 
 **Zendesk Team:**
-* **Lexie Smith** — Managed Services Consultant (Assist), from {today}
+* **{consultant}** — Managed Services Consultant (Assist), from {today}
 * **CSM:** [not yet known]
 * **AE:** [not yet known]
 
@@ -164,13 +169,13 @@ _None yet._
 
 ## 11. Next Actions & Follow-ups
 
-- [ ] **Hold the first WIP and confirm the cadence** · Owner: Lexie
-- [ ] **Get access to the customer-facing Asana board and read it end to end** · Owner: Lexie
-- [ ] **Set the Assist Health rating after the first session** · Owner: Lexie
+- [ ] **Hold the first WIP and confirm the cadence** · Owner: {consultant_name}
+- [ ] **Get access to the customer-facing Asana board and read it end to end** · Owner: {consultant_name}
+- [ ] **Set the Assist Health rating after the first session** · Owner: {consultant_name}
 
 ---
 
-_Last major profile update: {today}_
+_Last major profile update: {today_long}_
 """
 
 LATEST_TEMPLATE = """# {name} Slack Summaries - Latest Updates
@@ -191,26 +196,33 @@ ARCHIVE_TEMPLATE = """# {name} Slack Summaries - Full Archive
 # ---------- phase 1: folders + starter files ----------
 
 def folder_tree(folder_num, name, code):
+    # Folders are named "CB_<code> | <Area>" (literal), matching the ledger's
+    # folder/profile_path strings and the documented BoB layout. An earlier
+    # version wrapped the areas inside a bare "CB_<code> |" folder, which every
+    # reader script rejected; found live 28 Sep 2026 when the morning brief run
+    # restructured 36 folders to this convention.
     base = BOB / f"{folder_num} CB | {name}"
-    inner = base / f"CB_{code} |"
     return base, [
-        inner / "Profile" / "Slack Summaries",
-        inner / "Meeting Notes" / f"{code}_Meeting Prep",
-        inner / "Meeting Notes" / f"{code}_Processed Notes",
-        inner / "Meeting Notes" / f"{code}_Source Notes",
-        inner / "Hours Reports" / f"{code}_Salesforce Exports",
-        inner / "Hours Reports" / "Monthly Ledgers" / ".store",
-        inner / "Hours Reports" / "Weekly Reports",
-        inner / "Playbacks",
-        inner / "Presentations",
-        inner / "Projects",
+        base / f"CB_{code} | Profile" / "Slack Summaries",
+        base / f"CB_{code} | Meeting Notes" / f"{code}_Meeting Prep",
+        base / f"CB_{code} | Meeting Notes" / f"{code}_Processed Notes",
+        base / f"CB_{code} | Meeting Notes" / f"{code}_Source Notes",
+        base / f"CB_{code} | Hours Reports" / f"{code}_Salesforce Exports",
+        base / f"CB_{code} | Hours Reports" / "Monthly Ledgers" / ".store",
+        base / f"CB_{code} | Hours Reports" / "Weekly Reports",
+        base / f"CB_{code} | Playbacks",
+        base / f"CB_{code} | Presentations",
+        base / f"CB_{code} | Projects",
     ]
 
 
 def build_phase1(folder_num, name, code, dry):
     base, dirs = folder_tree(folder_num, name, code)
     today = date.today().isoformat()
+    # The staleness check reads a long-form date ("25 September 2026"), not ISO.
+    today_long = f"{date.today().day} {date.today():%B} {date.today().year}"
     quarter = f"{today[:4]}-Q{(int(today[5:7]) - 1) // 3 + 1}"
+    consultant_name, consultant_full = read_consultant()
     actions = []
 
     for d in dirs:
@@ -227,7 +239,7 @@ def build_phase1(folder_num, name, code, dry):
     files = [
         (latest, LATEST_TEMPLATE.format(name=name)),
         (archive, ARCHIVE_TEMPLATE.format(name=name)),
-        (profile, PROFILE_TEMPLATE.format(name=name, code=code, today=today, quarter=quarter)),
+        (profile, PROFILE_TEMPLATE.format(name=name, code=code, today=today, today_long=today_long, quarter=quarter, consultant=consultant_full or "[CONSULTANT_FULL]", consultant_name=consultant_name or "[CONSULTANT]")),
     ]
     for path, content in files:
         actions.append(f"write  {path.relative_to(ROOT)}")

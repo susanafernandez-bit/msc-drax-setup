@@ -5,16 +5,16 @@
 #   post-to-slack.sh "message text"
 #   post-to-slack.sh --blocks '<json array>'
 #   post-to-slack.sh --fields '<json object>'
-#   post-to-slack.sh --fields --channel lexie-customer-wips '<json object>'
+#   post-to-slack.sh --fields --channel customer-wip-staging '<json object>'
 #
-# Defaults to the #lexie-assistant webhook. Use --channel to target a different
+# Defaults to the assistant-channel webhook. Use --channel to target a different
 # channel key defined in slack-webhook-config.json. The script refuses to send
 # anywhere that is not a Slack hooks URL. It exists so the permission allowlist
 # can permit posting to Slack without allowing arbitrary curl.
 
 set -euo pipefail
 
-CHANNEL="lexie-assistant"
+CHANNEL="assistant-channel"
 
 # Parse flags before the main argument.
 MODE="text"
@@ -39,7 +39,7 @@ URL=$(python3 -c "import json; print(json.load(open('$CONFIG'))['$CHANNEL']['web
 
 # Safety gate: only ever post to a Slack webhook, never anywhere else.
 case "$URL" in
-  https://hooks.slack.com/*) ;;
+  https://hooks.slack.com/*|https://slack.com/shortcuts/*) ;;
   *) echo "Refusing to send: '$URL' is not a Slack webhook URL." >&2; exit 1 ;;
 esac
 

@@ -933,6 +933,23 @@ def is_eac(acct):
     return (acct or {}).get("kind") == "eac"
 
 
+def cap_group_of(acct):
+    return (acct or {}).get("cap_group")
+
+
+def cap_group_codes(cfg, code):
+    """Active codes sharing code's cap_group (including code). A combined
+    Assist Core subscription, e.g. Qantas + Jetstar logged under one Certinia
+    project, shares a single 28h cap, so the cap figure is computed over the
+    group. Accounts without a cap_group return [code] and behave as before."""
+    acct = account_by_code(cfg, code)
+    g = cap_group_of(acct)
+    if not g:
+        return [code]
+    return [a["code"] for a in cfg["accounts"]
+            if a.get("active") and a.get("cap_group") == g]
+
+
 def cmd_read(args, cfg):
     # EAC engagements are NOT filtered out here. The time is real and Lexie needs to
     # see it; what it must not carry is a percentage of 28, and that is handled at the
@@ -952,14 +969,37 @@ def cmd_read(args, cfg):
             days = {d: v for d, v in days.items() if dt.date.fromisoformat(d) <= through}
         total = round(sum(v["total"] for v in days.values()), 2)
         dated = sorted(d for d, v in days.items() if v["total"] > 0)
+        acct = account_by_code(cfg, code)
+        eac = is_eac(acct)
+        grp = cap_group_of(acct)
+        group_codes = cap_group_codes(cfg, code) if grp else None
+        # Combined total across the cap_group (shared 28h cap, e.g. QAN+JET).
+        # Non-grouped accounts: group_total == total.
+        if grp:
+            group_total = 0.0
+            for gc in group_codes:
+                gstore = load_store(cfg, gc, args.month)
+                gdays = gstore["days"]
+                if through:
+                    gdays = {d: v for d, v in gdays.items()
+                             if dt.date.fromisoformat(d) <= through}
+                group_total += sum(v["total"] for v in gdays.values())
+            group_total = round(group_total, 2)
+        else:
+            group_total = total
         out[code] = {
             "total": total,
             "budget": budget,
-            "is_eac": is_eac(account_by_code(cfg, code)),
-            # None for an EAC engagement, and deliberately not 0: a caller must not be
-            # able to read "0% of cap" off a figure that has no monthly cap at all.
-            "pct_of_budget": (None if is_eac(account_by_code(cfg, code))
-                              else (round(100.0 * total / budget, 1) if budget else None)),
+            "is_eac": eac,
+            "cap_group": grp,
+            "group_codes": group_codes,
+            "group_total": group_total,
+            # pct is against the cap_group total (a combined subscription), not
+            # the single account, so a shared cap reports combined usage.
+            # None for an EAC engagement, and deliberately not 0: a caller must
+            # not read "0% of cap" off a figure that has no monthly cap at all.
+            "pct_of_budget": (None if eac
+                              else (round(100.0 * group_total / budget, 1) if budget else None)),
             "days_stored": len(days),
             "days_with_time": len(dated),
             "first_billable_day": dated[0] if dated else None,
@@ -973,11 +1013,31 @@ def cmd_read(args, cfg):
     print("Stored ledger · %s%s" % (args.month, (" · through %s" % through) if through else ""))
     print()
     print("  %-5s %9s %9s  %s" % ("Acct", "Stored", "% of 28h", "Days"))
+    seen_groups = set()
     for code, v in out.items():
-        pct = "     n/a" if v["is_eac"] else "%8s" % v["pct_of_budget"]
-        print("  %-5s %8.2fh %s%s  %d stored, %d with time"
-              % (code, v["total"], pct, " " if v["is_eac"] else "%",
-                 v["days_stored"], v["days_with_time"]))
+        if v["is_eac"]:
+            print("  %-5s %8.2fh      n/a   %d stored, %d with time"
+                  % (code, v["total"], v["days_stored"], v["days_with_time"]))
+            continue
+        grp = v.get("cap_group")
+        if grp:
+            if grp in seen_groups:
+                continue
+            seen_groups.add(grp)
+            members = "+".join(v["group_codes"])
+            print("  %-5s %8.2fh %7s%%  combined cap · group %s"
+                  % (members, v["group_total"], v["pct_of_budget"], grp))
+            for gc in v["group_codes"]:
+                gv = out.get(gc)
+                if gv:
+                    print("    %4s %7.2fh" % (gc, gv["total"]))
+            continue
+        print("  %-5s %8.2fh %7s%%  %d stored, %d with time"
+              % (code, v["total"], v["pct_of_budget"], v["days_stored"], v["days_with_time"]))
+    if any(v.get("cap_group") for v in out.values()):
+        print()
+        print("  Accounts sharing a cap_group share one 28h subscription (combined cap")
+        print("  row). The per-member breakdown is shown indented under the group.")
     if any(v["is_eac"] for v in out.values()):
         print()
         print("  n/a = Expert Access engagement. Counts towards the 37.5-hour week,")
@@ -1221,6 +1281,14 @@ def cmd_forecast(args, cfg):
 
     codes = ([args.code.upper()] if args.code
              else [a["code"] for a in cfg["accounts"] if a.get("active")])
+    # Expand to cap_group members so a shared cap (e.g. QAN+JET) forecasts on
+    # the combined set, even when a single --code is requested.
+    expanded = []
+    for c in codes:
+        for gc in cap_group_codes(cfg, c):
+            if gc not in expanded:
+                expanded.append(gc)
+    codes = expanded
     budget = cfg["monthly_budget_hours"]
 
     extra = {}
@@ -1324,6 +1392,7 @@ def cmd_forecast(args, cfg):
 
         out.append({
             "code": code, "is_eac": eac,
+            "cap_group": cap_group_of(acct),
             "mine": mine, "others": others, "base_total": base_total,
             "milestone": milestone, "milestone_end": (sf["milestone_end"] if sf else None),
             "sf_as_of": sf_as_of, "source": source,
@@ -1337,6 +1406,67 @@ def cmd_forecast(args, cfg):
             "pace_pct": pace_pct, "pace_colour": _pace_colour(pace_pct),
             "budget": budget,
         })
+
+    # Combine cap_group members into one entry per group (shared 28h cap).
+    # `others` is summed across members, which is safe because only the member
+    # carrying the shared Salesforce project has a non-zero others figure.
+    combined = []
+    seen_groups = set()
+    for e in out:
+        grp = e.get("cap_group")
+        if not grp:
+            combined.append(e)
+            continue
+        if grp in seen_groups:
+            continue
+        seen_groups.add(grp)
+        members = [x for x in out if x.get("cap_group") == grp]
+        if len(members) == 1:
+            combined.append(members[0])
+            continue
+        mine = round(sum(m["mine"] for m in members), 2)
+        others = round(sum(m["others"] for m in members), 2)
+        base_total = round(mine + others, 2)
+        mtd_meeting = round(sum(m["mtd_meeting"] for m in members), 2)
+        mtd_adhoc = round(sum(m["mtd_adhoc"] for m in members), 2)
+        known_remaining = round(sum(m["known_remaining"] for m in members), 2)
+        week_delta = round(sum(m["week_delta"] for m in members), 2)
+        extra_h = round(sum((m["extra_hours"] or 0) for m in members), 2)
+        sf_member = next((m for m in members if m["source"] == "salesforce-others"),
+                         members[0])
+        early_guard = all(m["early_guard"] for m in members)
+        if early_guard:
+            projected = adhoc_est = adhoc_rate = None
+        else:
+            adhoc_rate = mtd_adhoc / wd_elapsed if wd_elapsed else 0.0
+            adhoc_est = adhoc_rate * wd_remaining
+            projected = round(base_total + known_remaining + adhoc_est, 2)
+        projected_extra = round(projected + extra_h, 2) if projected is not None else None
+        expected_by_now = budget * (wd_elapsed / wd_total) if wd_total else 0.0
+        pace_pct = round(mine / expected_by_now * 100, 1) if expected_by_now else 0.0
+        combined.append({
+            "code": "+".join(m["code"] for m in members),
+            "is_eac": False,
+            "cap_group": grp,
+            "group_codes": [m["code"] for m in members],
+            "mine": mine, "others": others, "base_total": base_total,
+            "milestone": sf_member["milestone"],
+            "milestone_end": sf_member["milestone_end"],
+            "sf_as_of": sf_member["sf_as_of"], "source": sf_member["source"],
+            "mtd_meeting": mtd_meeting, "mtd_adhoc": mtd_adhoc,
+            "known_remaining": known_remaining,
+            "adhoc_est": round(adhoc_est, 2) if adhoc_est is not None else None,
+            "projected": projected, "projected_extra": projected_extra,
+            "extra_hours": extra_h or None, "week_delta": week_delta,
+            "spike": week_delta > 4.0,
+            "recon_off": any(m["recon_off"] for m in members),
+            "early_guard": early_guard,
+            "month_end_colour": _month_end_colour(projected, budget),
+            "month_end_colour_extra": _month_end_colour(projected_extra, budget),
+            "pace_pct": pace_pct, "pace_colour": _pace_colour(pace_pct),
+            "budget": budget,
+        })
+    out = combined
 
     if args.json:
         print(json.dumps({"month": args.month, "through": through.isoformat(),

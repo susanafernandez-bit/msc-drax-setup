@@ -10,6 +10,7 @@ Use --dry-run to preview every replacement before anything is written.
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -163,7 +164,23 @@ def main():
 
     if not args.dry_run:
         identity = CLAUDE / ".consultant"
-        identity.write_text(f"name={name}\nfull_name={full_name}\n")
+        existing = {}
+        if identity.exists():
+            try:
+                existing = json.loads(identity.read_text())
+            except (json.JSONDecodeError, ValueError):
+                existing = {}
+        existing.update({
+            "name": name,
+            "full_name": full_name,
+            "email": existing.get("email", email),
+            "sf_resource_name": existing.get("sf_resource_name", full_name),
+            "sf_contact_id": existing.get("sf_contact_id", ""),
+            "manager_profile": existing.get("manager_profile", ""),
+            "eac_engagements": existing.get("eac_engagements", []),
+            "extra_sources": existing.get("extra_sources", []),
+        })
+        identity.write_text(json.dumps(existing, indent=2) + "\n")
         print(f"\nWrote consultant identity to .claude/.consultant (used by /scaffold-account).")
         print("\nNext steps:")
         print("  1. Copy CLAUDE.md.template to CLAUDE.md and fill in your portfolio.")
