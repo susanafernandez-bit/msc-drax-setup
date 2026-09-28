@@ -108,7 +108,12 @@ def stamp_dates(text):
         inner = line.strip("_").strip()
         if not STAMP_WORDS.search(inner):
             continue
-        out.extend(parse_dates(inner))
+        # A date in the future is a deadline quoted in the stamp's prose (COT's
+        # 9 September 2026 stamp mentions a possible 1 June 2027 Flow Builder
+        # deadline extension), not the date the update happened. Counted, it
+        # makes the account look stale against a date that has not arrived yet,
+        # and the profile can never pass. Found 29 September 2026.
+        out.extend(d for d in parse_dates(inner) if d <= date.today())
     return out
 
 

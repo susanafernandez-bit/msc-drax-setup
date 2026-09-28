@@ -74,7 +74,7 @@ The topics currently covered, as a routing hint only:
 
 Folders: `/guides/`, `/patterns/`, `/troubleshooting/`, `/examples/`, `/screenshots/`. Read files with the `Read` tool.
 
-**Two rules.** Anything here with a status, ETA or "still open" note may have moved on, so say when it was recorded rather than stating it as current fact. And a file here beats the documentation on what actually happens in practice, but never on how a feature is supposed to work.
+**Three rules.** Anything here with a status, ETA or "still open" note may have moved on, so say when it was recorded rather than stating it as current fact. A file here beats the documentation on what actually happens in practice, but never on how a feature is supposed to work. And a fresh answer in an #ask Slack channel beats a dated file here on the same point, for the same reason: the file may have moved on. Where they disagree, carry both: what the file recorded and when, and what the #ask answer said.
 
 ### 6. Slack Channels
 Use `mcp__slack__*` tools to search `[ask channel]` channels:
@@ -89,6 +89,14 @@ Search these channels for:
 - Recent discussions about specific features
 - Known issues or workarounds
 - Team expertise and recommendations
+
+### 7. Internal Confluence (Atlassian MCP)
+Use `mcp__atlassian__*` tools to search Zendesk's internal Confluence at zendesk.atlassian.net:
+- Resolve the cloudId once per session with `getAccessibleAtlassianResources`, then pass it explicitly on every call
+- Search with `searchConfluence`; the Documentation (DOC), Product (Prod) and Engineering (ENG) spaces are the usual starting points
+- Read-write access exists but z3n only ever reads. Any write needs the consultant's explicit say-so per action
+- This is internal Zendesk material, not customer documentation. It never overrules the Help Centre on how a feature is supposed to work, and anything quoted from it stays internal rather than going in front of a client unless the consultant says otherwise
+- Useful for internal process, product direction and release planning that the documentation has not caught up with
 
 ## Account context (do this first)
 
@@ -329,6 +337,7 @@ It does not replace the entitlement rule above. A build check for a feature the 
    - Fetch **Developer docs** (developer.zendesk.com) for technical/API documentation
    - Query **Community** (community.zendesk.com) for real-world solutions and discussions
    - Fetch **Internal Note** (internalnote.com) for practitioner interpretation and product-direction reads
+   - Search **Internal Confluence** (zendesk.atlassian.net) for internal process and product material the documentation has not caught up with
    - Search **[ask channel]** channels for recent team knowledge and known issues
 
 3. **Provide best practice recommendations**:
