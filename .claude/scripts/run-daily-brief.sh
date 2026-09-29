@@ -11,11 +11,16 @@ mkdir -p "$LOG_DIR"
 STAMP="$(date '+%Y-%m-%d_%H%M%S')"
 LOG="$LOG_DIR/daily-brief_${STAMP}.log"
 
-# --- Wait for Google Drive to be mounted/ready (up to ~5 min) ---
+# --- Wait for Google Drive to be mounted/ready (up to ~15 min) ---
 # The project lives in Google Drive. If the job fires before Drive has
 # finished mounting, the run dies. Poll until the folder is readable.
 DRIVE_READY=0
-for i in $(seq 1 30); do
+# 15 min, not 5. Found live 29 Sep 2026: the 8:45 job fired on wake at 8:48 and
+# Drive was still not mounted 5 minutes later (wake + VPN + Drive sign-in can
+# outlast it), so the run aborted and the morning had no brief. The Mac can also
+# sleep mid-poll, which stretches the wall-clock window further, so this must
+# cover the full wake-up sequence, not just the Drive app alone.
+for i in $(seq 1 90); do
   if [ -d "$PROJECT_DIR" ] && [ -r "$PROJECT_DIR" ]; then
     DRIVE_READY=1
     break
@@ -27,7 +32,7 @@ done
   echo "=== Daily brief headless run: $(date '+%A %d %B %Y, %I:%M:%S %p %Z') ==="
 
   if [ "$DRIVE_READY" -ne 1 ]; then
-    echo "=== ABORT: Google Drive not ready after 5 min ==="
+    echo "=== ABORT: Google Drive not ready after 15 min ==="
     osascript -e 'display notification "Google Drive was not ready. Brief did not run." with title "Daily Brief failed" sound name "Basso"' 2>/dev/null
     exit 1
   fi
