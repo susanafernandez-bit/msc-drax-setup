@@ -281,13 +281,13 @@ Active workstreams carry Status, Risks/blockers/dependencies (only where substan
 
 **Full block vs Also-discussed one-liner (set 25 September 2026).** A workstream earns a full block when the session gave it rich context: a decision, a substantive risk or blocker, or an active build with a concrete next step owned by you or the customer. A workstream that got only a status ping, a quick mention, or a waiting state ("check with product", "pending someone", completed) drops to a one-liner under the 🔹 Also discussed header instead. The cut is grounded in what was actually said, not in a fixed headcount, so a session with many rich tracks runs more full blocks and a session of quick mentions runs more one-liners. This replaces the previous "3-5 workstreams" cap, which was a headcount rule and drifted from the content.
 
-**Also-discussed one-liner format:** `N. [Workstream name] — [category]. [one-line detail].` with a bullet underneath for any extra context the session revealed. Numbering continues 1-N across the full blocks, then the 🔹 Also discussed section, then 🧭 Emerging Work.
+**Also-discussed one-liner format (set 30 September 2026):** `N. [Workstream name] — [category]` on the numbered line, then the detail as one bullet underneath. Two bullets where the session revealed more than one point. Numbering continues 1-N across the full blocks, then the 🔹 Also discussed section, then 🧭 Emerging Work.
 
 **Format (Active):** `**1. [Workstream name]**\n  - Status: [category word alone]\n    - [detail sub-bullet]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...` — sections separated by a blank line.
 
 **Format (Emerging):** `**1. [Workstream name]**\n  - Goal: ...\n  - Status: [category word alone]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...`
 
-**Format (Also-discussed one-liner):** `N. [Workstream name] — [category]. [one-line detail].\n    - [extra context bullet, where the session revealed any]`
+**Format (Also-discussed one-liner):** `N. [Workstream name] — [category]\n    - [detail bullet]`
 
 The thread carries its own bold and bullet structure because you paste it as plain text.
 
@@ -325,7 +325,7 @@ Engagement, Assist Hours (below threshold) and Technical Notes do not appear on 
 - No vague statements like "making progress" or "we discussed"
 - Australian English spelling
 - Main post: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
-- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
+- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]`, with the detail as one bullet underneath). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
 - Next Steps on the main post carries Zendesk-side actions only (yours and other Zendesk owners'), owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
 
@@ -685,12 +685,12 @@ python3 .claude/scripts/asana_create.py create <CODE> --name "Initiative name" -
 ```
 The script auto-assigns the next item ID and sets Status to New Request. For each comment:
 ```
-python3 .claude/scripts/asana_create.py comment <CODE> --item-id COTID-14 --text "DD MMM YYYY | WIP Entry: Action item text · Owner · Due date"
+python3 .claude/scripts/asana_create.py comment <CODE> --item-id COTID-14 --text $'DD MMM YYYY | WIP Entry:\n•  Action item text · Owner · Due date'
 ```
 
-**Comment format (set 18 September 2026).** Every comment from this step is prefixed with `DD MMM YYYY | WIP Entry: ` (e.g. `18 Sep 2026 | WIP Entry: ...`). The script posts `--text` verbatim with no prefix, so the prefix is included in the text passed, not built into the script. Where the entry has more than one distinct point, write it as a bulleted list under the prefix header, one point per line, using `•  ` (Unicode bullet + two spaces) with `\n` between items. A single-point entry stays as one line. Example of a multi-point comment:
+**Comment format (set 18 September 2026).** Every comment from this step is prefixed with `DD MMM YYYY | WIP Entry: ` (e.g. `18 Sep 2026 | WIP Entry: ...`). The script posts `--text` verbatim with no prefix, so the prefix is included in the text passed, not built into the script. **The script also passes `--text` verbatim, including `\n`: double-quoted shell arguments leave `\n` as literal backslash-n, which posts as one line. Quote the text with `$'...'` so `\n` becomes a real newline (set 30 September 2026, after a one-line comment landed on COTID-14 and COTID-15 and both had to be edited in place).** Write every entry as a bulleted list under the prefix header, one point per line, using `•  ` (Unicode bullet + two spaces) with `\n` between items, including a single-point entry (set 30 September 2026: one full-line entry reads as a wall of text; a single point becomes one bullet). Example of a multi-point comment:
 ```
-python3 .claude/scripts/asana_create.py comment <CODE> --item-id GYGID-19 --text "18 Sep 2026 | WIP Entry:\n•  Implement auto-assign-to-person and Workday-first trigger priority · Lexie\n•  Assignment mapping: Workday to Jaz, iChris to Paul, Tanda to Lucy, integration to Thomas\n•  Open test: ticket naming both Workday and Tanda to confirm the second trigger does not fire"
+python3 .claude/scripts/asana_create.py comment <CODE> --item-id GYGID-19 --text $'18 Sep 2026 | WIP Entry:\n•  Implement auto-assign-to-person and Workday-first trigger priority · Lexie\n•  Assignment mapping: Workday to Jaz, iChris to Paul, Tanda to Lucy, integration to Thomas\n•  Open test: ticket naming both Workday and Tanda to confirm the second trigger does not fire'
 ```
 
 **Report what landed.** After executing, list each card created (item ID, name, URL) and each comment added (item ID, card name). If nothing was eligible or the user skipped the step, say so in one line.
@@ -771,7 +771,7 @@ Before showing outputs for approval, verify:
 - ✅ The action items appear once only, in the notes. Not restated at the approval step or in the manual steps
 - ✅ Nothing in the Slack post names a colleague's error, quotes them back, or reads as a public correction
 - ✅ **Main post carries**: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
-- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
+- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]`, with the detail as one bullet underneath). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
 - Next Steps on the main post carries Zendesk-side actions only (yours and other Zendesk owners'), owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
 - ✅ **Assist Hours figure comes from the Salesforce export grouped by Milestone**, never the calendar ledger. As-at date quoted. Where no export, pressure named and no figure quoted
