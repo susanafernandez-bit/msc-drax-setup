@@ -50,7 +50,7 @@ The figures in the hours section are the consultant's calendar-derived time only
 
 The per-client month-to-date figure comes from `.claude/scripts/hours_ledger.py`, which owns the classify / overlap / merge / round rules mechanically. The prose rules above still describe what those rules ARE (and still govern the weekly tally, which is a different question), but the MTD number itself is read, not derived.
 
-**Order every run, and the append comes first.**
+**Order every run, and the append comes first.** Fetch the full current calendar month (00:00 on the 1st → 23:59 on the last day, all 24 hours, unfiltered) and save the raw output to `/tmp/brief_calendar.json` before anything else: the append, the MTD read and the dashboard's projection (run by `gather_dashboard.py`) all read this one file.
 
 ```bash
 # 1. Append yesterday and any earlier day not yet stored. Idempotent: a stored day is refused, so running twice changes nothing.

@@ -15,6 +15,7 @@ The forecast maths lives in `hours_ledger.py forecast`. This skill is a thin cal
 When you invokes this skill, she provides:
 1. **Account code** (e.g. `[CODE]`)
 2. **Hours she is about to commit** (e.g. `4`)
+3. **Optional: a colleague-hours estimate** (e.g. "and [colleague] has about 3.5h more coming this month"). Any mention of another Assist resource's remaining time on this account is an estimate to record, not passing chat.
 
 Parse these from the invocation. The code is the Salesforce/account code, not the full name. If she gives a name, map it to the account code (e.g. `[Client name]` = `[CODE]`).
 
@@ -38,13 +39,23 @@ python3 .claude/scripts/hours_ledger.py append /tmp/hours_check_calendar.json --
 ```
 If it refuses (a guard tripped, e.g. a truncated fetch), **do not force it**. Note the refusal, proceed with the existing store, and flag in the output that the MTD figure is only as fresh as the last successful append. The forecast still runs; the MTD total just may not include today.
 
+### 3b. Record the colleague estimate, where the invocation carried one
+
+If the invocation mentioned another Assist resource's remaining time this month, this is where it gets stored, because the estimate outlives this one answer: the morning dashboard's projection and every future hours-check read the same stored block.
+
+Read `.claude/scripts/hours_ledger_config.json`, find the account's entry, and set its `others_future_est` block:
+```json
+"others_future_est": {"hours": 3.5, "note": "[colleague], [what the time is for]", "as_at": "YYYY-MM-DD"}
+```
+`note` names who and what, in her words from the invocation; `as_at` is today. **Show the block and get her confirmation before writing the file**: it is a stored change, not a scratch calculation. Where she amends the number, store her version. A new estimate replaces an existing block on that account; "no more coming" removes it, also with her confirmation. Where the invocation carried no estimate, skip this step silently: never invent one, and never refresh an old estimate's date to make it look current.
+
 ### 4. Run the forecast with the extra hours
 
 ```
 python3 .claude/scripts/hours_ledger.py forecast /tmp/hours_check_calendar.json --month YYYY-MM --code CODE --extra CODE=NH --json
 ```
 
-Parse the JSON. The `clients` array has one entry with: `mine` (you's time, calendar store, daily-fresh), `others` (other Assist resources, Salesforce CSV, weekly), `base_total` (mine + others), `projected` (without the extra), `projected_extra` (with it), `month_end_colour`, `month_end_colour_extra`, `budget`, `early_guard`, `recon_off`, `known_remaining`, `adhoc_est`, `milestone`, `sf_as_of`, `source`.
+Parse the JSON. The `clients` array has one entry with: `mine` (you's time, calendar store, daily-fresh), `others` (other Assist resources, Salesforce CSV, weekly), `base_total` (mine + others), `projected` (without the extra), `projected_extra` (with it), `month_end_colour`, `month_end_colour_extra`, `budget`, `early_guard`, `recon_off`, `known_remaining`, `adhoc_est`, `others_est_hours` / `others_est_note` / `others_est_as_at` / `others_est_stale` (the stored colleague estimate, when one is recorded), `milestone`, `sf_as_of`, `source`.
 
 ### 5. Present the answer
 
@@ -63,6 +74,8 @@ Adding {Nh}h → {projected_extra}h {month_end_colour_extra}. {verdict}
 
 If `others` is non-zero, name it so the figure isn't read as all yours: "({others}h of that is other Assist resources, so the package is shared)."
 
+**Colleague estimate in the projection** (`others_est_hours` present): append one line: "Includes your estimate of {others_est_hours}h of others' remaining time ({others_est_note}, as at {others_est_as_at})." If `others_est_stale` is true, add "The estimate may be stale — refresh it." The estimate is always visible in the answer, never silently folded into the projected figure.
+
 **Early-month guard** (`early_guard: true`): the forecast cannot project yet. Say:
 ```
 CODE: {mine}h mine. Too early to project (≤6 working days elapsed) — the run-rate isn't reliable yet. Adding {Nh}h would put mine at {mine + Nh}h.
@@ -79,5 +92,5 @@ Do not produce a table, a breakdown, or a restatement of the split. The skill an
 ## What this does NOT do
 
 - It does not replace the brief's forecast. The brief runs every morning; this runs when you asks.
-- It does not account for other resources' time (TA, COE). It is you's time only, same basis as the brief's cap watch.
+- It does not invent others' time. Others' spent hours come from Salesforce; others' future hours come only from the stored estimate (`others_future_est`), recorded at step 3b with her confirmation. No estimate recorded means the projection assumes no further others' time this month, and the answer never claims otherwise.
 - It does not invent hours. If the calendar has no future events for the account, `known_remaining` is 0 and the projection is MTD + ad-hoc run-rate only.

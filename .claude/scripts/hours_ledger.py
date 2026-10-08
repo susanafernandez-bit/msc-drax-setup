@@ -1166,6 +1166,7 @@ def _milestone_end(rows, current):
 # I add N hours to this client". See SKILL.md Step 1b for the spec.
 
 EARLY_MONTH_GUARD_DAYS = 6   # skip projection at or below this many elapsed days
+OTHERS_EST_STALE_DAYS = 14  # others_future_est older than this is flagged stale, never dropped
 
 
 def _month_end_colour(proj, budget):
@@ -1307,14 +1308,33 @@ def cmd_forecast(args, cfg):
         week_delta = round(week_delta, 2)
         spike = week_delta > 4.0
 
+        # Others' future estimate (Lexie's judgement, stored in the ledger
+        # config per account): the one forward figure no calendar of ours can
+        # see. Labelled and dated wherever it is used; stale past 14 days but
+        # never dropped, because a labelled old estimate beats a silent zero.
+        # Not applicable to EAC (no cap to project against).
+        est = acct.get("others_future_est") or {}
+        est_h = float(est.get("hours") or 0.0)
+        est_note = est.get("note") or ""
+        est_as_at = est.get("as_at") or ""
+        est_stale = False
+        if est_h and est_as_at and not eac:
+            try:
+                est_age = (today - dt.date.fromisoformat(est_as_at)).days
+                est_stale = est_age > OTHERS_EST_STALE_DAYS
+            except ValueError:
+                est_stale = True  # unparseable date reads as stale, not fresh
+        if eac:
+            est_h = 0.0
+
         # Projection: spent-so-far (all resources if SF, else Lexie only) +
-        # Lexie's booked future + Lexie's ad-hoc run-rate.
+        # Lexie's booked future + Lexie's ad-hoc run-rate + others' estimate.
         if early_guard or eac:
             projected = adhoc_est = adhoc_rate = None
         else:
             adhoc_rate = mtd_adhoc / wd_elapsed if wd_elapsed else 0.0
             adhoc_est = adhoc_rate * wd_remaining
-            projected = round(base_total + known_remaining + adhoc_est, 2)
+            projected = round(base_total + known_remaining + adhoc_est + est_h, 2)
 
         extra_h = extra.get(code, 0.0)
         projected_extra = round(projected + extra_h, 2) if projected is not None else None
@@ -1330,6 +1350,8 @@ def cmd_forecast(args, cfg):
             "mtd_meeting": mtd_meeting, "mtd_adhoc": mtd_adhoc,
             "known_remaining": known_remaining, "adhoc_est": round(adhoc_est, 2) if adhoc_est is not None else None,
             "projected": projected, "projected_extra": projected_extra,
+            "others_est_hours": est_h or None, "others_est_note": est_note or None,
+            "others_est_as_at": est_as_at or None, "others_est_stale": est_stale or None,
             "extra_hours": extra_h or None, "week_delta": week_delta, "spike": spike,
             "recon_off": recon_off, "early_guard": early_guard,
             "month_end_colour": _month_end_colour(projected, budget),
@@ -1373,18 +1395,24 @@ def cmd_forecast(args, cfg):
             print("        +%.1fh → %.1fh %s (without: %.1fh %s)"
                   % (v["extra_hours"], v["projected_extra"], v["month_end_colour_extra"],
                      base, v["month_end_colour"]))
+        if v["others_est_hours"]:
+            print("        incl. estimate: %.1fh others' remaining (%s, as at %s%s)"
+                  % (v["others_est_hours"], v["others_est_note"], v["others_est_as_at"],
+                     ", may be stale" if v["others_est_stale"] else ""))
     print()
     print("  mine = Lexie's time (controllable); others = other Assist resources on the")
     print("  same Milestone. projected = all resources spent + Lexie's booked future + ad-hoc")
-    print("  run-rate. ME = month-end vs 28h cap (⚪ none · 🟢 <80%% · 🟡 80–100%% · 🔴 >cap)")
+    print("  run-rate + others' stored estimate (when one is recorded). ME = month-end vs")
+    print("  28h cap (⚪ none · 🟢 <80%% · 🟡 80–100%% · 🔴 >cap)")
     print("  Pc = pace of `mine` vs expected-by-now (🟢 <100%% · 🟡 100–130%% · 🔴 >130%%)")
     if any(v["source"] == "salesforce-others" for v in out):
         as_ofs = [v["sf_as_of"] for v in out if v["sf_as_of"]]
         note = "as of %s" % max(as_ofs) if as_ofs else "last refresh"
         print("  Basis: `mine` from the calendar store (Lexie, daily-fresh); `others` from")
         print("  Salesforce (current Milestone, %s); forward from the calendar (Lexie's" % note)
-        print("  booked + ad-hoc run-rate). Others' future time is not forecastable. Milestone")
-        print("  end now read from Salesforce (exact, not approximate).")
+        print("  booked + ad-hoc run-rate) plus others' future from Lexie's stored estimate")
+        print("  (others_future_est in hours_ledger_config.json; her judgement, labelled")
+        print("  and dated, never silently folded in). Milestone end read from Salesforce")
     else:
         print("  Basis: no Salesforce CSV found — `mine` and `others` both from the calendar")
         print("  store (Lexie only). Run refresh_salesforce_hours.py for the others figure.")

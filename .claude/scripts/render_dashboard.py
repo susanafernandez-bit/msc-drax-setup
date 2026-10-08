@@ -179,6 +179,7 @@ def hours_card(acct, month_label):
             f'<div style="font-size:11px;font-weight:600;text-transform:uppercase;'
             f'letter-spacing:0.4px;color:var(--text-muted);margin-bottom:8px">'
             f'Salesforce · all resources · Assist Core only</div>{"".join(rows)}</div>')
+    body += projection_block(acct)
     certs = []
     for w in acct.get("certinia_weeks", []):
         h = w["hours"]
@@ -197,6 +198,40 @@ def hours_row(label, width_style, cls, fig, over=False):
     return (f'<div class="hours-row"><span class="hours-label-cell">{e(label)}</span>'
             f'<div class="bar-wrap"><div class="bar-fill {cls}" style="{width_style}"></div></div>'
             f'<span class="hours-fig{" over" if over else ""}">{e(fig)}</span></div>')
+
+
+def projection_block(acct):
+    """Forward-looking line on the hours card, from hours_ledger's forecast:
+    spent (all resources) + Lexie's booked + ad-hoc estimate + others' stored
+    estimate, against the 28. The early-month guard speaks instead of a
+    number, because a day-3 projection is a guess in a number's clothes."""
+    fc = acct.get("forecast")
+    if not fc or fc.get("is_eac"):
+        return ""
+    if fc.get("early_guard") or fc.get("projected") is None:
+        return ('<div class="hours-note" style="margin-top:10px">'
+                'Projection: too early this month (guard lifts once enough working days '
+                'have elapsed).</div>')
+    proj = fc["projected"]
+    budget = fc.get("budget") or 28
+    parts = []
+    if fc.get("known_remaining"):
+        parts.append(f"{fmt_h(fc['known_remaining'])} booked")
+    if fc.get("adhoc_est"):
+        parts.append(f"~{fmt_h(fc['adhoc_est'])} est")
+    if fc.get("others_est_hours"):
+        stale = " · may be stale" if fc.get("others_est_stale") else ""
+        parts.append(f"{fmt_h(fc['others_est_hours'])} others est "
+                     f"({fc.get('others_est_note', '')}, as at {human(fc.get('others_est_as_at') or '')}{stale})")
+    comp = " + ".join(parts) if parts else "no forward time counted yet"
+    col = fc.get("month_end_colour") or "⚪"
+    over = proj > budget
+    return (f'<div class="hours-row" style="margin-top:10px">'
+            f'<span class="hours-label-cell">Projected at end</span>'
+            f'<div class="bar-wrap"><div class="bar-fill {bar_class(pct(proj))}" '
+            f'style="width:{min(pct(proj), 100):.0f}%"></div></div>'
+            f'<span class="hours-fig{" over" if over else ""}">'
+            f'{col} {fmt_h(proj)} / {r0(budget)} · {e(comp)}</span></div>')
 
 
 ASANA_TAG_RE = re.compile(r"\s*\[Asana ([A-Z]{2,4}ID-\d+(?:,\s*[A-Z]{2,4}ID-\d+)*)\]")
@@ -471,6 +506,19 @@ def overview_row(acct, month_label):
         prev_cell = f'<td style="{style}">{fmt_h(h)}{flag} {r0(p)}%</td>'
     else:
         prev_cell = '<td style="font-size:12px;color:var(--text-muted)">—</td>'
+    # Forward marker under the current-hours bar: the projection, only when
+    # the forecast produced one (guard active or no calendar file shows
+    # nothing, so early-month mornings stay quiet). This line is the GYG
+    # Month 21 lesson: an account heading over its cap visible without
+    # opening the tab.
+    fc = acct.get("forecast") or {}
+    if cur is not None and fc and not fc.get("is_eac") \
+            and not fc.get("early_guard") and fc.get("projected") is not None:
+        col = fc.get("month_end_colour") or "⚪"
+        over = fc["projected"] > (fc.get("budget") or 28)
+        fstyle = "color:var(--crit);font-weight:600" if over else "color:var(--text-secondary)"
+        cur_cell += (f'<div style="font-size:11px;{fstyle};margin-top:3px">'
+                     f'→ {col} projected {fmt_h(fc["projected"])} / 28</div>')
     sub = f'<div class="acct-code">{e(acct["code"])}' + (f' · {e(acct["sub"])}' if acct.get("sub") else '') + '</div>'
     risk = acct.get("markers", {}).get("Top risk", "")
     renewal = acct.get("markers", {}).get("Renewal", "not recorded")

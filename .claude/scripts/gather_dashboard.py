@@ -290,6 +290,27 @@ def harvest_tasks():
         return None, "unparseable JSON from harvest_tasks.py"
 
 
+def forecasts(month):
+    """Per-account projection from `hours_ledger.py forecast`. Pure script,
+    but it needs the month's calendar, which only a brief run has fetched
+    (/tmp/brief_calendar.json, Step 1b Part 3): inside a brief run the
+    dashboard carries projections, on an ad hoc rebuild it skips them with a
+    warning rather than inventing a fetch."""
+    cal = Path("/tmp/brief_calendar.json")
+    if not cal.exists():
+        return {}, "no /tmp/brief_calendar.json: projection lines skipped (present after a brief run's calendar fetch)"
+    cmd = [sys.executable, str(SCRIPT_DIR / "hours_ledger.py"), "forecast", str(cal),
+           "--month", month, "--json"]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        return {}, f"hours_ledger forecast failed: {(res.stderr or res.stdout).strip()[:200]}"
+    try:
+        data = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return {}, "unparseable forecast JSON"
+    return {c["code"]: c for c in data.get("clients", [])}, None
+
+
 ASANA_SKIP_LABELS = {"_comment", "TEST"}
 ASANA_ID_RE = re.compile(r"\b([A-Z]{2,4}ID-\d+)\b")
 
@@ -401,6 +422,10 @@ def main():
     if err:
         snap["warnings"].append(f"harvest_tasks.py failed: {err}")
 
+    fc, fc_warn = forecasts(args.month)
+    if fc_warn:
+        snap["warnings"].append(fc_warn)
+
     # Non-BoB Certinia hours (last two weeks per entry, plus this/last month)
     for nb in CONFIG.get("nonbob", []):
         if not nb.get("util_matches"):
@@ -441,6 +466,7 @@ def main():
         entry["ledger"] = ledger_mtd(acct, args.month)
         entry.update(parse_profile(acct))
         entry["certinia_weeks"] = certinia_weeks(acct, util_weeks)
+        entry["forecast"] = fc.get(acct["code"])
         entry["latest"] = parse_latest(acct)
         entry["radar"] = parse_radar(acct)
         entry["tasks"] = task_rows(harvest, acct["code"])
