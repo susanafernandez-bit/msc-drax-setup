@@ -656,7 +656,7 @@ After posting the main post, confirm: "✅ Main post sent to #lexie-assistant"
 
 ### Step 8: Create Asana Cards
 
-**Only run this step where the account is mapped in `~/.claude/asana-config.json` under `projects`.** Currently wired: COT (label `COT`), ZM (`ZM`), PBE (`PBE`) and the five GYG instance boards (labels `GYG-GE`, `GYG-RS`, `GYG-PX`, `GYG-Payroll`, `GYG-PS`). For GYG, pick the label from which instance the WIP covers, since GYG WIPs are per instance. Where the account is not mapped (currently AMY), skip this step entirely and leave the manual Asana pointer in Step 9.
+**Only run this step where the account is mapped in `~/.claude/asana-config.json` under `projects`.** The wired list moves with the portfolio, so check the config file rather than trusting any list written here. For GYG, pick the label from which instance the WIP covers, since GYG WIPs are per instance. Where the account is not mapped, skip this step entirely and leave the manual Asana pointer in Step 9.
 
 **Guardrail: never delete an Asana card.** The script has no delete command. Do not call the Asana DELETE endpoint by any means (inline Python, curl, or otherwise) without the user's explicit permission. Deletion is irreversible in Asana and the board is client-facing. If a card was created in error, leave it and tell the user.
 
