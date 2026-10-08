@@ -74,6 +74,31 @@ DAYS_BACK = 140                   # ~20 weeks: a stable rolling 4-wk plus histor
 EAC_MARKER = "Expert Access"
 
 
+def _display_names():
+    """(keyword, friendly label) pairs for every account in the ledger config,
+    active or not, so the CSV's Display column reads in account names rather
+    than legal entities ('Internet Services Australia 1' → 'TIC · The Iconic')."""
+    with open(LEDGER_CONFIG, encoding="utf-8") as f:
+        cfg = json.load(f)
+    pairs = []
+    for a in cfg.get("accounts", []):
+        label = f"{a.get('code', '')} · {a.get('name', '')}".strip(" ·")
+        for n in (a.get("names") or [a.get("name")]):
+            if n:
+                pairs.append((str(n), label))
+    return tuple(pairs)
+
+
+DISPLAY_NAMES = _display_names()
+
+
+def display_name(project: str) -> str:
+    for kw, label in DISPLAY_NAMES:
+        if kw in (project or ""):
+            return label
+    return project or ""
+
+
 def classify(project: str, billable: bool) -> str:
     """Map a timecard row to a category for the split."""
     p = project or ""
@@ -119,6 +144,7 @@ def query_timecards(client, since, today):
         rows.append({
             "Week Start": str(r.get("pse__Start_Date__c") or "")[:10],
             "Project": project,
+            "Display": display_name(project),
             "Milestone": str(r.get("pse__Milestone__r.Name") or "").strip(),
             "Billable": billable,
             "Exclude from Billing": bool(r.get("pse__Exclude_from_Billing__c")),
@@ -143,7 +169,7 @@ def write_csv(rows, today, dry_run):
         if old.is_file() and pattern.match(old.name) and old.name != name:
             old.unlink()
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, fieldnames=["Week Start", "Project", "Milestone",
+        w = csv.DictWriter(f, fieldnames=["Week Start", "Project", "Display", "Milestone",
                                           "Billable", "Exclude from Billing", "Hours",
                                           "Status", "Category"])
         w.writeheader()

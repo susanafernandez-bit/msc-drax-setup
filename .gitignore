@@ -1,5 +1,6 @@
 # Real configs (templates are tracked, these are not)
 .claude/scripts/hours_ledger_config.json
+.claude/scripts/dashboard_config.json
 .claude/slack-webhook-config.json
 .claude/settings.local.json
 .claude/asana-config.json
@@ -78,3 +79,4 @@ Claude | z3n Resources/
 .DS_Store
 *.bak
 *.bak-*
+__pycache__/

@@ -60,6 +60,12 @@ PROFILE_TEMPLATE = """# Account Profile: {name} ({code})
 
 **Assist Health: rating not recorded** · _new account, added {today}_ · history: [Health Notes/{quarter}.md](<../../../Claude | Admin/Health Notes/{quarter}.md>)
 
+**Live now:** [not yet known] · _as at {today}_
+**Top risk:** [not yet known] · _as at {today}_
+**Renewal:** [not yet known] · _as at {today}_
+**Zendesk team:** [not yet known] · _as at {today}_
+**Key contacts:** [not yet known] · _as at {today}_
+
 > _Profile built {today}. Replace this block with the handover summary once the knowledge transfer has happened. Anything marked `[not yet known]` is genuinely unknown._
 
 > **The rating is deliberately not green.** An unrecorded rating reads as unknown everywhere it is used; assuming green is how a struggling account gets no risk section in the health notes.

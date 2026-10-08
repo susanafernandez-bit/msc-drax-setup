@@ -62,9 +62,11 @@ def call(method, path, token, body=None):
         return None, {"error": str(e)}
 
 
-def fetch_tasks(token, proj, id_field):
-    """Return list of {gid, name, completed, item_id} for all tasks on the board."""
-    fields = "name,completed,custom_fields"
+def fetch_tasks(token, proj, id_field, status_field_gid=None):
+    """Return list of {gid, name, completed, item_id, status, modified_at} for all
+    tasks on the board. Status is the board's Status custom field enum, when the
+    board has one; modified_at is the last time the card changed in any way."""
+    fields = "name,completed,custom_fields,modified_at"
     status, data = call("GET", f"projects/{proj}/tasks?limit=100&opt_fields={fields}", token)
     if status != 200:
         print(f"Failed to read board {proj}: HTTP {status}")
@@ -74,12 +76,17 @@ def fetch_tasks(token, proj, id_field):
     field_gid = id_field.get("field_gid") if id_field else None
     for t in data.get("data", []):
         item_id = ""
-        if field_gid:
-            for cf in t.get("custom_fields", []):
-                if cf.get("gid") == field_gid:
-                    item_id = cf.get("text_value") or ""
+        card_status = ""
+        for cf in t.get("custom_fields", []):
+            if field_gid and cf.get("gid") == field_gid:
+                item_id = cf.get("text_value") or ""
+            if status_field_gid and cf.get("gid") == status_field_gid:
+                ev = cf.get("enum_value") or {}
+                card_status = ev.get("name") or ""
         out.append({"gid": t["gid"], "name": t["name"],
-                    "completed": t.get("completed", False), "item_id": item_id, "project": proj})
+                    "completed": t.get("completed", False), "item_id": item_id,
+                    "status": card_status, "modified_at": t.get("modified_at", ""),
+                    "project": proj})
     return out
 
 
@@ -105,13 +112,19 @@ def sibling_project_gids(label, id_field):
 
 
 def cmd_list(args):
-    token, proj, id_field, _ = load_config(args.label)
-    tasks = fetch_tasks(token, proj, id_field)
+    token, proj, id_field, defaults = load_config(args.label)
+    sfg = (defaults or {}).get("status_field_gid")
+    tasks = fetch_tasks(token, proj, id_field, status_field_gid=sfg)
+    if getattr(args, "json", False):
+        print(json.dumps(tasks, indent=1))
+        return
     print(f"{len(tasks)} cards on {args.label} board (GID {proj})")
     for t in sorted(tasks, key=lambda x: x["completed"]):
         mark = "x" if t["completed"] else " "
         iid = t["item_id"] or "(none)"
-        print(f"[{mark}] {iid:12}  {t['gid']}  {t['name']}")
+        st = t["status"] or "-"
+        mod = (t["modified_at"] or "")[:10]
+        print(f"[{mark}] {iid:12}  {t['gid']}  {t['name']}  |  {st}  |  moved {mod}")
 
 
 def cmd_create(args):
@@ -176,6 +189,8 @@ def main():
 
     pl = sub.add_parser("list", help="List cards on a board")
     pl.add_argument("label")
+    pl.add_argument("--json", action="store_true",
+                    help="machine-readable output: one JSON array of cards with status and modified_at")
     pl.set_defaults(func=cmd_list)
 
     pc = sub.add_parser("create", help="Create a new card with the next item ID")

@@ -200,13 +200,24 @@ def main():
         # nearest month-end on or after today. Milestones align with calendar
         # months (target date = month-end), so this milestone's total is the
         # cap-bearing figure, not a calendar-month filter on start dates.
+        # Sort by milestone NUMBER, never the string: "Month 10" sorts before
+        # "Month 9" alphabetically, which mispicks the fallback. That fallback
+        # is not a corner case: ZM's renewal project does not exist yet, so
+        # October time logs into Month 10 whose target date has already passed
+        # (set 7 Oct 2026, Lexie confirmed Month 10 is the live milestone).
+        def ms_num(t):
+            m = MONTH_RE.match(t[0])
+            return int(m.group(1)) if m else 0
+
         today_str = today.isoformat()
         future = sorted({(r["Milestone"], r["Milestone End"]) for r in rows
-                         if r["Milestone End"] and r["Milestone End"] >= today_str})
+                         if r["Milestone End"] and r["Milestone End"] >= today_str},
+                        key=ms_num)
         if future:
             open_ms, open_end = future[0]
         else:
-            past = sorted({(r["Milestone"], r["Milestone End"]) for r in rows if r["Milestone End"]})
+            past = sorted({(r["Milestone"], r["Milestone End"]) for r in rows
+                           if r["Milestone End"]}, key=ms_num)
             open_ms, open_end = (past[-1] if past else (None, None))
         for ms, hrs in sorted(by_ms.items(), key=lambda kv: int(MONTH_RE.match(kv[0]).group(1))):
             marker = "  <- current open month" if ms == open_ms else ""
