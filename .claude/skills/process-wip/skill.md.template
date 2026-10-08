@@ -616,6 +616,17 @@ Then check the profile does not now restate what the master record holds, and tr
 
 Confirm one of: "✅ Project record updated: [filename]" or "No tracked project touched this WIP".
 
+#### G. Refresh the dashboard markers (top of the profile)
+
+The five labelled lines just under the Assist Health line: **Live now:**, **Top risk:**, **Renewal:**, **Zendesk team:**, **Key contacts:**. They are machine-read by `gather_dashboard.py` for the portfolio dashboard, so the shape is fixed: `**Label:** content · _as at D Month YYYY_`. The marker is the machine handle; the prose sections stay the human version. Run this in the same pass as the rest of Step 6, or the markers go stale while the prose moves on.
+
+- **Move the as-at date on all five, every WIP.** A WIP is a fresh read of the account, so all five are known-true as at the meeting date. Date format `D Month YYYY`, no leading zero (e.g. `14 October 2026`).
+- **Change content only where the WIP changed it.** Live now follows the notes' Active Workstreams. Top risk comes from the Engagement rating and its watch-items. Renewal from anything heard about the term. Zendesk team and Key contacts from attendee and named-person changes. Where nothing moved, the content stays and only the date moves. Never invent a change to fill a marker.
+- **Live now is semicolon-separated segments, a few words each**, one per active workstream. Where the workstream has an Asana card, the segment carries its tag, e.g. `[Asana COTID-14]`. This tag is what the dashboard matches to the board, so it matters more than the wording. Carry across tags already in the profile; Step 8 adds the tag for any card created this WIP.
+- **Reconcile before saving.** Whatever the Engagement section, Section 5 and the contacts sections now say, the markers agree with. A marker contradicting the prose under it is worse than a stale one, because the dashboard shows the marker.
+
+Confirm: "✅ Dashboard markers refreshed: all five dated [meeting-date]"
+
 ### Step 7: Post to Slack
 
 Post the **main post** using the locked helper script (it only ever sends to #lexie-assistant) in **`--fields` mode**. The **thread reply is not auto-posted**: the webhook returns no message timestamp, so it cannot thread. instead, show the thread content to the user at Step 4 and again here for their to paste manually once the main post lands.
@@ -695,6 +706,12 @@ python3 .claude/scripts/asana_create.py comment <CODE> --item-id GYGID-19 --text
 
 **Report what landed.** After executing, list each card created (item ID, name, URL) and each comment added (item ID, card name). If nothing was eligible or the user skipped the step, say so in one line.
 
+**Write the card tags back into the profile.** One more small edit to the profile file after executing. It is expected: Step 6 ran before the cards existed.
+
+- **New card:** the workstream's Live now segment gains `[Asana <ITEMID>]`, and its Section 5 heading gains ` — Asana: <ITEMID> (<board label>)` at the end (e.g. `### QA Scorecard Translation — Asana: COTID-14 (COT board)`). The Live now tag is the one the dashboard matches on; the heading tag is the human cross-reference.
+- **Comment on an existing card:** both tags should already be there from when the card was created. Check both places and add where missing.
+- Where the card's workstream has no Live now segment yet, add the segment in the same edit, per the format in Step 6-G.
+
 ### Step 9: Display Manual Steps
 
 Show:
@@ -769,6 +786,7 @@ Before showing outputs for approval, verify:
 - ✅ Technical Notes are bullets, appear in the meeting notes file only (never on the Slack post), and hold nothing that is standing Assist scope or delivery-model content already in the profile and CLAUDE.md
 - ✅ No action item carries a date the transcript did not give. No `Due: TBD`
 - ✅ The action items appear once only, in the notes. Not restated at the approval step or in the manual steps
+- ✅ **All five dashboard markers carry the WIP meeting date**, and every Live now segment that had an Asana tag still has it (plus a tag for any card created this WIP, per Step 8)
 - ✅ Nothing in the Slack post names a colleague's error, quotes them back, or reads as a public correction
 - ✅ **Main post carries**: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
 - Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]`, with the detail as one bullet underneath). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
