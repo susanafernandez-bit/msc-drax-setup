@@ -38,6 +38,24 @@ Updated: 10 September 2026
           pulls just the KB layer. articles includes full body HTML and pulls
           the default brand only; a multi-brand account needs a per-brand_id
           run or the search endpoint with multibrand=true.
+Updated: 6 October 2026
+        - Added 4 omnichannel routing endpoints in a "routing" group:
+          routing_queues (GET /api/v2/queues), routing_queue_defs
+          (GET /api/v2/queues/definitions), capacity_rules
+          (GET /api/v2/capacity/rules) and unified_agent_statuses
+          (GET /api/v2/agent_availabilities/agent_statuses). All GET only.
+          These read the OCR configuration: queues and their conditions,
+          capacity rules with per-agent email and messaging capacities, and
+          the unified/custom agent statuses. They 403/404 cleanly on accounts
+          without OCR, and an empty queue list usually means OCR is on but no
+          custom queues exist yet. The routing settings themselves (whether
+          OCR is enabled, assignment method, reassign-through-queues) have no
+          API; that state still needs the Admin Centre or the instance.
+          Response wrapper keys for these four are hints, not verified:
+          find_key() falls back as usual. Pagination on the unified statuses
+          endpoint is cursor-based with page[before]/page[after]; the
+          standard page[size]=100 cursor path covers it. Untested against a
+          live instance until the first TNGD pull.
 
 Usage:
     python3 fetch_zendesk_config.py
@@ -46,6 +64,7 @@ Usage:
     python3 fetch_zendesk_config.py --skip agents
     python3 fetch_zendesk_config.py --only helpcenter
     python3 fetch_zendesk_config.py --skip helpcenter
+    python3 fetch_zendesk_config.py --only routing
 
     Prompts for credentials or reads from .env in the current folder.
     Output: ./zendesk_config_<subdomain>/<name>.json
@@ -115,14 +134,26 @@ ENDPOINTS = [
     ("articles",            "/api/v2/help_center/articles",           "articles",            {"page[size]": 100}, "list",   "Help Center articles (default brand, includes body HTML)"),
     ("sections",            "/api/v2/help_center/sections",           "sections",            {"page[size]": 100}, "list",   "Help Center sections"),
     ("categories",          "/api/v2/help_center/categories",         "categories",          {"page[size]": 100}, "list",   "Help Center categories"),
+    # Omnichannel routing. Group: routing. Select with --only routing, skip
+    # with --skip routing. Read-only views of the OCR configuration. An empty
+    # routing_queues list usually means OCR is on with no custom queues yet;
+    # 403/404 means the account has no OCR or the token lacks the admin role.
+    # The routing settings themselves (on/off, assignment method,
+    # reassign-through-queues) have no API.
+    ("routing_queues",      "/api/v2/queues",                          "queues",              {"page[size]": 100}, "list", "OCR routing queues: conditions, priority order, primary/secondary groups"),
+    ("routing_queue_defs",  "/api/v2/queues/definitions",              "definitions",         None,                "list", "queue condition/action definitions (operators and value metadata)"),
+    ("capacity_rules",      "/api/v2/capacity/rules",                  "capacity_rules",      {"page[size]": 100}, "list", "OCR capacity rules: per-rule email and messaging capacities"),
+    ("unified_agent_statuses", "/api/v2/agent_availabilities/agent_statuses", "agent_statuses", {"page[size]": 100}, "list", "default and custom unified agent statuses"),
 ]
 
 PII_ENDPOINTS = {"agents"}
 
 HELP_CENTER = {"articles", "sections", "categories"}
+ROUTING = {"routing_queues", "routing_queue_defs", "capacity_rules", "unified_agent_statuses"}
 
 GROUPS = {
-    "ticketing":  [e[0] for e in ENDPOINTS if e[0] not in HELP_CENTER],
+    "ticketing":  [e[0] for e in ENDPOINTS if e[0] not in HELP_CENTER and e[0] not in ROUTING],
+    "routing":    [e[0] for e in ENDPOINTS if e[0] in ROUTING],
     "helpcenter": [e[0] for e in ENDPOINTS if e[0] in HELP_CENTER],
 }
 
@@ -354,12 +385,13 @@ def main():
     if args.list:
         print("\nAvailable endpoints:\n")
         for name, _endpoint, _key, _params, _shape, note in ENDPOINTS:
-            group = "helpcenter" if name in HELP_CENTER else "ticketing"
+            group = "helpcenter" if name in HELP_CENTER else ("routing" if name in ROUTING else "ticketing")
             print(f"  {name:<20} {note}  [{group}]")
         print(f"\nGroups: {', '.join(GROUPS.keys())}")
         print("  --only helpcenter    pull articles, sections, categories")
         print("  --skip helpcenter    pull everything except Help Center")
-        print("  --only ticketing     pull all config endpoints, no Help Center")
+        print("  --only ticketing     pull all config endpoints, no Help Center, no routing")
+        print("  --only routing       pull OCR queues, queue definitions, capacity rules, statuses")
         print("  --brand-id ID        pull Help Center for one brand (run --only brands first)")
         print()
         return
