@@ -196,6 +196,8 @@ Within the Client (billable) total, break the `C |` events down per client, same
 
 The brief is written to `Claude | Admin/DAILY_BRIEF.md`, overwritten every run. Use `scaffold_brief.py` to lay it out and `verify_brief.py` to check it. End with a desktop alert only (no Slack post).
 
+After the brief verifies clean, rebuild the portfolio dashboard: `python3 .claude/scripts/gather_dashboard.py && python3 .claude/scripts/render_dashboard.py`. Pure script, no model, so it costs nothing unattended; best-effort, so a failure is a health-line bullet, never a failed morning. The same two lines rebuild it on demand any other time.
+
 ## Important Notes
 
 - Use Australian English spelling
