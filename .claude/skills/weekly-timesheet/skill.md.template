@@ -36,10 +36,11 @@ For each calendar event, determine:
 - **Admin (2026)**: Events with "A | " prefix (email/Slack updates, project admin, timesheets, Certinia review)
 - **Internal Meetings (2026)**: Events with "IM | " or internal Zendesk meetings (standups, team syncs, town halls, AMAs)
 - **Training (2026)**: Events with "T | " prefix (Seismic assignments, enablement sessions, office hours)
+- **Internal Projects (2026)**: Events with "IP | " prefix (internal project work, non-billable)
 - **Client - [Account Name] (2026)**: Events with "C | " prefix, OR an account name in the title with NO non-billable prefix
 - **Expert Access**: Events with an "EAC | " prefix. Billable client time, its own project, **never folded into a Client row**. See the Expert Access block under the mapping table below
 
-> **Critical:** if an event has a "T |", "A |", "IM |" or "P |" prefix, it belongs to that category **even when a client name is in the title**. Example: `T | [CODE] OCR` (session with a colleague) is **Training**, not a [CODE] billable client entry. `IM | [Client] Account Sync` is Internal, not [Client]. Only treat the account name as billable when there is no non-billable prefix in front of it.
+> **Critical:** if an event has a "T |", "A |", "IM |", "IP |" or "P |" prefix, it belongs to that category **even when a client name is in the title**. Example: `T | [CODE] OCR` (session with a colleague) is **Training**, not a [CODE] billable client entry. `IM | [Client] Account Sync` is Internal, not [Client]. `IP | [Client] Workflow Build` is an Internal Project, not [Client]. Only treat the account name as billable when there is no non-billable prefix in front of it.
 
 > **⚠️ Only those four prefixes, in that exact `X | ` form, beat an account name. A category-sounding word anywhere else in the title does NOT.** `[Internal]`, `[INTERNAL]`, "Internal", "Sync", "Team" and anything in square brackets are just words in a title. They do not make an event non-billable. **Internal Zendesk meetings that name the account ARE billable**, because a sync with the account team (CSM, AE, TAM) about that client is client work, and you did not write that title and does not control it. Examples that DO bill: `[Internal] Bi-weekly [Client] AU/NZ Account Team Sync` → **[Client]**, `[INTERNAL] [Client] Account Sync` → **[Client]**, `[CODE] | Internal Sync` → **[CODE]**, `a colleague/you - [CODE] Alignment` → **[CODE]**. Only you's own `IM |` prefix marks a meeting non-billable, because that is a title she chose. **Organiser is irrelevant** — an account-named meeting counts the same whether you booked it or the CSM did. `EAC |` is a fifth prefix in that same `X | ` form, but it is billable rather than a non-billable category, so it never competes with an account name: it identifies the client from the code after the pipe, exactly as `C |` does.
 >
@@ -146,7 +147,7 @@ Produce a **two-tab `.xlsx` workbook** (not a CSV). Use Python + `openpyxl`. The
 - Hours cells are 2 decimal places (e.g. 2.00, 7.50).
 - **Each day's hours column sits immediately left of that day's detail column**, so a day can be copied out as one adjacent pair. This is deliberate (changed 31 July 2026 at you's request) — do NOT revert to grouping all day columns together with the details after SUM.
 - Each detail cell lists the entry descriptions (calendar titles, non-billable prefix stripped, `" |"` tidied to `" -"`) that make up that category's hours for that day, one per line. Empty cell if that category had no time that day.
-- Rows: always include Admin (2026), Internal Meetings (2026), Training (2026); include a client row (`Client - [Name] (2026)`) only if it has hours. Then a blank row, then `DAILY TOTALS` (numeric only — detail cells left empty).
+- Rows: always include Admin (2026), Internal Meetings (2026), Internal Projects (2026), Training (2026); include a client row (`Client - [Name] (2026)`) only if it has hours. Then a blank row, then `DAILY TOTALS` (numeric only — detail cells left empty).
 - Row SUM = sum of that row's day hours. DAILY TOTALS = column sums.
 
 **Tab 2 — "Detailed"** (the calendar backup — keep exactly as prior weeks):
