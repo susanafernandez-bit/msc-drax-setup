@@ -57,12 +57,9 @@ REPO = Path(__file__).resolve().parents[2]
 TEMPLATE = REPO / ".claude" / "skills" / "daily-brief" / "BRIEF_TEMPLATE.md"
 BRIEF = REPO / "Claude | Admin" / "DAILY_BRIEF.md"
 
-# The marker lines inside the template block that introduce each Hours form.
-# Matched on a distinctive prefix rather than the whole line, so rewording the
-# explanation in the template does not break the split.
-HOURS_DEFAULT_MARKER = "[DEFAULT — no trigger fired."
-HOURS_EXPANDED_MARKER = "[EXPANDED — one or more triggers fired."
-
+# Hours section now has one form only (redesigned 7 Oct 2026).
+# The two-form logic below is retained as a no-op so callers passing --hours
+# do not break; the flag is accepted but ignored.
 WINS_HEADING = "## 🏆 Last Week's Wins"
 HEALTH_NOTE_MARKER = "> ⏰ **Start this week**:"
 PACKS_MARKER = "> 📊 **[Month] packs**:"
@@ -84,43 +81,12 @@ def extract_block(template_text):
 
 
 def strip_hours_form(block, keep):
-    """Keep one Hours form, drop the other and both bracketed instruction lines.
+    """No-op since redesign of 7 Oct 2026 — hours now has one form only.
 
-    The template carries both shapes under one heading with a bracketed note
-    introducing each. A written brief must contain exactly one: verify_brief.py
-    check 8 counts the two basis labels and fails when both appear.
+    The --hours flag is still accepted so existing callers do not break, but
+    the template no longer carries two forms, so nothing is stripped here.
     """
-    lines = block.split("\n")
-    i_def = next((i for i, l in enumerate(lines)
-                  if l.startswith(HOURS_DEFAULT_MARKER)), None)
-    i_exp = next((i for i, l in enumerate(lines)
-                  if l.startswith(HOURS_EXPANDED_MARKER)), None)
-    if i_def is None or i_exp is None or i_exp < i_def:
-        raise ValueError(
-            "could not find both Hours form markers in the template block — "
-            "check BRIEF_TEMPLATE.md still introduces them with "
-            f"'{HOURS_DEFAULT_MARKER}' and '{HOURS_EXPANDED_MARKER}'"
-        )
-    # The expanded form runs from its marker to the section's closing rule.
-    i_end = next((i for i in range(i_exp, len(lines))
-                  if lines[i].strip() == "---"), len(lines))
-
-    if keep == "default":
-        # Everything between the default body and the section rule goes.
-        kept = lines[:i_def] + lines[i_def + 1:i_exp] + lines[i_end:]
-    else:
-        kept = lines[:i_def] + lines[i_exp + 1:]
-    # Collapse the blank-line run the removal leaves behind.
-    out, blanks = [], 0
-    for l in kept:
-        if l.strip() == "":
-            blanks += 1
-            if blanks > 1:
-                continue
-        else:
-            blanks = 0
-        out.append(l)
-    return "\n".join(out)
+    return block
 
 
 def strip_wins(block):

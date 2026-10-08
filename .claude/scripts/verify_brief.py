@@ -28,18 +28,18 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 BRIEF = REPO / "Claude | Admin" / "DAILY_BRIEF.md"
 
-# Check 1. The ten headings, exact strings, in this order. Meetings and Wins
+# Check 1. The seven headings, exact strings, in this order. Meetings and Wins
 # carry a variable tail, so they are matched on prefix.
+# Redesigned 7 October 2026: Client Activity Channels, Product Radar, Profile
+# Updates Suggested and Next Actions removed from the brief. Account flags and
+# Internal & Admin replaced them.
 HEADINGS = [
     ("## 📧 Email", "exact"),
     ("## ⏱️ Hours", "exact"),
     ("## 📅 Today's Meetings", "prefix"),
-    ("## 📊 Client Activity Channels", "exact"),
-    ("## 📡 Product Update Radar", "exact"),
-    ("## 🔄 Profile Updates Suggested", "exact"),
-    ("## 📢 Internal Channels (FYI, 24h)", "exact"),
+    ("## ⚠️ Account flags", "exact"),
+    ("## 📢 Internal & Admin", "exact"),
     ("## 🏆 Last Week's Wins", "prefix"),   # Mondays only
-    ("## 📋 Next Actions", "exact"),
     ("## 🎯 Top Priorities Today", "exact"),
 ]
 
@@ -58,9 +58,8 @@ ALLOWED_BACKTICKED = {
 
 # Check 4. Expected column counts per table.
 TABLE_COLS = {
-    "Client Activity Channels": 5,
-    "Next Actions": 3,
     "Today's Meetings": 4,
+    "Internal & Admin": 3,
 }
 
 
@@ -137,13 +136,13 @@ def check(text, is_monday, r):
         if lbl in ordered
     ]
     if missing:
-        r.add(1, "Ten headings present", False, f"missing: {', '.join(missing)}")
+        r.add(1, "Seven headings present", False, f"missing: {', '.join(missing)}")
     elif ordered != expected_present:
-        r.add(1, "Ten headings present", False,
+        r.add(1, "Seven headings present", False,
               f"out of order: got {ordered}")
     else:
-        note = "10/10" if is_monday else "9/9 (🏆 omitted, not Monday)"
-        r.add(1, "Ten headings present, in order", True, note)
+        note = "7/7" if is_monday else "6/6 (🏆 omitted, not Monday)"
+        r.add(1, "Seven headings present, in order", True, note)
 
     # --- Check 2: Hours is in one of its two valid forms ------------------
     hours_body = sections.get("## ⏱️ Hours")
@@ -211,12 +210,10 @@ def check(text, is_monday, r):
     empties = {}
     email_b = sections.get("## 📧 Email", "")
     empties["urgent email"] = has_data_row(email_b) or "0 urgent" in email_b
-    prof_b = sections.get("## 🔄 Profile Updates Suggested", "")
-    empties["profiles"] = has_data_row(prof_b) or "All profiles current" in prof_b
-    na_b = sections.get("## 📋 Next Actions", "")
-    empties["next actions"] = has_data_row(na_b) or "Nothing pressing" in na_b
-    ic_b = sections.get("## 📢 Internal Channels (FYI, 24h)", "")
-    empties["internal channels"] = has_data_row(ic_b) or "quiet" in ic_b.lower()
+    flags_b = sections.get("## ⚠️ Account flags", "")
+    empties["account flags"] = has_data_row(flags_b) or "Nothing urgent" in flags_b or "✅" in flags_b
+    ia_b = sections.get("## 📢 Internal & Admin", "")
+    empties["internal & admin"] = has_data_row(ia_b) or "quiet" in ia_b.lower() or "Nothing pressing" in ia_b
 
     bad = [k for k, v in empties.items() if not v]
     r.add(3, "Empty states written", not bad,
@@ -255,129 +252,86 @@ def check(text, is_monday, r):
     r.add(5, "No backticked .md where a link belongs", not hits,
           "clean" if not hits else f"{len(hits)} hit(s): {', '.join(hits[:5])}")
 
-    # --- Check 6: no _LATEST.md detail duplicated inline ------------------
-    # The template allows one paragraph per ⚠️ client and no others. The ⚠️ sits
-    # in the client's TABLE ROW, not in the paragraph, so the check is: which
-    # clients are ⚠️, and does any paragraph lead with a client not in that set.
-    ca = sections.get("## 📊 Client Activity Channels", "")
-    warn_codes = set()
-    for ln in ca.split("\n"):
-        s = ln.strip()
-        if s.startswith("|") and "⚠️" in s:
-            for code in re.findall(r"\(([A-Z]{2,4})\)", s):
-                warn_codes.add(code)
-    stray = []
-    for ln in ca.split("\n"):
-        s = ln.strip()
-        if s.startswith("|") or s.startswith("#") or len(s) < 120:
-            continue
-        m = re.match(r"\*\*([A-Z]{2,4})\*\*", s)
-        if m and m.group(1) not in warn_codes:
-            stray.append(m.group(1))
-    r.add(6, "No _LATEST detail duplicated inline", not stray,
-          f"paragraphs match the ⚠️ clients ({', '.join(sorted(warn_codes)) or 'none'})"
-          if not stray
-          else f"paragraph(s) for non-⚠️ client(s): {', '.join(stray)}")
+    # --- Check 6: account flags are bullet lines, not a table ---------------
+    # The ⚠️ Account flags section is a bullet list. A table in this section
+    # means an old Client Activity Channels table crept back in.
+    flags_body = sections.get("## ⚠️ Account flags", "")
+    table_in_flags = any(
+        ln.strip().startswith("|") and ln.strip().endswith("|")
+        and not set(ln.strip().replace("|", "").strip()) <= set("-: ")
+        for ln in flags_body.split("\n")
+    )
+    r.add(6, "Account flags is a bullet list, not a table", not table_in_flags,
+          "no table rows in account flags ✓" if not table_in_flags
+          else "table row(s) found in Account flags — this section is a bullet list")
 
-    # --- Check 7: staleness dates read from footers, not inferred ---------
-    prof = sections.get("## 🔄 Profile Updates Suggested", "")
-    has_date = bool(re.search(r"\d{1,2}\s+\w+|\d{4}-\d{2}-\d{2}|date not recorded", prof))
-    r.add(7, "Profile staleness dates present", has_date or "✅" in prof,
-          "dates or explicit 'date not recorded'" if (has_date or "✅" in prof)
-          else "no parseable date and no 'date not recorded in profile'")
-
-    # --- Check 8: hours basis label present, in whichever form -----------
-    # The ⚠️ "Not the client-facing number" footnote was removed from the OUTPUT
-    # on 7 August 2026 at Lexie's ask: she knows what the figure represents, so
-    # a paragraph of derivation under a four-row table was daily noise. The rule
-    # it carried now lives in SKILL.md Step 1b-ii, where it is enforced instead
-    # of printed. This check therefore only requires the SHORT basis label, and
-    # it now FAILS on the footnote being present, so the paragraph cannot creep
-    # back in one run at a time.
-    one_line = text.count("Lexie's time only, to")
-    expanded_head = text.count("Lexie's time, to")
-    footnote = text.count("Not the client-facing number")
-    if footnote:
-        r.add(8, "Hours basis label present", False,
-              "the ⚠️ 'Not the client-facing number' footnote is back in the brief — "
-              "it was removed 7 Aug 2026; the rule lives in SKILL.md Step 1b-ii, not the output")
-    elif one_line == 1 and expanded_head == 0:
-        r.add(8, "Hours basis label present", True, "one-line form ✓")
-    elif expanded_head >= 1:
-        r.add(8, "Hours basis label present", True, "expanded form, column heading ✓")
-    else:
-        r.add(8, "Hours basis label present", False,
-              f"neither form matched (one-line={one_line}, expanded={expanded_head}) — "
-              "the short basis label is required in both shapes")
-
-    # --- Check 8b: every cap-watch client carries its MTD figure ----------
-    # Added 10 Aug 2026. The one-line form had been printing colours with no
-    # numbers, so Lexie could see whether an account was a problem but not where
-    # she was up to — the question she actually reads this line for. The figures
-    # are already in hand (the colours are derived from them), so a missing one
-    # is a formatting regression, never a data problem. Accepts "3.5/28",
-    # "nil/28" (no time booked yet) and "?/28" (unreadable, flagged on the
-    # health line). See BRIEF_TEMPLATE.md and SKILL.md Step 1b-ii.
-    if hours_body is not None and "Lexie's time only, to" in text:
-        cap = hours_body.split("Cap watch", 1)[-1]
-        # Non-capturing group is load-bearing: with a capture group, findall
-        # returns only the group (the bare code) and throws away the figure this
-        # check exists to read, so every client looked as if it had no figure.
-        codes = re.findall(r"\b(?:GYG|ZM|COT|PBE|AMY|TIC|AG|EH)\b\s*[^·\n]*", cap)
-        missing = [seg.split()[0] for seg in codes
-                   if not re.search(r"(?:\d+(?:\.\d+)?|nil|\?)\s*/\s*28", seg)]
-        if not codes:
-            r.add("8b", "Cap watch MTD figures", False,
-                  "no client codes found after 'Cap watch'")
-        elif missing:
-            r.add("8b", "Cap watch MTD figures", False,
-                  "colour but no X.X/28 figure for: " + ", ".join(missing) +
-                  " — the figure is required for every client, not just the "
-                  "flagged ones (added 10 Aug 2026 at Lexie's ask)")
-        else:
-            r.add("8b", "Cap watch MTD figures", True,
-                  f"{len(codes)} clients, all carry /28 ✓")
-
-    # --- Check 8c: no EAC engagement in the cap watch ----------------------
-    # Added 17 Aug 2026 with the EAC prefix wiring. An Expert Access engagement
-    # is billable time with NO 28-hour cap: the entitlement is 2 or 2.5 hours
-    # for the lifetime of the engagement, so any `TNG X.X/28` is meaningless
-    # whatever the figure, and `nil/28` or `?/28` would read as a real account
-    # sitting at zero. Check 8b cannot catch this, because its code list is
-    # hard-coded to the Assist Core accounts. Codes are read from the ledger
-    # config so a second engagement needs no edit here, and a missing or
-    # unreadable config skips the check rather than failing it: this is a
-    # presentation guard, not an infrastructure one.
-    #
-    # This runs on BOTH shapes of the Hours section, unlike 8b above, which is
-    # gated on the one-line marker because its /28 regex only makes sense there.
-    # The table form is where an EAC row is most likely to appear, since a fifth
-    # row costs nothing to add, so gating this the same way as 8b would leave
-    # the riskier shape unchecked. Where the section carries no "Cap watch"
-    # string at all, the split below returns the whole Hours body, which is the
-    # intended scan area: an EAC code has no business anywhere in a cap table.
+    # --- Check 7: hours section contains billable % --------------------------
+    # New brief (redesigned 7 Oct 2026) always shows weekly billable % in the
+    # hours line. Profile Updates Suggested was removed; this check takes that slot.
     if hours_body is not None:
-        eac_codes = []
-        try:
-            with open(REPO / ".claude" / "scripts" / "hours_ledger_config.json",
-                      encoding="utf-8") as fh:
-                eac_codes = [a["code"] for a in json.load(fh)["accounts"]
-                             if a.get("kind") == "eac"]
-        except Exception:
-            eac_codes = []
-        if eac_codes:
-            cap = hours_body.split("Cap watch", 1)[-1]
-            found = [c for c in eac_codes
-                     if re.search(r"\b%s\b" % re.escape(c), cap)]
-            if found:
-                r.add("8c", "No EAC engagement in cap watch", False,
-                      ", ".join(found) + " appears in the cap watch. An Expert "
-                      "Access engagement has no 28-hour cap, so no /28 figure "
-                      "is meaningful. Report it on its own line under the "
-                      "tally instead")
-            else:
-                r.add("8c", "No EAC engagement in cap watch", True,
-                      "%d EAC engagement(s) correctly absent ✓" % len(eac_codes))
+        has_pct = bool(re.search(r"[Bb]illable\s+\d+%", hours_body))
+        r.add(7, "Hours contains billable %", has_pct,
+              "billable % found ✓" if has_pct
+              else "no 'Billable X%' in hours section — new brief requires weekly billable %")
+
+    # --- Check 8: hours section has weekly pace and Certinia rolling line ---
+    # Redesigned 7 Oct 2026. The old basis-label check looked for "Lexie's time
+    # only, to" from the cap-watch one-liner. The new brief has one hours form:
+    # a weekly pace blockquote plus a Certinia rolling-% line. Check that both
+    # are present. The old "Not the client-facing number" footnote is still banned.
+    footnote = text.count("Not the client-facing number")
+    cap_watch = text.count("Cap watch")
+    if footnote:
+        r.add(8, "Hours form correct", False,
+              "the 'Not the client-facing number' footnote is back — it was removed 7 Aug 2026")
+    elif cap_watch:
+        r.add(8, "Hours form correct", False,
+              "'Cap watch' found — the old per-client cap breakdown was removed 7 Oct 2026; "
+              "hours now shows weekly pace + billable % only")
+    elif hours_body is not None:
+        has_pace = bool(re.search(r"(?:on pace|behind|ahead)", hours_body, re.I))
+        has_certinia = bool(re.search(r"[Cc]ertinia", hours_body))
+        if has_pace and has_certinia:
+            r.add(8, "Hours form correct", True, "weekly pace + Certinia line ✓")
+        else:
+            missing_parts = []
+            if not has_pace:
+                missing_parts.append("weekly pace (on pace / behind / ahead)")
+            if not has_certinia:
+                missing_parts.append("Certinia rolling line")
+            r.add(8, "Hours form correct", False,
+                  "missing: " + ", ".join(missing_parts))
+
+    # --- Check 8b: no per-client /28 cap table in the brief ---------------
+    # The cap watch (per-client MTD figures against 28h) moved to the portfolio
+    # dashboard on 7 Oct 2026. Any X.X/28 in the brief is the old form creeping
+    # back. Fail if found.
+    if hours_body is not None:
+        cap_fractions = re.findall(r"\d+(?:\.\d+)?/28", hours_body)
+        if cap_fractions:
+            r.add("8b", "No per-client cap watch in brief", False,
+                  f"found {len(cap_fractions)} /28 fraction(s) — cap watch moved to the dashboard (7 Oct 2026)")
+        else:
+            r.add("8b", "No per-client cap watch in brief", True,
+                  "no /28 figures in hours section ✓")
+
+    # --- Check 8c: no removed section headings in the brief ---------------
+    # The four sections removed on 7 Oct 2026 must not creep back. Their exact
+    # heading strings are the signal.
+    REMOVED_HEADINGS = [
+        "## 📊 Client Activity Channels",
+        "## 📡 Product Update Radar",
+        "## 🔄 Profile Updates Suggested",
+        "## 📋 Next Actions",
+    ]
+    found_removed = [h for h in REMOVED_HEADINGS if h in text]
+    if found_removed:
+        r.add("8c", "No removed sections present", False,
+              "removed section(s) found: " + ", ".join(found_removed) +
+              " — these moved to the portfolio dashboard on 7 Oct 2026")
+    else:
+        r.add("8c", "No removed sections present", True,
+              "none of the four removed sections present ✓")
 
     # --- Check 9: email ages business-day banded --------------------------
     # Count the AGE ROWS, not the 🚨 glyph. An age row is any Email-table row
@@ -475,7 +429,7 @@ def check(text, is_monday, r):
     # hold whose review date has passed is raised as a decision to make.
     HOLD_PREFIX = re.compile(r"(?:\*\*|\||^|\s)Hold\s*:", re.I)
     hold_hits = []
-    for head in ("## 📋 Next Actions", "## 🎯 Top Priorities Today"):
+    for head in ("## ⚠️ Account flags", "## 🎯 Top Priorities Today"):
         body = sections.get(head, "")
         for n, line in enumerate(body.split("\n"), 1):
             if HOLD_PREFIX.search(line):
@@ -519,17 +473,17 @@ def check(text, is_monday, r):
     # August 2026)" appeared three times in one brief, all three about the same
     # fact. The audit trail belongs in the profile, not in tomorrow's brief.
     REMOVED_STANDING = {
+        # Original removals (pre-redesign)
         "This link is the ONLY place": "the email link's self-explanation",
-        "Every row is email-sourced": "the radar source-tag note",
-        "The `(HC)` tag was dropped": "the radar (HC) history note",
-        "No account is named in a row": "check 11's rule, printed as output",
-        "never edits profiles automatically": "the profile-section disclaimer",
-        "announcements row is ONE row": "the announcements build rationale",
-        "Tick at the source": "the tick-at-source how-to",
-        "EAC row is present only while": "the EAC row rationale",
-        "One task per area": "the Next Actions scope note",
-        "Different question from Next Actions": "the Top Priorities scope note",
         "Compiled by Drax. Sources:": "the footer source list",
+        # 7 Oct 2026 redesign removals — these sections are gone from the brief
+        "Every row is email-sourced": "radar source-tag note (section removed)",
+        "No account is named in a row": "radar check 11 rule (section removed)",
+        "never edits profiles automatically": "profile-section disclaimer (section removed)",
+        "One task per area": "Next Actions scope note (section removed)",
+        "Different question from Next Actions": "Top Priorities scope note (section removed)",
+        "Cap watch (Lexie": "old cap-watch basis label (moved to dashboard 7 Oct 2026)",
+        "(corrected": "correction note — belongs in profile, never in the brief",
     }
     back = [why for frag, why in REMOVED_STANDING.items() if frag in text]
 
@@ -619,7 +573,8 @@ def main():
             print(f"❌ {r.failed} mechanical check(s) FAILED — fix and re-run before finishing.")
         else:
             print("✅ All mechanical checks pass (1-9, 8b, 8c, 12-14). Still to do by hand: "
-                  "check 10 (named-owner test) and check 11 (radar column check).")
+                  "check 10 (named-owner test — every action item names its owner) and "
+                  "check 11 (account flags — no flag names an account outside its source).")
     return 1 if r.failed else 0
 
 
