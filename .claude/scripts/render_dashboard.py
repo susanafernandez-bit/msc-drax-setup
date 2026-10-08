@@ -271,18 +271,26 @@ def activity_card(acct):
 def radar_card(acct):
     radar = acct.get("radar")
     if not radar:
-        body = ('<div class="activity-box">Radar storage not built yet. The brief gathers '
-                'matched updates; per-account storage (radar_latest.json) lands with the '
-                'dashboard wiring.</div>')
+        body = ('<div class="activity-box">No radar file yet. The brief writes '
+                'radar_latest.json per account on every run; the first file arrives '
+                'at the next brief.</div>')
     else:
         rows = []
         for item in radar if isinstance(radar, list) else radar.get("items", []):
+            link = item.get("link")
+            head = (f'<a href="{e(link)}" style="color:inherit;text-decoration:none">'
+                    f'<strong>{e(item.get("update"))}</strong></a>') if link else \
+                   f'<strong>{e(item.get("update"))}</strong>'
             rows.append(
                 f'<div class="radar-row"><div class="radar-update">'
-                f'<strong>{e(item.get("update"))}</strong> — {e(item.get("why", ""))}</div>'
+                f'{head} — {e(item.get("why", ""))}</div>'
                 f'<div class="radar-rel">{e(item.get("relevance", ""))}</div>'
                 f'<div class="radar-move">{e(item.get("move", ""))}</div></div>')
-        body = "".join(rows) or '<div class="activity-box">no matches in the window</div>'
+        as_at = radar.get("as_at") if isinstance(radar, dict) else None
+        empty = '<div class="activity-box">no matches in the window</div>'
+        body = "".join(rows) or empty
+        if as_at:
+            body += f'<div class="hours-note" style="margin-top:6px">as at {e(as_at)}</div>'
     return card("Product radar · matched updates", body)
 
 

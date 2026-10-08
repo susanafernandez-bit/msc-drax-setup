@@ -89,11 +89,22 @@ python3 .claude/scripts/brief_utilisation.py
 
 The floor is 60%, set in `brief_utilisation.py` to match the published account under-utilisation threshold. Change it there.
 
-## Step 1d: Product Update Radar (email only)
+## Step 1d: Product Update Radar
 
-**The radar's only source is a dedicated email query.** Do NOT call `helpcentre_radar.py` and do not read the help centre by any other route (the API gives no true publication date, so it silently reported about half of what published). Do not read a product-announcements Slack channel either (it was truncated on most reads). The radar has no source but email.
+**Two sources, merged.** A dedicated email query (sender addresses and the query itself live in the live skill file) plus the product announcements channel, read by the `product-radar-scanner` agent in the Step 2 batch, never by a direct read: the channel's volume belongs in the agent's own context. Do NOT call `helpcentre_radar.py` and do not read the help centre by any other route (the API gives no true publication date, so it silently reported about half of what published).
 
-Match product update / announcement emails to the clients who care, so the consultant can share them or prep for future conversations. Use the client interest map (`Claude | Admin/client-interests.md`) to match. For each match, suggest a move: share with client / read for own prep / note only, with a one-line "why" from the interest map context.
+Match both legs against the client interest map (`Claude | Admin/client-interests.md`). A match from either leg is a match; merge by announcement, not by leg. For each match, suggest a move: share with client / read for own prep / note only, with a one-line "why" from the interest map context. Non-matches are dropped.
+
+**Write the merged result to a per-account storage file, not to the brief**: `Claude | BoB/[NN CB | CLIENT]/CB_[CODE] | Profile/radar_latest.json`, replaced whole each run:
+
+```json
+{"as_at": "D Month YYYY", "window": "start to end",
+ "items": [{"update": "...", "why": "...", "relevance": "🔥/📌/⚪",
+            "move": "share with client / read for own prep / note only",
+            "link": "Slack permalink, omitted where the channel leg did not see it"}]}
+```
+
+One file per account row in the interest map, including zero-match accounts (`"items": []` with the date set), so "checked today, nothing matched" is distinguishable from "not checked". Machine-only store: never appended, never hand-edited. The portfolio dashboard (`gather_dashboard.py`) reads these files.
 
 **A verifiable question with a stated source is worth raising; an unverified list of account names is not.** Keep worked examples in the live skill file, not here.
 
