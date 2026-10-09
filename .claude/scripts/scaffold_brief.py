@@ -20,23 +20,20 @@ the big file, the session sees only what it needs.
 
 What it does:
   1. Reads the fenced ```markdown block out of BRIEF_TEMPLATE.md.
-  2. Drops the alternative Hours form that today does not use, so the written
-     file carries exactly one of the two valid shapes (check 2 fails on both).
-  3. Drops the 🏆 Last Week's Wins section Tue-Fri, heading and rule together.
-  4. Drops the two conditional blockquotes unless told to keep them.
-  5. Stamps the date and time from the system clock (see stamp_clock below).
-  6. Writes the result to DAILY_BRIEF.md, and prints the placeholder inventory
+  2. Drops the 🏆 Last Week's Wins section Tue-Fri, heading and rule together.
+  3. Drops the two conditional blockquotes unless told to keep them.
+  4. Stamps the date and time from the system clock (see stamp_clock below).
+  5. Writes the result to DAILY_BRIEF.md, and prints the placeholder inventory
      so the run knows exactly what it has to fill.
 
-What it deliberately does NOT do: decide anything. Which Hours form, whether the
+What it deliberately does NOT do: decide anything. Whether the
 health-note or pack blockquote is due, what goes in a placeholder — all
 judgement, all still the model's. This script only draws the form, and fills the
 three blanks that are a clock reading rather than a judgement.
 
 Usage:
     python3 .claude/scripts/scaffold_brief.py                    # default
-    python3 .claude/scripts/scaffold_brief.py --hours expanded   # table form
-    python3 .claude/scripts/scaffold_brief.py --health-note --packs
+    python3 .claude/scripts/scaffold_brief.py --health-note --packs --utilisation
     python3 .claude/scripts/scaffold_brief.py --stdout           # print, no write
     python3 .claude/scripts/scaffold_brief.py --json             # inventory only
 
@@ -225,7 +222,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", choices=("default", "expanded"),
                     default="default",
-                    help="which Hours form to keep (Step 1b-ii decides)")
+                    help="accepted but ignored: one Hours form since 7 Oct 2026")
     ap.add_argument("--health-note", action="store_true",
                     help="keep the ⏰ health-notes blockquote (Step 2f decides)")
     ap.add_argument("--packs", action="store_true",

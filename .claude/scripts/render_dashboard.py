@@ -454,7 +454,7 @@ def utilisation_tile(snap):
         internal = (cats.get("admin", 0.0) + cats.get("internal", 0.0)
                     + cats.get("training", 0.0) + cats.get("customer-travel", 0.0))
         lines = [f"<strong style='color:var(--text-secondary)'>Wk {human(week)} breakdown</strong><br>",
-                 f"BoB accounts: {fmt_h(bob)}<br>",
+                 f"BoB: {fmt_h(bob)}<br>",
                  f"Non-BoB: {fmt_h(nb_total)}{sub}<br>",
                  f"Internal / Admin: {fmt_h(internal)}"]
         breakdown = ('<div style="margin-top:8px;padding-top:8px;border-top:1px solid '

@@ -269,7 +269,9 @@ def check(text, is_monday, r):
     # New brief (redesigned 7 Oct 2026) always shows weekly billable % in the
     # hours line. Profile Updates Suggested was removed; this check takes that slot.
     if hours_body is not None:
-        has_pct = bool(re.search(r"[Bb]illable\s+\d+%", hours_body))
+        # Accepts both orders ("Billable 84%" and "84% billable"), since the
+        # 9 Oct 2026 key-value table phrases the cell percent-first.
+        has_pct = bool(re.search(r"[Bb]illable\s+\d+%|\d+%\s*[Bb]illable", hours_body))
         r.add(7, "Hours contains billable %", has_pct,
               "billable % found ✓" if has_pct
               else "no 'Billable X%' in hours section — new brief requires weekly billable %")
