@@ -6,17 +6,26 @@ file (Claude | Admin/dashboard_snapshot.json). The render step
 (render_dashboard.py) reads the snapshot and writes the HTML, so gathering and
 display stay separable and a future UI can read the same snapshot.
 
-Sources, per the 7-8 Oct 2026 design (agent-roadmap.md):
-  - account profiles: health line, the five markers, staleness stamps
+Sources, per the 7-9 Oct 2026 design (agent-roadmap.md):
+  - account profiles: health line, the seven markers (Live now, Emerging,
+    Top risk, Renewal, Entitlements, Zendesk team, Key contacts), staleness
+    stamps
   - Salesforce exports (refresh_salesforce_hours.py): all-resources hours
     per Assist Core milestone, per account
   - Certinia personal utilisation CSV: Lexie's hours per project per week,
     plus the rolling 4-week billable % (reuses brief_utilisation's rule)
-  - hours ledger store: Lexie's calendar month-to-date per account
+  - hours ledger store: Lexie's calendar month-to-date per account, and for
+    instance-split accounts (GYG) the per-instance split from the stored
+    row titles, current and previous month
+  - the month's calendar (/tmp/brief_calendar.json, present after a brief
+    run): the booked line for the capacity card, ALL billable bookings
+    including EAC and non-BoB, classified by hours_ledger's day_rows so
+    the billable rule lives in one place only
   - DELIVERABLES.md: health notes and monthly pack cells
   - _LATEST.md: latest other-people Slack activity per account
   - radar_latest.json per account, if the brief has written it
-  - harvest_tasks.py --scan-open --json: open task rows per account
+  - harvest_tasks.py --scan-open --json: open task rows per account, plus
+    the watch rows for the muted Watching group
 
 The account registry lives in dashboard_config.json (local, personalised);
 this script stays generic so it can ship.
@@ -46,6 +55,12 @@ from brief_utilisation import (  # noqa: E402
     read_rows as util_read_rows,
     rolling_four_weeks,
 )
+import hours_ledger as HL  # noqa: E402  day_rows: the one billable classifier
+from email_age import nsw_holidays  # noqa: E402  one NSW holiday list, one owner
+
+WORKDAY_HOURS = 7.5
+NSW_HOLIDAYS = nsw_holidays()
+INTERNAL_CATEGORIES = ("admin", "internal", "training", "customer-travel")
 
 CONFIG = json.loads((SCRIPT_DIR / "dashboard_config.json").read_text(encoding="utf-8"))
 BOB = ROOT / "Claude | BoB"
@@ -80,8 +95,14 @@ def parse_slack_registry():
             {"name": name, "id": cid, "type": cells[4] if len(cells) > 4 else ""})
     return channels
 
-MARKERS = ("Live now", "Top risk", "Renewal", "Zendesk team", "Key contacts")
+MARKERS = ("Live now", "Emerging", "Top risk", "Renewal", "Entitlements",
+           "Zendesk team", "Key contacts")
 MARKER_RE = re.compile(r"^\*\*(" + "|".join(MARKERS) + r"):\*\* (.*?) · _as at (.*?)_$")
+# Block form (Top risk, 12 Oct 2026): bare marker line, "- " bullets, then
+# the as-at date on its own line. Bullets are stored newline-joined with the
+# "- " prefix stripped, so single-line and block markers read the same way.
+MARKER_HEAD_RE = re.compile(r"^\*\*(" + "|".join(MARKERS) + r"):\*\*$")
+MARKER_DATE_RE = re.compile(r"^· ?_as at (.*?)_$")
 HEALTH_RE = re.compile(r"^\*\*Assist Health: (.+?)\*\*(.*?)$")
 HUMAN_DATE_RE = re.compile(r"(\d{1,2}) (\w+) (\d{4})")
 MONTHS = {m.lower(): i for i, m in enumerate(
@@ -110,7 +131,10 @@ def parse_profile(acct):
     if not path.exists():
         return {"error": f"profile not found: {path}"}
     out = {"markers": {}, "marker_dates": {}}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    lines = path.read_text(encoding="utf-8").splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
         if line.startswith("**Assist Health:") and "health" not in out:
             m = HEALTH_RE.match(line.strip())
             rating, tail = m.group(1).strip(), m.group(2)
@@ -124,29 +148,64 @@ def parse_profile(acct):
                  or re.search(r"as at (\d{1,2} \w+ \d{4})", tail))
             d = human_date(d.group(1)) if d else human_date(tail) or human_date(rating)
             out["health_as_at"] = d.isoformat() if d else None
-        else:
-            m = MARKER_RE.match(line.strip())
-            if m:
-                key, val, date = m.groups()
-                out["markers"][key] = val
-                out["marker_dates"][key] = date
+            i += 1
+            continue
+        m = MARKER_RE.match(line.strip())
+        if m:
+            key, val, date = m.groups()
+            out["markers"][key] = val
+            out["marker_dates"][key] = date
+            i += 1
+            continue
+        hm = MARKER_HEAD_RE.match(line.strip())
+        if hm:
+            key = hm.group(1)
+            bullets, date = [], None
+            j = i + 1
+            while j < len(lines):
+                nxt = lines[j].strip()
+                if nxt.startswith("- "):
+                    bullets.append(nxt[2:].strip())
+                    j += 1
+                    continue
+                dm = MARKER_DATE_RE.match(nxt)
+                if dm:
+                    date = dm.group(1)
+                    j += 1
+                break
+            if bullets:
+                out["markers"][key] = "\n".join(bullets)
+                if date:
+                    out["marker_dates"][key] = date
+            i = j
+            continue
         if line.startswith("_Last major profile update:") and "profile_updated" not in out:
             d = human_date(line)
             out["profile_updated"] = d.isoformat() if d else None
         if line.startswith("_Product announcements checked:") and "announcements_checked" not in out:
             d = human_date(line)
             out["announcements_checked"] = d.isoformat() if d else None
+        i += 1
     return out
 
 
 def parse_sf(acct):
     folder = BOB / acct["folder"] / acct["sf_folder"]
+    out = {"as_at": None, "months": {}, "milestone_ends": {}}
+    # Companion account-facts JSON from the weekly refresh: ARR off the
+    # Account record plus the Assist term end, for the entitlements card.
+    facts_files = sorted(folder.glob(f"{acct['code']}_account_as_at_*.json"))
+    if facts_files:
+        try:
+            out["account_facts"] = json.loads(facts_files[-1].read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            pass
     files = sorted(folder.glob("*_Salesforce_as_at_*.csv"))
     if not files:
-        return {"as_at": None, "months": {}, "milestone_ends": {}}
+        return out
     path = files[-1]
     as_at = re.search(r"as_at_(.+)$", path.stem).group(1)
-    months, ends = {}, {}
+    months, ends, resources = {}, {}, {}
     with open(path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             ms = (r.get("Milestone") or "").strip()
@@ -161,9 +220,15 @@ def parse_sf(acct):
             end = (r.get("Milestone End") or "").strip()
             if end:
                 ends[n] = end
-    return {"as_at": as_at,
-            "months": {str(k): round(v, 2) for k, v in sorted(months.items())},
-            "milestone_ends": ends}
+            name = (r.get("Resource") or "").strip()
+            if name:
+                res = resources.setdefault(n, {})
+                res[name] = round(res.get(name, 0.0) + h, 2)
+    out.update({"as_at": as_at,
+                "months": {str(k): round(v, 2) for k, v in sorted(months.items())},
+                "milestone_ends": ends,
+                "resources": {str(k): v for k, v in sorted(resources.items())}})
+    return out
 
 
 def current_and_prev(sf, today):
@@ -343,7 +408,15 @@ def asana_boards():
     cards, warnings = {}, []
     for label in labels:
         cmd = [sys.executable, str(SCRIPT_DIR / "asana_create.py"), "list", label, "--json"]
-        res = subprocess.run(cmd, capture_output=True, text=True)
+        # 12 Oct 2026: the scheduled brief was killed at the 40-minute watchdog,
+        # most likely on an Asana board read hanging under the intermittent SSL
+        # certificate fault. The dashboard is best-effort, so a board read that
+        # hangs warns and moves on rather than holding the whole run.
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        except subprocess.TimeoutExpired:
+            warnings.append(f"Asana board {label} unreadable (timed out after 90s)")
+            continue
         if res.returncode != 0:
             warnings.append(f"Asana board {label} unreadable")
             continue
@@ -377,6 +450,175 @@ def task_rows(harvest, code, limit=3):
     return []
 
 
+def watch_rows(harvest, code, limit=24):
+    """Watch task rows for the muted Watching group. The watch flag lives in
+    the task rows (owned by others), never in the profile markers; the card
+    IDs inside the row text are what the render matches to the Asana lookup
+    for status, date and link."""
+    for src in (harvest or {}).get("sources", []):
+        if src.get("code") != code:
+            continue
+        rows = [r for r in src.get("open", []) if r.get("watch")]
+        out = []
+        for r in rows[:limit]:
+            text = re.sub(r"\*\*(.+?)\*\*", r"\1", r.get("text") or r.get("full", ""))
+            out.append({"text": text, "owner": r.get("owner"),
+                        "due": r.get("due_raw"),
+                        "cards": sorted(set(ASANA_ID_RE.findall(text)))})
+        return out
+    return []
+
+
+def month_working_days(month):
+    first = dt.date.fromisoformat(month + "-01")
+    if first.month == 12:
+        last = dt.date(first.year, 12, 31)
+    else:
+        last = dt.date(first.year, first.month + 1, 1) - dt.timedelta(days=1)
+    return [first + dt.timedelta(days=i) for i in range((last - first).days + 1)
+            if (first + dt.timedelta(days=i)).weekday() < 5
+            and (first + dt.timedelta(days=i)) not in NSW_HOLIDAYS]
+
+
+def prev_month_str(month):
+    y, m = map(int, month.split("-"))
+    return "%04d-%02d" % (y - (m == 1), (m - 2) % 12 + 1)
+
+
+def internal_share(rows, weeks):
+    """Internal/admin share of Lexie's own actuals over the rolling window,
+    history not calendar. The same categories the utilisation tile groups as
+    Internal / Admin."""
+    internal = bill = 0.0
+    for r in rows or []:
+        if r.get("Week Start") not in weeks:
+            continue
+        h = float(r.get("Hours") or 0)
+        if r.get("Category") in INTERNAL_CATEGORIES:
+            internal += h
+        else:
+            bill += h
+    return round(internal / (internal + bill) * 100, 1) if (internal + bill) else None
+
+
+def booked_hours(cal_path, month, today, cfg):
+    """ALL billable bookings from today to month-end, every account including
+    EAC and non-BoB. Classified by hours_ledger.day_rows so the billable rule
+    (C| prefix or account-named, any organiser, unaccepted invites out) is
+    written in exactly one place."""
+    events = HL.parse_events(json.loads(cal_path.read_text(encoding="utf-8")))
+    by_date = {}
+    for ev in events:
+        s, _ = HL.event_times(ev)
+        if s is None:
+            continue
+        d = s.date()
+        if d.isoformat()[:7] != month or d < today:
+            continue
+        by_date.setdefault(d, []).append(ev)
+    booked, per_code = 0.0, {}
+    for d, evs in sorted(by_date.items()):
+        rows, _, _, _ = HL.day_rows(evs, cfg)
+        for r in rows:
+            booked += r["hours"]
+            per_code[r["code"]] = round(per_code.get(r["code"], 0.0) + r["hours"], 2)
+    return round(booked, 2), per_code
+
+
+def capacity_block(month, today, util_rows, window_weeks, cal_path, ledger_cfg):
+    """The Your-capacity card: working time, elapsed, left, the internal hold
+    (rolling Certinia split), booked (all billable bookings incl. EAC and
+    non-BoB; C| prep blocks are billable so they sit in booked, never in the
+    hold), and free. Free = working time left - internal hold - booked, each
+    hour subtracted once. Without the month's calendar (an ad hoc rebuild),
+    booked and free are skipped with a warning rather than invented."""
+    wd = month_working_days(month)
+    total = round(len(wd) * WORKDAY_HOURS, 2)
+    elapsed = round(len([d for d in wd if d < today]) * WORKDAY_HOURS, 2)
+    left = round(len([d for d in wd if d >= today]) * WORKDAY_HOURS, 2)
+    hold_pct = internal_share(util_rows, window_weeks)
+    hold = round(left * hold_pct / 100, 2) if hold_pct is not None else None
+    booked = per_code = free = committed = None
+    if cal_path.exists():
+        booked, per_code = booked_hours(cal_path, month, today, ledger_cfg)
+        if hold is not None:
+            free = round(left - hold - booked, 2)
+            client_time = left - hold
+            committed = round(booked / client_time * 100, 1) if client_time else None
+    return {"month": month, "working_days": len(wd), "working_time": total,
+            "elapsed_hours": elapsed, "elapsed_days": len([d for d in wd if d < today]),
+            "left_hours": left, "left_days": len([d for d in wd if d >= today]),
+            "hold_pct": hold_pct, "hold_hours": hold,
+            "booked": booked, "booked_by_code": per_code,
+            "free": free, "committed_pct": committed,
+            "holidays": [f"{name} {d.strftime('%-d %b')}"
+                         for d, name in sorted(NSW_HOLIDAYS.items())
+                         if d.isoformat()[:7] == month]}
+
+
+def ledger_store_rows(acct, month):
+    path = (BOB / acct["folder"] / acct["sf_folder"].split("/")[0]
+            / "Monthly Ledgers" / ".store" / f"{month}-{acct['code']}.json")
+    if not path.exists():
+        return []
+    store = json.loads(path.read_text(encoding="utf-8"))
+    rows = []
+    for day in sorted(store.get("days", {})):
+        rows.extend(store["days"][day].get("rows", []))
+    return rows
+
+
+def instance_split(acct, month, markers):
+    """Per-instance split for accounts whose instances are listed in the
+    config (GYG). Instance rows carry Lexie's own time only (the stored row
+    titles name the instance on every multi-instance booking), current and
+    previous month; the pool row (rendered from the account-level figures)
+    carries the all-resources figure and the projection. Marker segments are
+    attributed by the same tokens for the per-instance stream counts."""
+    insts = acct.get("instances")
+    if not insts:
+        return None
+
+    def attribute(text):
+        for inst in insts:
+            for tok in inst["tokens"]:
+                if re.search(r"\b%s\b" % re.escape(tok), text):
+                    return inst["code"]
+        return None
+
+    def hours_by_instance(rows):
+        out, unmatched = {}, 0.0
+        for r in rows:
+            code = attribute(r.get("activity") or "")
+            if code:
+                out[code] = round(out.get(code, 0.0) + r.get("hours", 0.0), 2)
+            else:
+                unmatched = round(unmatched + r.get("hours", 0.0), 2)
+        return out, unmatched
+
+    cur_rows = ledger_store_rows(acct, month)
+    prev_rows = ledger_store_rows(acct, prev_month_str(month))
+    cur_by, cur_unmatched = hours_by_instance(cur_rows)
+    prev_by, prev_unmatched = hours_by_instance(prev_rows)
+
+    out = []
+    for inst in insts:
+        segs_a, segs_e = [], []
+        for seg in (markers.get("Live now") or "").split(";"):
+            if seg.strip() and attribute(seg) == inst["code"]:
+                segs_a.append(seg.strip())
+        for seg in (markers.get("Emerging") or "").split(";"):
+            if seg.strip() and attribute(seg) == inst["code"]:
+                segs_e.append(seg.strip())
+        out.append({"code": inst["code"], "name": inst["name"],
+                    "note": inst.get("note", ""),
+                    "hours_cur": cur_by.get(inst["code"]),
+                    "hours_prev": prev_by.get(inst["code"]),
+                    "active": segs_a, "emerging": segs_e})
+    return {"instances": out, "hours_unmatched_cur": round(cur_unmatched, 2),
+            "hours_unmatched_prev": round(prev_unmatched, 2)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(OUT_DEFAULT))
@@ -393,8 +635,10 @@ def main():
     # Certinia: rolling utilisation + per-project weeks
     upath = util_latest_csv()
     util_weeks = {}
+    util_rows = None
     if upath:
         rows = util_read_rows(upath)
+        util_rows = rows
         snap["certinia_as_at"] = re.search(r"as_at_(.+)", upath.stem).group(1)
         bill, work, weeks, driver, driver_rate = rolling_four_weeks(rows, today)
         snap["utilisation"] = {
@@ -426,15 +670,35 @@ def main():
     if fc_warn:
         snap["warnings"].append(fc_warn)
 
+    # Your-capacity card (9 Oct design): working time and the internal hold
+    # need no calendar; booked and free need the month's calendar, present
+    # after a brief run, so an ad hoc rebuild skips them with a warning.
+    cal_path = Path("/tmp/brief_calendar.json")
+    snap["capacity"] = capacity_block(
+        args.month, today, util_rows,
+        (snap.get("utilisation") or {}).get("window_weeks"),
+        cal_path, HL.load_config())
+    if snap["capacity"]["booked"] is None:
+        snap["warnings"].append(
+            "capacity booked/free skipped: no /tmp/brief_calendar.json (present after a brief run)")
+
     # Non-BoB Certinia hours (last two weeks per entry, plus this/last month)
     for nb in CONFIG.get("nonbob", []):
         if not nb.get("util_matches"):
             continue
+        # Read rows, not project names, so EAC-box rows can be excluded: the
+        # customer can carry both a closed EAC project and the project Lexie
+        # bills against now (TNG), and the closed box's hours belong on the
+        # EAC tab, never on the resource card.
         weeks = {}
-        for proj, wsh in util_weeks.items():
-            if any(s.lower() in proj.lower() for s in nb["util_matches"]):
-                for ws, h in wsh.items():
-                    weeks[ws] = weeks.get(ws, 0.0) + h
+        for r in util_rows:
+            if (r.get("Category") or "") == "eac":
+                continue
+            proj = r.get("Project") or ""
+            if not any(s.lower() in proj.lower() for s in nb["util_matches"]):
+                continue
+            ws = r.get("Week Start")
+            weeks[ws] = weeks.get(ws, 0.0) + float(r.get("Hours") or 0)
         last2 = sorted(weeks)[-2:]
         nb["certinia_weeks"] = [{"week": w, "hours": round(weeks[w], 2)} for w in last2]
         months = {}
@@ -448,6 +712,15 @@ def main():
             nb["tasks"] = task_rows(harvest, nb["task_source"], limit=4)
         if nb.get("profile_path"):
             nb["profile_path"] = str((ROOT / nb["profile_path"]).resolve())
+            # Markers from the engagement profile, so the capacity tab's
+            # outside-the-book rows show the same streams split.
+            nb["markers"], nb["marker_dates"] = {}, {}
+            if Path(nb["profile_path"]).exists():
+                for line in Path(nb["profile_path"]).read_text(encoding="utf-8").splitlines():
+                    m = MARKER_RE.match(line.strip())
+                    if m:
+                        nb["markers"][m.group(1)] = m.group(2)
+                        nb["marker_dates"][m.group(1)] = m.group(3)
 
     snap["asana"], asana_warns = asana_boards()
     snap["warnings"].extend(asana_warns)
@@ -458,13 +731,17 @@ def main():
     slack_channels = parse_slack_registry()
 
     for acct in CONFIG["accounts"]:
-        entry = {k: acct[k] for k in ("code", "name", "sub")}
+        entry = {k: acct.get(k) for k in ("code", "name", "sub", "arr", "cadence")}
         entry["sf"] = parse_sf(acct)
         cur, prev = current_and_prev(entry["sf"], today)
         entry["sf_current"] = cur
         entry["sf_prev"] = prev
+        entry["sf_resources"] = (entry["sf"].get("resources", {}).get(str(cur))
+                                 if cur is not None else None)
         entry["ledger"] = ledger_mtd(acct, args.month)
         entry.update(parse_profile(acct))
+        entry["watch"] = watch_rows(harvest, acct["code"])
+        entry["instances"] = instance_split(acct, args.month, entry.get("markers", {}))
         entry["certinia_weeks"] = certinia_weeks(acct, util_weeks)
         entry["forecast"] = fc.get(acct["code"])
         entry["latest"] = parse_latest(acct)
@@ -481,11 +758,18 @@ def main():
         if c.get("profile_path"):
             c["profile_path"] = str((ROOT / c["profile_path"]).resolve())
     for c in eac.get("closed", []):
-        if c.get("util_matches") and util_weeks:
+        # EAC box hours only: rows the classifier tags "eac". Matching on the
+        # customer name alone sweeps in their other projects (TNG's resource
+        # engagement doubled the closed card to 11h when the CSV refreshed,
+        # 12 Oct), because an EAC customer can carry non-EAC Certinia projects.
+        if c.get("util_matches") and util_rows:
             tot = 0.0
-            for proj, wsh in util_weeks.items():
+            for r in util_rows:
+                if (r.get("Category") or "") != "eac":
+                    continue
+                proj = r.get("Project") or ""
                 if any(s.lower() in proj.lower() for s in c["util_matches"]):
-                    tot += sum(wsh.values())
+                    tot += float(r.get("Hours") or 0)
             c["logged_hours"] = round(tot, 2)
     label = eac.get("asana_label")
     if label:

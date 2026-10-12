@@ -35,9 +35,25 @@ def e(s):
     return html.escape(str(s or ""), quote=True)
 
 
+def stacked(text):
+    """Marker text as stacked bullet lines: a multi-line marker value (the
+    Top risk bullet block, 12 Oct 2026) renders one line per bullet; a
+    single-line value renders unchanged."""
+    lines = [l.strip() for l in str(text or "").split("\n") if l.strip()]
+    if len(lines) <= 1:
+        return e(text or "")
+    return ('<div class="stacked">'
+            + "".join(f"<div>{e(l)}</div>" for l in lines) + "</div>")
+
+
 def fmt_h(x):
     x = x or 0.0
     return f"{x:g}h"
+
+
+def fmt_opt(x):
+    """fmt_h that keeps None visible as an em dash, never a confident 0h."""
+    return f"{x:g}h" if x is not None and x != "" else "—"
 
 
 def pct(h, cap=CAP):
@@ -112,12 +128,13 @@ def health_banner(acct):
         lab += " · rating not recorded"
     return (f'<div class="health-banner {cls}">'
             f'<div class="hb-label">{e(lab)}</div>'
-            f'<div class="hb-reason">{e(reason)}</div></div>')
+            f'<div class="hb-reason">{stacked(reason)}</div></div>')
 
 
-def frow(key, val, warn=False):
+def frow(key, val, warn=False, strong=False):
+    cls = "fval" + (" warn" if warn else "") + (" strong-val" if strong else "")
     return (f'<div class="frow"><span class="fkey">{e(key)}</span>'
-            f'<span class="fval{" warn" if warn else ""}">{e(val)}</span></div>')
+            f'<span class="{cls}">{e(val)}</span></div>')
 
 
 def team_card(acct):
@@ -152,86 +169,10 @@ def card(title, body, extra_head="", title_html=None):
             f'<div class="scard-body">{body}</div></div>')
 
 
-def hours_card(acct, month_label):
-    sf = acct["sf"]
-    months, ends = sf["months"], sf["milestone_ends"]
-    cur, prev = acct.get("sf_current"), acct.get("sf_prev")
-    ledger = acct.get("ledger", {})
-    rows = []
-    if cur is not None:
-        h = months.get(str(cur), 0.0)
-        p = pct(h)
-        end = human(ends.get(str(cur), ""))
-        fig = f"{fmt_h(h)} SF · {fmt_h(ledger.get('hours'))} Lexie · {r0(p)}% · ends {end}"
-        rows.append(hours_row(f"Month {cur} ({month_label})",
-                              f'width:{r0(min(p, 100))}%', bar_class(p), fig))
-    else:
-        fig = f"{fmt_h(ledger.get('hours'))} Lexie · new SF project pending"
-        rows.append(hours_row(f"{month_label} (no open milestone)", 'width:2%', "safe", fig))
-    if prev is not None:
-        h = months.get(str(prev), 0.0)
-        p = pct(h)
-        fig = f"{fmt_h(h)} closed · {r0(p)}%"
-        over = p > 100
-        rows.append(hours_row(f"Month {prev} ✓", f'width:{min(p, 100):.0f}%',
-                              bar_class(p), fig, over=over))
-    body = (f'<div style="margin-bottom:14px">'
-            f'<div style="font-size:11px;font-weight:600;text-transform:uppercase;'
-            f'letter-spacing:0.4px;color:var(--text-muted);margin-bottom:8px">'
-            f'Salesforce · all resources · Assist Core only</div>{"".join(rows)}</div>')
-    body += projection_block(acct)
-    certs = []
-    for w in acct.get("certinia_weeks", []):
-        h = w["hours"]
-        certs.append(hours_row(f"Wk {human(w['week'])}",
-                               f'width:{min(h / DAY * 100, 100):.0f}%',
-                               "warn" if h >= DAY else "safe", f"{fmt_h(h)} of week"))
-    body += (f'<div><div style="font-size:11px;font-weight:600;text-transform:uppercase;'
-             f'letter-spacing:0.4px;color:var(--text-muted);margin-bottom:8px">'
-             f'Certinia · Lexie only</div>{"".join(certs)}'
-             f'<div class="hours-note">Certinia weeks show Lexie\'s personal hours on this '
-             f'account. Salesforce above is total account consumption, all resources.</div></div>')
-    return card("Hours", body)
-
-
 def hours_row(label, width_style, cls, fig, over=False):
     return (f'<div class="hours-row"><span class="hours-label-cell">{e(label)}</span>'
             f'<div class="bar-wrap"><div class="bar-fill {cls}" style="{width_style}"></div></div>'
             f'<span class="hours-fig{" over" if over else ""}">{e(fig)}</span></div>')
-
-
-def projection_block(acct):
-    """Forward-looking line on the hours card, from hours_ledger's forecast:
-    spent (all resources) + Lexie's booked + ad-hoc estimate + others' stored
-    estimate, against the 28. The early-month guard speaks instead of a
-    number, because a day-3 projection is a guess in a number's clothes."""
-    fc = acct.get("forecast")
-    if not fc or fc.get("is_eac"):
-        return ""
-    if fc.get("early_guard") or fc.get("projected") is None:
-        return ('<div class="hours-note" style="margin-top:10px">'
-                'Projection: too early this month (guard lifts once enough working days '
-                'have elapsed).</div>')
-    proj = fc["projected"]
-    budget = fc.get("budget") or 28
-    parts = []
-    if fc.get("known_remaining"):
-        parts.append(f"{fmt_h(fc['known_remaining'])} booked")
-    if fc.get("adhoc_est"):
-        parts.append(f"~{fmt_h(fc['adhoc_est'])} est")
-    if fc.get("others_est_hours"):
-        stale = " · may be stale" if fc.get("others_est_stale") else ""
-        parts.append(f"{fmt_h(fc['others_est_hours'])} others est "
-                     f"({fc.get('others_est_note', '')}, as at {human(fc.get('others_est_as_at') or '')}{stale})")
-    comp = " + ".join(parts) if parts else "no forward time counted yet"
-    col = fc.get("month_end_colour") or "⚪"
-    over = proj > budget
-    return (f'<div class="hours-row" style="margin-top:10px">'
-            f'<span class="hours-label-cell">Projected at end</span>'
-            f'<div class="bar-wrap"><div class="bar-fill {bar_class(pct(proj))}" '
-            f'style="width:{min(pct(proj), 100):.0f}%"></div></div>'
-            f'<span class="hours-fig{" over" if over else ""}">'
-            f'{col} {fmt_h(proj)} / {r0(budget)} · {e(comp)}</span></div>')
 
 
 ASANA_TAG_RE = re.compile(r"\s*\[Asana ([A-Z]{2,4}ID-\d+(?:,\s*[A-Z]{2,4}ID-\d+)*)\]")
@@ -261,19 +202,383 @@ def asana_line(ids, asana):
     return "".join(out)
 
 
-def workstreams_card(acct, snap):
-    live = acct.get("markers", {}).get("Live now", "")
-    asana = snap.get("asana", {})
-    cards = []
-    for part in [p.strip() for p in live.split(";") if p.strip()]:
-        m = ASANA_TAG_RE.search(part)
-        ids = ASANA_ID_RE.findall(m.group(1)) if m else []
+def split_marker(marker_text):
+    """Semicolon segments from a marker value, tags and all."""
+    return [p.strip() for p in (marker_text or "").split(";") if p.strip()]
+
+
+def seg_ids(part):
+    m = ASANA_TAG_RE.search(part)
+    return ASANA_ID_RE.findall(m.group(1)) if m else []
+
+
+def marker_ids(acct):
+    """Card IDs named by the Live now or Emerging markers: these are the
+    active/emerging workstreams, so a watch row carrying one of them is
+    already counted and never doubles into the Watching group."""
+    ids = []
+    for key in ("Live now", "Emerging"):
+        for part in split_marker(acct.get("markers", {}).get(key, "")):
+            ids.extend(seg_ids(part))
+    return set(ids)
+
+
+def streams_cell(acct):
+    """'N active · M emerging' for the capacity tables. Watch never counts as
+    capacity (9 Oct design), so the watch rows add no number here; they show
+    only as the muted Watching group on the workstreams card."""
+    live = split_marker(acct.get("markers", {}).get("Live now", ""))
+    emerg = split_marker(acct.get("markers", {}).get("Emerging", ""))
+    watch = [r for r in acct.get("watch", [])
+             if not set(r.get("cards") or []) & marker_ids(acct)]
+    parts = [f'<span class="cap-count">{len(live)} active</span>']
+    if emerg:
+        parts.append(f'<span class="cap-count ghost">· {len(emerg)} emerging</span>')
+    return " ".join(parts), len(watch)
+
+
+def ws_cards_for(parts, asana, muted=False):
+    out = []
+    for part in parts:
+        ids = seg_ids(part)
         text = ASANA_TAG_RE.sub("", part)
-        cards.append(f'<div class="ws-card"><div class="ws-detail">{e(text)}</div>'
-                     f'{asana_line(ids, asana)}</div>')
-    if not cards:
-        cards = ['<div class="ws-card"><div class="ws-detail">not recorded</div></div>']
-    return card("Live now", f'<div class="two-col">{"".join(cards)}</div>')
+        cls = " ws-card muted" if muted else ""
+        out.append(f'<div class="ws-card{cls}"><div class="ws-detail">{e(text)}</div>'
+                   f'{asana_line(ids, asana)}</div>')
+    return out
+
+
+def workstreams_card(acct, snap):
+    """Split three ways (9 Oct design): Active and Emerging from the markers,
+    Watching muted from the watch task rows, never counted as capacity. A
+    watch row whose card is already active or emerging is skipped, because
+    the marker already carries that workstream."""
+    asana = snap.get("asana", {})
+    m = acct.get("markers", {})
+    live = split_marker(m.get("Live now", ""))
+    emerg = split_marker(m.get("Emerging", ""))
+    watch = [r for r in acct.get("watch", [])
+             if not set(r.get("cards") or []) & marker_ids(acct)]
+    date = (acct.get("marker_dates") or {}).get("Live now", "")
+    groups = []
+    if live:
+        groups.append('<div class="ws-group-label first">Active</div>')
+        groups.append(f'<div class="two-col">{"".join(ws_cards_for(live, asana))}</div>')
+    if emerg:
+        groups.append(f'<div class="ws-group-label{" first" if not live else ""}">Emerging</div>')
+        groups.append(f'<div class="two-col">{"".join(ws_cards_for(emerg, asana))}</div>')
+    if watch:
+        cards = []
+        for r in watch[:8]:
+            text = re.sub(r"^Watch:\s*", "", r.get("text") or "")
+            tail = ""
+            if r.get("owner"):
+                tail += f' · {e(r["owner"])}'
+            if r.get("due"):
+                tail += f' · due {e(r["due"])}'
+            cards.append(f'<div class="ws-card muted"><div class="ws-detail">'
+                         f'{e(text)}{tail}</div>'
+                         f'{asana_line(r.get("cards") or [], asana)}</div>')
+        if len(watch) > 8:
+            cards.append(f'<div class="ws-card muted"><div class="ws-detail">'
+                         f'+{len(watch) - 8} more watch items · the full list lives in the '
+                         f'profile\'s task rows and Watch bullets</div></div>')
+        groups.append(f'<div class="ws-group-label{" first" if not (live or emerg) else ""}">'
+                      f'Watching · not yours, never counted as capacity</div>')
+        groups.append(f'<div class="two-col">{"".join(cards)}</div>')
+    if not groups:
+        groups = ['<div class="ws-group-label first">Active</div><div class="two-col">'
+                  '<div class="ws-card"><div class="ws-detail">not recorded</div></div></div>']
+    sub = (f' <span style="font-size:11px;color:var(--text-muted);text-transform:none">'
+           f'as at {e(date)}</span>') if date else ""
+    return card("", "".join(groups), title_html=f"Workstreams{sub}")
+
+
+def split_top(text):
+    """Split a marker value on ' · ' outside parentheses, so GYG's per-instance
+    seat counts in brackets do not shatter into chips."""
+    out, buf, depth, s, i = [], "", 0, text or "", 0
+    while i < len(s):
+        ch = s[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        if depth == 0 and s[i:i + 3] == " · ":
+            out.append(buf)
+            buf = ""
+            i += 3
+            continue
+        buf += ch
+        i += 1
+    out.append(buf)
+    return [p.strip() for p in out if p.strip()]
+
+
+def entitlements_card(acct):
+    """Entitlement chips from the marker, the ARR chip (SF account record via
+    the weekly refresh's companion JSON; the config figure is a fallback), and
+    the renewal, Assist-term, cadence and working-preference rows."""
+    text = acct.get("markers", {}).get("Entitlements", "")
+    chips, confirmed = [], ""
+    for part in split_top(text):
+        if part.lower().startswith("confirmed"):
+            confirmed = part
+            continue
+        m = re.search(r"\d", part)
+        if m:
+            name, rest = part[:m.start()].strip(), part[m.start():].strip()
+        else:
+            name, rest = part, ""
+        chip = f'<span class="ent-chip"><b>{e(name)}</b>'
+        if rest:
+            chip += f' · {e(rest)}'
+        chips.append(chip + "</span>")
+    facts = (acct.get("sf") or {}).get("account_facts") or {}
+    arr = None
+    if facts.get("arr_usd") not in (None, ""):
+        try:
+            arr = f"US${float(facts['arr_usd']):,.0f}"
+        except ValueError:
+            arr = str(facts["arr_usd"])
+    if arr:
+        chips.append(f'<span class="ent-chip"><b>ARR</b> · {e(arr)}</span>')
+    elif acct.get("arr"):
+        chips.append(f'<span class="ent-chip"><b>ARR</b> · {e(acct["arr"])}</span>')
+    else:
+        chips.append('<span class="ent-chip unk"><b>ARR</b> · figure lands at the next SF refresh</span>')
+    body = "".join(chips)
+    if confirmed:
+        body += f'<div class="hours-note" style="margin-top:4px">{e(confirmed)}</div>'
+    rows = [frow("Renewal", acct.get("markers", {}).get("Renewal", "not recorded"))]
+    if facts.get("renewal_end"):
+        term = (f"{human_long(facts['renewal_end'])} · {e(facts.get('renewal_project') or '')}"
+                f" · SF {human_long(facts.get('as_at'))}")
+        rows.append(frow("Assist term ends", term))
+    if acct.get("cadence"):
+        rows.append(frow("Cadence", acct["cadence"]))
+    body += f'<div style="margin-top:8px">{"".join(rows)}</div>'
+    return card("Entitlements & renewal", body)
+
+
+def projected_cell(fc, has_open_milestone):
+    """The Projected column. No open SF milestone means no contractual unit to
+    project against, so the guard speaks instead of a number."""
+    if not has_open_milestone:
+        return '<span class="nb-hours">— · no open SF milestone</span>'
+    if not fc or fc.get("is_eac"):
+        return '<span class="nb-hours">—</span>'
+    if fc.get("early_guard") or fc.get("projected") is None:
+        return '<span class="nb-hours">too early this month</span>'
+    proj, budget = fc["projected"], fc.get("budget") or 28
+    p = proj / budget * 100
+    over = proj > budget
+    col = fc.get("month_end_colour") or "⚪"
+    # Bar removed 12 Oct 2026 at Lexie's call: it was wallpaper beside the
+    # marker. The information is the marker and the figure.
+    style = "font-weight:600" if over else ""
+    style_attr = f' style="{style}"' if style else ""
+    return (f'<span class="nb-hours"{style_attr}>'
+            f'{col} ~{fmt_h(proj)} of {budget:g} ({r0(p)}%)</span>')
+
+
+def sf_as_at(s):
+    """'07Oct2026' -> '7 Oct'. The export is a weekly snapshot and its last
+    week usually lags the calendar, so the two figures on a hours cell carry
+    their own cut-offs rather than reading as one window."""
+    try:
+        return dt.datetime.strptime(s or "", "%d%b%Y").date().strftime("%-d %b")
+    except ValueError:
+        return s or ""
+
+
+
+def sf_prev_cell(acct, prev_label):
+    sf, months = acct["sf"], acct["sf"]["months"]
+    prev = acct.get("sf_prev")
+    if prev is None:
+        return '<span class="nb-hours">—</span>'
+    h = months.get(str(prev), 0.0)
+    p = pct(h)
+    over = f' · {r0(p)}%' if p > 100 else ""
+    style = "color:var(--crit);font-weight:600" if p > 100 else ""
+    return f'<span class="nb-hours" style="{style}">{fmt_h(h)} · Month {prev}{over}</span>'
+
+
+def pace_cell(acct):
+    """Pace, all-resources spend against the cap's even rate (set 12 Oct 2026,
+    Lexie's call): 100% = landing exactly on the cap; over 100% = trending
+    over. Week-one pace is jumpy, so it sits beside the projection, never
+    alone."""
+    fc = acct.get("forecast") or {}
+    p = fc.get("pace_all_pct")
+    if not p:
+        return '<span class="nb-hours">—</span>'
+    col = fc.get("pace_all_colour") or "⚪"
+    return f'<span class="nb-hours">{col} {p:g}%</span>'
+
+
+def per_resource_card(acct):
+    """Hours by resource, current month (built 12 Oct 2026, Lexie's call):
+    one row per person from the Salesforce export, total row against the cap.
+    Hidden when the month has no logged hours. The red line fires on the
+    pattern test: two months over the cap."""
+    res = acct.get("sf_resources") or {}
+    months = acct["sf"]["months"]
+    cur = acct.get("sf_current")
+    if cur is None or not res or not months.get(str(cur)):
+        return ""
+    total = months[str(cur)]
+    ends = acct["sf"].get("milestone_ends", {})
+    logged = sum(res.values())
+    rows = []
+    for name, h in sorted(res.items(), key=lambda kv: -kv[1]):
+        share = round(h / logged * 100) if logged else 0
+        sub = "you" if "Lexie" in name else ""
+        sub_html = f'<div class="acct-code">{e(sub)}</div>' if sub else ""
+        rows.append(f'<tr><td><div class="acct-name">{e(name)}</div>{sub_html}</td>'
+                    f'<td><span class="nb-hours">{h:g}h</span></td>'
+                    f'<td><span class="nb-hours">{share}%</span></td></tr>')
+    end_human = ""
+    try:
+        end_human = " closes " + dt.date.fromisoformat(ends[str(cur)]).strftime("%-d %b")
+    except (KeyError, ValueError):
+        end_human = ""
+    rows.append(f'<tr style="border-top:2px solid var(--gridline);font-weight:600">'
+                f'<td><div class="acct-name">All resources</div>'
+                f'<div class="acct-code">Month {cur}{end_human}</div></td>'
+                f'<td><span class="nb-hours">{total:g}h</span></td>'
+                f'<td><span class="nb-hours">{r0(pct(total))}% of 28h</span></td></tr>')
+    risk = ""
+    fc = acct.get("forecast") or {}
+    prev = acct.get("sf_prev")
+    prev_h = months.get(str(prev)) if prev is not None else None
+    if prev_h and prev_h > CAP and fc.get("projected") and fc["projected"] > CAP:
+        try:
+            prev_month = dt.date.fromisoformat(ends[str(prev)]).strftime("%B")
+        except (KeyError, ValueError):
+            prev_month = f"Month {prev}"
+        risk = (f'<div class="hours-note" style="margin-top:6px;color:var(--crit);'
+                f'font-weight:600">&#128308; Over the cap two months running: '
+                f'{e(prev_month)} closed at {prev_h:g}h ({r0(pct(prev_h))}%) and this '
+                f'month is tracking over. The fix is a bigger package or less work, '
+                f'and that conversation hasn\'t happened.</div>')
+    body = (f'<table class="port-table"><thead><tr><th>Resource</th>'
+            f'<th style="width:140px">Hours · Month {cur}</th>'
+            f'<th style="width:110px">Share</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>'
+            f'<div class="hours-note">Salesforce export as at '
+            f'{e(sf_as_at(acct["sf"].get("as_at")))}, refreshed Mondays. Shares are of '
+            f'the logged total; the total row reads against the 28h cap. Current month '
+            f'only.</div>' + risk)
+    return card("Hours by resource", body)
+
+
+def sf_month_cell(acct):
+    """SF all-resources for the open milestone (set 12 Oct 2026, Lexie's call):
+    its own column with its own as-at, because the weekly export and the daily
+    calendar move at different speeds. '—' when there is no open milestone."""
+    cur = acct.get("sf_current")
+    if cur is None:
+        return '<span class="nb-hours">—</span>'
+    h = acct["sf"]["months"].get(str(cur), 0.0)
+    as_at = sf_as_at(acct["sf"].get("as_at"))
+    return (f'<span class="nb-hours">{fmt_h(h)} · Month {cur}</span>'
+            f'<div style="font-size:10px;color:var(--text-muted)">'
+            f'all resources · {e(as_at)}</div>')
+
+
+def yours_cell(h, sub="calendar"):
+    if h is None:
+        return '<span class="nb-hours">—</span>'
+    return (f'<span class="nb-hours">{fmt_h(h)}</span>'
+            f'<div style="font-size:10px;color:var(--text-muted)">{e(sub)}</div>')
+
+
+def capacity_card(acct, month_label, prev_label, snap):
+    """The account capacity card (9 Oct design, reworked 12 Oct 2026 at
+    Lexie's review): Streams narrowed to a fixed width (was 40%, it squished
+    the tail columns) and Hours split into SF · month (all resources, own
+    as-at) and Yours (calendar), the same two-fact split as the overview.
+    GYG breaks into instance rows plus a pool row; instance rows carry
+    Lexie's own time only with '—' in SF (Salesforce bills the account, not
+    the instance), the pool row carries the all-resources figure and the
+    projection."""
+    fc = acct.get("forecast") or {}
+    inst = acct.get("instances") or {}
+    first_col = "Instance" if inst else "Account"
+    rows = []
+    if inst:
+        for i in inst.get("instances", []):
+            if i["active"] or i["emerging"]:
+                counts = f'<span class="cap-count">{len(i["active"])} active</span>'
+                if i["emerging"]:
+                    counts += (f' <span class="cap-count ghost">'
+                                f'· {len(i["emerging"])} emerging</span>')
+            else:
+                counts = '<span class="cap-count ghost">quiet on Assist</span>'
+            if i.get("note"):
+                counts += (f'<div style="font-size:11px;color:var(--text-muted)">'
+                           f'{e(i["note"])}</div>')
+            rows.append(
+                f'<tr><td><div class="acct-name">{e(i["code"])}</div>'
+                f'<div class="acct-code">{e(i["name"])}</div></td>'
+                f'<td>{counts}</td>'
+                f'<td><span class="nb-hours">—</span></td>'
+                f'<td>{yours_cell(i.get("hours_cur"))}</td>'
+                f'<td><span class="nb-hours">{fmt_opt(i.get("hours_prev"))}</span></td>'
+                f'<td><span class="nb-hours">—</span></td>'
+                f'<td><span class="nb-hours">—</span></td></tr>')
+        streams, _ = streams_cell(acct)
+        ledger = acct.get("ledger", {}).get("hours")
+        sf, months = acct["sf"], acct["sf"]["months"]
+        cur, prev = acct.get("sf_current"), acct.get("sf_prev")
+        pool_prev = (f'{fmt_h(months.get(str(prev), 0.0))} · Month {prev}'
+                      if prev is not None else "—")
+        rows.append(
+            f'<tr style="border-top:2px solid var(--gridline)">'
+            f'<td><div class="acct-name">The pool</div>'
+            f'<div class="acct-code">one 28h Assist budget, all instances</div></td>'
+            f'<td>{streams}</td>'
+            f'<td>{sf_month_cell(acct)}</td>'
+            f'<td>{yours_cell(ledger, "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
+            f'<td><span class="nb-hours">{pool_prev}</span></td>'
+            f'<td>{projected_cell(fc, cur is not None)}</td>'
+            f'<td>{pace_cell(acct)}</td></tr>')
+    else:
+        streams, _ = streams_cell(acct)
+        rows.append(
+            f'<tr><td><div class="acct-name">{e(acct["name"])}</div>'
+            f'<div class="acct-code">{e(acct["code"])}</div></td>'
+            f'<td>{streams}</td>'
+            f'<td>{sf_month_cell(acct)}</td>'
+            f'<td>{yours_cell(acct.get("ledger", {}).get("hours"), "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
+            f'<td>{sf_prev_cell(acct, prev_label)}</td>'
+            f'<td>{projected_cell(fc, acct.get("sf_current") is not None)}</td>'
+            f'<td>{pace_cell(acct)}</td></tr>')
+    note = ("Salesforce is total account consumption, all resources, as at its "
+            "weekly export; 'Yours' is Lexie's calendar month-to-date, so the "
+            "two columns carry their own dates. "
+            "Pace is all-resources spend against the cap's even rate; "
+            "week-one pace is jumpy, so it reads beside the projection, "
+            "never alone.")
+    if inst:
+        note += (" Instance rows carry Lexie's own time (the calendar titles name "
+                 "the instance) with '—' in SF, because Salesforce bills the "
+                 "account, not the instance; the pool row carries the "
+                 "all-resources figure and the projection, because the 28 hours "
+                 "are shared, not per instance. The AI Expert workstream is "
+                 "muted as never Assist hours.")
+    body = (f'<table class="port-table"><thead><tr><th style="width:130px">{first_col}</th>'
+            f'<th style="width:150px">Streams</th>'
+            f'<th style="width:110px">SF · {e(month_label)}</th>'
+            f'<th style="width:100px">Yours</th>'
+            f'<th style="width:100px">Prev · {e(prev_label)}</th>'
+            f'<th style="width:150px">Projected · {e(month_label)} end</th>'
+            f'<th style="width:80px">Pace</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>'
+            f'<div class="hours-note">{e(note)}</div>')
+    return card("Capacity", body)
 
 
 def tasks_card(acct):
@@ -304,7 +609,13 @@ def activity_card(acct):
 
 
 def radar_card(acct):
+    """Radar rows: the item links are the announcement permalinks and, where
+    the source carried one, the Help Centre article. The card head carries no
+    channel link: the activity card head already links the channels, and a
+    second channel link on the radar head read as the same link again
+    (dropped at checkpoint 2, 9 Oct, Lexie's read on the live page)."""
     radar = acct.get("radar")
+    title = "Product radar · matched updates"
     if not radar:
         body = ('<div class="activity-box">No radar file yet. The brief writes '
                 'radar_latest.json per account on every run; the first file arrives '
@@ -313,9 +624,22 @@ def radar_card(acct):
         rows = []
         for item in radar if isinstance(radar, list) else radar.get("items", []):
             link = item.get("link")
-            head = (f'<a href="{e(link)}" style="color:inherit;text-decoration:none">'
-                    f'<strong>{e(item.get("update"))}</strong></a>') if link else \
-                   f'<strong>{e(item.get("update"))}</strong>'
+            # Source icon, inferred from what the item carries (exact, because
+            # a Slack-leg item always has its permalink and an email-leg item
+            # never does): 💬 Slack-sourced, ✉️ email-sourced.
+            src = "💬 " if link else "✉️ "
+            # Linked updates read blue like every other link on the page;
+            # unlinked ones (email-leg items with no Slack permalink and no
+            # Help Centre article yet) stay plain, so the colour itself says
+            # which items carry a source link.
+            head = (f'<a href="{e(link)}" style="color:var(--blue);text-decoration:none">'
+                    f'<strong>{src}{e(item.get("update"))}</strong></a>') if link else \
+                   f'<strong>{src}{e(item.get("update"))}</strong>'
+            if item.get("hc_link"):
+                # The Help Centre announcement article, where the source post
+                # carries one: a second link, never a dead placeholder.
+                head += (f' · <a href="{e(item["hc_link"])}" style="color:var(--blue);'
+                         f'text-decoration:none">Help Centre</a>')
             rows.append(
                 f'<div class="radar-row"><div class="radar-update">'
                 f'{head} — {e(item.get("why", ""))}</div>'
@@ -326,7 +650,7 @@ def radar_card(acct):
         body = "".join(rows) or empty
         if as_at:
             body += f'<div class="hours-note" style="margin-top:6px">as at {e(as_at)}</div>'
-    return card("Product radar · matched updates", body)
+    return card("", body, title_html=title)
 
 
 SLACK_BASE = "https://zendesk.slack.com/archives/"
@@ -399,13 +723,15 @@ def channel_links(acct):
         for ch in acct.get("channels", []))
 
 
-def account_tab(acct, month_label, snap):
+def account_tab(acct, month_label, prev_label, snap):
     return f"""
 <div id="{acct['code'].lower()}" class="tab-panel">
   {tab_header(acct, snap)}
   {health_banner(acct)}
+  {entitlements_card(acct)}
   <div class="two-col">{team_card(acct)}{contacts_card(acct)}</div>
-  {hours_card(acct, month_label)}
+  {capacity_card(acct, month_label, prev_label, snap)}
+  {per_resource_card(acct)}
   {workstreams_card(acct, snap)}
   {tasks_card(acct)}
   {activity_card(acct)}
@@ -478,54 +804,48 @@ def packs_tile(snap, prev_month_key, due_date):
     return stat_tile(f"{prev_month_key.split()[0]} monthly packs", val, meta, "warn")
 
 
-def overview_row(acct, month_label):
+def overview_row(acct, month_label, sf_date_in_header=False, yours_date_in_header=False):
+    """One row: Account | Health | SF hours | your hours | Renewal | Top risk.
+    The two hour columns split what used to be one composite cell (9 Oct,
+    Lexie's call after the composite squished the table): the SF figure is the
+    cap-basis one so it carries the bar, yours is calendar information so it
+    renders plain. Each cut-off lives in its column header when every account
+    shares it (one SF pull, one ledger append); it falls back to the cell only
+    when the dates ever disagree."""
     cls = health_class(acct.get("health_rating"))
     as_at = f"<br><span style='font-size:11px;color:var(--text-muted)'>as at {e(human_long(acct.get('health_as_at')))}</span>" \
         if acct.get("health_as_at") else ""
     badge = (f'<span class="hbadge {cls}"><span class="dot"></span>{HEALTH_LABEL[cls]}</span>{as_at}')
     sf, months = acct["sf"], acct["sf"]["months"]
-    cur, prev = acct.get("sf_current"), acct.get("sf_prev")
+    cur = acct.get("sf_current")
     ledger = acct.get("ledger", {})
+    subline = '<div style="font-size:10px;color:var(--text-muted);margin-top:2px">%s</div>'
     if cur is not None:
         h = months.get(str(cur), 0.0)
         p = pct(h)
-        cur_cell = (f'<div class="hours-row" style="margin:0"><div class="bar-wrap">'
-                    f'<div class="bar-fill {bar_class(p)}" style="width:{r0(min(p, 100))}%"></div></div>'
-                    f'<span class="hours-fig" style="min-width:80px">{fmt_h(h)} SF · '
-                    f'{fmt_h(ledger.get("hours"))} Lexie</span></div>')
+        tail = f"Month {cur}" if sf_date_in_header else \
+            f"as at {sf_as_at(sf.get('as_at'))} · Month {cur}"
+        sf_cell = (f'<div class="hours-row" style="margin:0"><div class="bar-wrap">'
+                   f'<div class="bar-fill {bar_class(p)}" style="width:{r0(min(p, 100))}%"></div></div>'
+                   f'<span class="hours-fig" style="min-width:55px">{fmt_h(h)}</span></div>'
+                   + subline % e(tail))
     else:
-        cur_cell = (f'<div class="hours-row" style="margin:0"><div class="bar-wrap">'
-                    f'<div class="bar-fill safe" style="width:2%"></div></div>'
-                    f'<span class="hours-fig" style="min-width:80px">{fmt_h(ledger.get("hours"))} · new project</span></div>')
-    if prev is not None:
-        h = months.get(str(prev), 0.0)
-        p = pct(h)
-        style = "color:var(--crit);font-weight:600" if p > 100 else \
-            "font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-secondary)"
-        flag = " ⚠️" if p > 100 else ""
-        prev_cell = f'<td style="{style}">{fmt_h(h)}{flag} {r0(p)}%</td>'
+        sf_cell = ('<div style="font-size:12px;color:var(--text-muted)">—</div>'
+                   + subline % "no open milestone")
+    if yours_date_in_header:
+        yours_cell = (f'<div style="font-size:12px;font-variant-numeric:tabular-nums;'
+                      f'color:var(--text-secondary)">{fmt_h(ledger.get("hours"))}</div>')
     else:
-        prev_cell = '<td style="font-size:12px;color:var(--text-muted)">—</td>'
-    # Forward marker under the current-hours bar: the projection, only when
-    # the forecast produced one (guard active or no calendar file shows
-    # nothing, so early-month mornings stay quiet). This line is the GYG
-    # Month 21 lesson: an account heading over its cap visible without
-    # opening the tab.
-    fc = acct.get("forecast") or {}
-    if cur is not None and fc and not fc.get("is_eac") \
-            and not fc.get("early_guard") and fc.get("projected") is not None:
-        col = fc.get("month_end_colour") or "⚪"
-        over = fc["projected"] > (fc.get("budget") or 28)
-        fstyle = "color:var(--crit);font-weight:600" if over else "color:var(--text-secondary)"
-        cur_cell += (f'<div style="font-size:11px;{fstyle};margin-top:3px">'
-                     f'→ {col} projected {fmt_h(fc["projected"])} / 28</div>')
+        yours_cell = (f'<div style="font-size:12px;font-variant-numeric:tabular-nums;'
+                      f'color:var(--text-secondary)">{fmt_h(ledger.get("hours"))}</div>'
+                      + subline % e(f"calendar to {human(ledger.get('through'))}"))
     sub = f'<div class="acct-code">{e(acct["code"])}' + (f' · {e(acct["sub"])}' if acct.get("sub") else '') + '</div>'
     risk = acct.get("markers", {}).get("Top risk", "")
     renewal = acct.get("markers", {}).get("Renewal", "not recorded")
     return (f'<tr><td><div class="acct-name">{e(acct["name"])}</div>{sub}</td>'
-            f'<td>{badge}</td><td>{cur_cell}</td>{prev_cell}'
+            f'<td>{badge}</td><td>{sf_cell}</td><td>{yours_cell}</td>'
             f'<td style="font-size:12px;color:var(--text-secondary)">{e(renewal)}</td>'
-            f'<td class="risk-cell">{e(risk)}</td></tr>')
+            f'<td class="risk-cell">{stacked(risk)}</td></tr>')
 
 
 def nonbob_overview_rows(snap):
@@ -545,15 +865,12 @@ def nonbob_overview_rows(snap):
         hours_txt = " · ".join(cells)
         note = (f'<div style="font-size:11px;color:var(--text-muted);margin-top:2px">'
                 f'{e(nb["hours_note"])}</div>') if nb.get("hours_note") else ""
-        action = nb.get("open_action") or "None"
         rows.append(
             f'<tr><td><div class="acct-name">{e(nb["name"])}</div>'
             f'<div class="acct-code">{e(nb["code"])} · {e(nb["sub"])}</div></td>'
             f'<td style="font-size:12px;color:var(--text-secondary)">{e(nb["type"])}</td>'
-            f'<td style="font-size:12px;font-variant-numeric:tabular-nums;'
-            f'color:var(--text-secondary)">{e(hours_txt)}{note}</td>'
-            f'<td class="risk-cell">{e(nb.get("risk", ""))}</td>'
-            f'<td style="font-size:12px;color:var(--text-secondary)">{e(action)}</td></tr>')
+            f'<td><span class="nb-hours-strong">{e(hours_txt)}</span>{note}</td>'
+            f'<td class="risk-cell">{e(nb.get("risk", ""))}</td></tr>')
     return "".join(rows)
 
 
@@ -591,12 +908,48 @@ def deliverables_grid(snap, codes):
     return "".join(grid), prev_key, prev_due
 
 
-def portfolio_tab(snap, month_label):
+def your_capacity_tile(snap):
+    """The small guard number on the Portfolio tab pointing at the Capacity
+    tab, which carries the calculation."""
+    c = snap.get("capacity") or {}
+    if c.get("free") is not None:
+        val = f"~{round(c['free']):d}h free"
+        meta = "for client work · the Capacity tab carries the calculation"
+    else:
+        val = "—"
+        meta = "booked and free need the month's calendar, present after a brief run"
+    return stat_tile("Your capacity · this month", val, meta)
+
+
+def portfolio_tab(snap, month_label, prev_label):
     codes = [a["code"] for a in snap["accounts"]]
     grid_html, prev_key, prev_due = deliverables_grid(snap, codes)
-    rows = "".join(overview_row(a, month_label) for a in snap["accounts"])
+    # One refresh pull means one export date: it goes in the column header.
+    # If the accounts' exports ever disagree, the date drops back into the
+    # cells rather than the header claiming a date only some of them hold.
+    sf_ats = sorted({a["sf"].get("as_at") for a in snap["accounts"] if a["sf"].get("as_at")})
+    shared_sf_at = sf_as_at(sf_ats[0]) if len(sf_ats) == 1 else None
+    sf_hdr = f"SF · {e(month_label)} (all resources"
+    if shared_sf_at:
+        sf_hdr += f", as at {e(shared_sf_at)}"
+    sf_hdr += ")"
+    # Same treatment for the calendar column: the ledger append is one run
+    # across every account, so the through date agrees and belongs in the
+    # header; per-cell only if they ever differ.
+    ledger_through = sorted({a["ledger"].get("through") for a in snap["accounts"]
+                             if a["ledger"].get("through")})
+    shared_through = human(ledger_through[0]) if len(ledger_through) == 1 else None
+    yours_hdr = f"Yours · {e(month_label)} (calendar"
+    if shared_through:
+        yours_hdr += f", to {e(shared_through)}"
+    yours_hdr += ")"
+    rows = "".join(overview_row(a, month_label,
+                                sf_date_in_header=shared_sf_at is not None,
+                                yours_date_in_header=shared_through is not None)
+                   for a in snap["accounts"])
     accounts_meta = " · ".join(codes)
     tiles = (f'<div class="stat-row">{utilisation_tile(snap)}'
+             f'{your_capacity_tile(snap)}'
              f'{stat_tile("Active accounts", str(len(codes)), accounts_meta)}'
              f'{packs_tile(snap, prev_key, prev_due)}</div>')
     return f"""
@@ -605,8 +958,9 @@ def portfolio_tab(snap, month_label):
   <div class="scard"><div class="scard-head"><h2>Account overview</h2></div>
     <div class="scard-body" style="padding:0"><table class="port-table">
       <thead><tr><th>Account</th><th>Health</th>
-      <th style="min-width:130px">Hours · current month (all resources)</th>
-      <th>Prev month</th><th style="max-width:170px">Renewal</th><th>Top risk</th></tr></thead>
+      <th style="min-width:120px">{sf_hdr}</th>
+      <th style="min-width:100px">{yours_hdr}</th>
+      <th style="max-width:170px">Renewal</th><th>Top risk</th></tr></thead>
       <tbody>{rows}</tbody></table>
       <div style="padding:5px 10px;background:var(--surface-2);font-size:11px;font-weight:600;
         text-transform:uppercase;letter-spacing:0.4px;color:var(--text-muted)">
@@ -614,10 +968,162 @@ def portfolio_tab(snap, month_label):
       <table class="port-table">
       <thead><tr><th>Account</th><th>Engagement</th>
       <th style="min-width:130px">Hours · Certinia, Lexie only</th>
-      <th>Risk</th><th>Open action</th></tr></thead>
+      <th>Risk</th></tr></thead>
       <tbody>{nonbob_overview_rows(snap)}</tbody></table></div></div>
   <div class="scard"><div class="scard-head"><h2>Deliverables</h2></div>
     <div class="scard-body" style="padding:0">{grid_html}</div></div>
+</div>"""
+
+
+def your_capacity_card(snap):
+    """Your capacity: her own 37.5h week, never the pooled account caps. The
+    internal hold is the rolling Certinia split (history, not calendar); C|
+    prep blocks are billable so they sit in booked, never in the hold; free
+    subtracts each hour once."""
+    c = snap.get("capacity") or {}
+    if not c:
+        return card("Your capacity", '<div class="activity-box">capacity block missing from the snapshot</div>')
+    ml = c.get("month", "")
+    month_name = dt.date.fromisoformat(ml + "-01").strftime("%B") if ml else ""
+    hols = c.get("holidays") or []
+    hol_txt = f" ({', '.join(hols)} excluded)" if hols else ""
+    wt = c.get("working_time") or 0.0
+    left = c.get("left_hours") or 0.0
+    rows = [
+        hours_row(f"{month_name} working time", "width:100%", "safe",
+                  f"{fmt_h(wt)} · {c.get('working_days')} working days{hol_txt}"),
+        hours_row("Elapsed", f"width:{round((c.get('elapsed_hours') or 0.0) / wt * 100):.0f}%", "",
+                  f"{fmt_h(c.get('elapsed_hours'))} · {c.get('elapsed_days')} days gone"),
+        hours_row("Working time left", "width:100%", "safe",
+                  f"{fmt_h(left)} · {c.get('left_days')} days × 7.5h"),
+    ]
+    if c.get("hold_pct") is not None:
+        rows.append(hours_row("Held for internal/admin",
+                              f"width:{round(c.get('hold_pct') or 0):.0f}%", "",
+                              f"~{fmt_h(c.get('hold_hours'))} · {c['hold_pct']}% rolling split"))
+    if c.get("booked") is not None:
+        bw = round((c.get("booked") or 0.0) / left * 100) if left else 0
+        rows.append(hours_row("Booked to clients", f"width:{bw}%", "safe",
+                              f"{fmt_h(c.get('booked'))} · all billable bookings, EAC and non-BoB included"))
+    body = "".join(rows)
+    if c.get("free") is not None:
+        body += (f'<div style="font-size:16px;font-weight:600;margin-top:10px">'
+                 f'~{round(c["free"]):d}h free for client work · {c.get("committed_pct")}% committed</div>')
+    else:
+        body += ('<div class="hours-note" style="margin-top:10px">Booked and free need the '
+                'month\'s calendar, present after a brief run; this ad hoc rebuild shows the '
+                'working-time lines only.</div>')
+    body += ('<div class="hours-note" style="margin-top:8px">The internal share is a rolling '
+             'average of Lexie\'s own Certinia actuals; an internal-heavy month moves it, by '
+             'telling Drax. Colleague estimates draw on the account caps, not on these hours, '
+             'and never reduce the free figure. Prep blocks are billable (Certinia actuals '
+             'categorise them so), so they sit in booked and are never held twice.</div>')
+    return card(f"Your capacity · {month_name}", body)
+
+
+def account_capacity_table(snap, month_label, prev_label):
+    """Account capacity on the Capacity tab: Streams | Hours · month |
+    Prev · month | Projected at month end, one row per account (GYG at pool
+    level; the instance rows live on the GYG tab)."""
+    rows = []
+    for a in snap["accounts"]:
+        streams, _ = streams_cell(a)
+        rows.append(
+            f'<tr><td><div class="acct-name">{e(a["name"])}</div>'
+            f'<div class="acct-code">{e(a["code"])}' + (f' · {e(a["sub"])}' if a.get("sub") else '') + '</div></td>'
+            f'<td>{streams}</td>'
+            f'<td>{sf_month_cell(a)}</td>'
+            f'<td>{yours_cell(a.get("ledger", {}).get("hours"), "calendar · " + human(a.get("ledger", {}).get("through")))}</td>'
+            f'<td>{sf_prev_cell(a, prev_label)}</td>'
+            f'<td>{projected_cell(a.get("forecast") or {}, a.get("sf_current") is not None)}</td>'
+            f'<td>{pace_cell(a)}</td></tr>')
+    header = (f'<table class="port-table"><thead><tr><th style="width:130px">Account</th>'
+              f'<th style="width:150px">Streams</th>'
+              f'<th style="width:110px">SF · {e(month_label)}</th>'
+              f'<th style="width:100px">Yours</th>'
+              f'<th style="width:100px">Prev · {e(prev_label)}</th>'
+              f'<th style="width:150px">Projected · {e(month_label)} end</th>'
+              f'<th style="width:80px">Pace</th></tr></thead>'
+              f'<tbody>{"".join(rows)}</tbody></table>')
+    # Outside the book: no cap bar, the cap is the project owner's; hours are
+    # Lexie's own Certinia time. Cover stints show a row only while live.
+    nb_rows = []
+    for nb in snap.get("nonbob", []):
+        if not nb.get("live", True):
+            continue
+        m = nb.get("markers") or {}
+        live = split_marker(m.get("Live now", ""))
+        emerg = split_marker(m.get("Emerging", ""))
+        counts = f'<span class="cap-count">{len(live)} active</span>' if live else ""
+        if emerg:
+            counts += f' <span class="cap-count ghost">· {len(emerg)} emerging</span>'
+        if nb.get("streams_note"):
+            counts += (f'<div style="font-size:11px;color:var(--text-muted)">'
+                       f'{e(nb["streams_note"])}</div>')
+        months = nb.get("util_months", {})
+        today = dt.date.fromisoformat(snap["today"])
+        prev_m = today.replace(day=1) - dt.timedelta(days=1)
+        cur_h = months.get(today.strftime("%Y-%m"))
+        prev_h = months.get(prev_m.strftime("%Y-%m"))
+        hours_txt = (f"{prev_label} {fmt_h(prev_h) if prev_h is not None else '—'} · "
+                     f"{month_label} to date {fmt_h(cur_h) if cur_h is not None else '—'}")
+        nb_rows.append(
+            f'<tr><td><div class="acct-name">{e(nb["name"])}</div>'
+            f'<div class="acct-code">{e(nb["code"])}</div></td>'
+            f'<td>{counts}</td>'
+            f'<td colspan="2"><span class="nb-hours-strong">{e(hours_txt)}</span></td>'
+            f'<td><span class="nb-hours">no cap · project owner manages</span></td></tr>')
+    outside = ""
+    if nb_rows:
+        # Section divider added 12 Oct 2026 at Lexie's call: the small label
+        # alone did not read as a section break, so the outside-the-book block
+        # now carries the same border the tables use.
+        outside = (f'<div class="block-label" style="border-top:2px solid var(--gridline);'
+                   f'margin-top:10px">Billable work outside the book · no 28h cap, '
+                   f'the cap is the project owner\'s · figures are Lexie\'s own Certinia time</div>'
+                   f'<table class="port-table"><thead><tr><th>Engagement</th>'
+                   f'<th style="width:170px">Streams</th>'
+                   f'<th style="width:200px" colspan="2">Your time</th>'
+                   f'<th>Cap</th></tr></thead><tbody>{"".join(nb_rows)}</tbody></table>')
+    note = ("Streams: active and emerging from each profile's markers; watch items never "
+            "count as capacity. Projected: spent (all resources) + Lexie's booked + ad-hoc "
+            "estimate + colleague estimate, against the 28h cap.")
+    return header + outside + f'<div class="hours-note">{e(note)}</div>'
+
+
+def estimates_card(snap):
+    """Colleagues' stored estimates (hours_ledger_config), labelled, dated,
+    flagged past a fortnight but never dropped. Honest empty state until the
+    first one lands."""
+    items = []
+    for a in snap["accounts"]:
+        fc = a.get("forecast") or {}
+        h = fc.get("others_est_hours")
+        if not h:
+            continue
+        stale = " · may be stale" if fc.get("others_est_stale") else ""
+        items.append(f'<div class="task-item"><span class="task-icon">→</span><div>'
+                     f'<div class="task-text"><strong>{e(a["name"])}</strong> · {fmt_h(h)} '
+                     f'others est ({e(fc.get("others_est_note", ""))}, as at '
+                     f'{e(human(fc.get("others_est_as_at") or ""))}{stale})</div></div></div>')
+    if not items:
+        body = ('<div style="font-size:12px;color:var(--text-secondary)">None stored. The '
+                'first lands when Lexie gives one, at hours-check or as a sentence to Drax. '
+                'Each entry is labelled (whose time), dated, and flagged if it sits past a '
+                'fortnight.</div>')
+    else:
+        body = "".join(items)
+    return card("Estimates in play", body)
+
+
+def capacity_tab(snap, month_label, prev_label):
+    return f"""
+<div id="capacity" class="tab-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;gap:12px"><div style="font-size:16px;font-weight:600;letter-spacing:-0.2px">Capacity</div></div>
+  {your_capacity_card(snap)}
+  <div class="scard"><div class="scard-head"><h2>Account capacity</h2></div>
+    <div class="scard-body" style="padding:0 14px 10px">{account_capacity_table(snap, month_label, prev_label)}</div></div>
+  {estimates_card(snap)}
 </div>"""
 
 
@@ -691,7 +1197,7 @@ def nonbob_tab(snap):
                        f'<div style="font-size:13px;color:var(--text-primary);line-height:1.5">'
                        f'{e(nb["current_work"])}</div>{asana_html}{badge}</div>')
         rows_l = [frow("Type", nb["type"]), frow("Billing", nb["billing"]),
-                  frow("Hours (Certinia)", cert_txt)]
+                  frow("Hours (Certinia)", cert_txt, strong=True)]
         rows_r = [frow("Customer", nb.get("customer", "—")),
                   frow("Account owner", nb.get("account_owner", "—"))]
         if nb.get("tasks") is not None:
@@ -721,7 +1227,8 @@ def nonbob_tab(snap):
 
 
 def tab_bar(snap):
-    btns = ['<button class="tab-btn active" onclick="showTab(\'portfolio\')">Portfolio</button>']
+    btns = ['<button class="tab-btn active" onclick="showTab(\'portfolio\')">Portfolio</button>',
+            '<button class="tab-btn" onclick="showTab(\'capacity\')">Capacity</button>']
     for a in snap["accounts"]:
         dot = health_class(a.get("health_rating"))
         btns.append(f'<button class="tab-btn" onclick="showTab(\'{a["code"].lower()}\')">'
@@ -762,10 +1269,12 @@ def main():
     snap = json.loads(Path(args.snap).read_text(encoding="utf-8"))
     today = dt.date.fromisoformat(snap["today"])
     month_label = today.strftime("%b")
+    prev_label = (today.replace(day=1) - dt.timedelta(days=1)).strftime("%b")
     css = CSS or STYLE_FALLBACK
 
-    tabs = [portfolio_tab(snap, month_label)]
-    tabs += [account_tab(a, month_label, snap) for a in snap["accounts"]]
+    tabs = [portfolio_tab(snap, month_label, prev_label)]
+    tabs += [capacity_tab(snap, month_label, prev_label)]
+    tabs += [account_tab(a, month_label, prev_label, snap) for a in snap["accounts"]]
     tabs += [eac_tab(snap), nonbob_tab(snap)]
 
     doc = f"""<!DOCTYPE html>
@@ -773,6 +1282,7 @@ def main():
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_blank">
 <title>Portfolio Dashboard · Drax</title>
 <style>{css}</style>
 </head>

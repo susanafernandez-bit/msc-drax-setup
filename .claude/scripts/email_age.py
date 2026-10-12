@@ -66,6 +66,15 @@ def load_config(path=CONFIG):
     return holidays, start, end
 
 
+def nsw_holidays(path=CONFIG):
+    """The NSW public holiday date set alone, for the other weekday counters
+    (hours_ledger.py forecast, verify_brief.py). One holiday list, one owner:
+    this file and public_holidays.json. The December add-next-year ritual
+    stays here with it."""
+    holidays, _, _ = load_config(path)
+    return holidays
+
+
 def parse_when(text):
     """Accept '2026-07-30 15:04' or '2026-07-30T15:04'. Date alone means 9am."""
     t = str(text).strip().replace("T", " ")

@@ -618,14 +618,16 @@ Confirm one of: "✅ Project record updated: [filename]" or "No tracked project 
 
 #### G. Refresh the dashboard markers (top of the profile)
 
-The five labelled lines just under the Assist Health line: **Live now:**, **Top risk:**, **Renewal:**, **Zendesk team:**, **Key contacts:**. They are machine-read by `gather_dashboard.py` for the portfolio dashboard, so the shape is fixed: `**Label:** content · _as at D Month YYYY_`. The marker is the machine handle; the prose sections stay the human version. Run this in the same pass as the rest of Step 6, or the markers go stale while the prose moves on.
+The seven labelled lines just under the Assist Health line: **Live now:**, **Emerging:**, **Top risk:**, **Renewal:**, **Entitlements:**, **Zendesk team:**, **Key contacts:**. They are machine-read by `gather_dashboard.py` for the portfolio dashboard, so the shape is fixed: `**Label:** content · _as at D Month YYYY_`. **Top risk is the one exception, set 12 October 2026**: a bullet block, `**Top risk:**` alone on its line, then up to three `- ` bullets (one fact each), then `· _as at D Month YYYY_` on its own line. The marker is the machine handle; the prose sections stay the human version. Run this in the same pass as the rest of Step 6, or the markers go stale while the prose moves on.
 
-- **Move the as-at date on all five, every WIP.** A WIP is a fresh read of the account, so all five are known-true as at the meeting date. Date format `D Month YYYY`, no leading zero (e.g. `14 October 2026`).
-- **Change content only where the WIP changed it.** Live now follows the notes' Active Workstreams. Top risk comes from the Engagement rating and its watch-items. Renewal from anything heard about the term. Zendesk team and Key contacts from attendee and named-person changes. Where nothing moved, the content stays and only the date moves. Never invent a change to fill a marker.
-- **Live now is semicolon-separated segments, a few words each**, one per active workstream. Where the workstream has an Asana card, the segment carries its tag, e.g. `[Asana COTID-14]`. This tag is what the dashboard matches to the board, so it matters more than the wording. Carry across tags already in the profile; Step 8 adds the tag for any card created this WIP.
-- **Reconcile before saving.** Whatever the Engagement section, Section 5 and the contacts sections now say, the markers agree with. A marker contradicting the prose under it is worse than a stale one, because the dashboard shows the marker.
+- **Move the as-at date on six of the seven, every WIP.** Live now, Emerging, Top risk, Renewal, Zendesk team and Key contacts: a WIP is a fresh read of the account, so all six are known-true as at the meeting date. **Entitlements is the exception**: its as-at moves only when the entitlements were actually re-confirmed this WIP (a Salesforce panel read, or entitlement news heard in the session); a WIP does not re-read the panel, so the stamp usually stays and the confirmed date inside the line is the evidence. Date format `D Month YYYY`, no leading zero (e.g. `14 October 2026`).
+- **Change content only where the WIP changed it.** Live now follows the notes' Active Workstreams. Emerging follows work the account will pick up: heard this WIP as queued, agreed for later, or parked with a restart expected. Top risk comes from the Engagement rating and its watch-items. Renewal from anything heard about the term. Entitlements only when entitlements actually changed (a renewal landing, a purchase, a panel re-read); the Section 4 table stays the detail. Zendesk team and Key contacts from attendee and named-person changes. Where nothing moved, the content stays and only the date moves. Never invent a change to fill a marker.
+- **Live now and Emerging are semicolon-separated segments, a few words each**, one per workstream. Live now holds the active work; Emerging holds the queued work. A segment moves between them when work starts (Emerging to Live now) or parks (Live now to Emerging); a segment leaves both only when the workstream closes or moves to watch. **Watch items never sit in either marker**: watch is owned by others and lives in the task rows and the Watch bullets. Where the workstream has an Asana card, the segment carries its tag, e.g. `[Asana COTID-14]`, in whichever marker holds it. This tag is what the dashboard matches to the board, so it matters more than the wording. Carry across tags already in the profile; Step 8 adds the tag for any card created this WIP.
+- **Emerging is judgement, not Asana status** (set 9 October 2026). The question is whether the account will pick the work up, not what column its card sits in, and the user can move any line at the WIP itself. Goal phrase per segment, dated by the marker's as-at. Cap at about six segments; past that the overflow lives in Section 5 rather than the marker.
+- **Entitlements is one compact line plus its confirmation date** (set 9 October 2026). Empty means unknown, not available, same as the Section 4 table.
+- **Reconcile before saving.** Whatever the Engagement section, Section 5, Section 4 and the contacts sections now say, the markers agree with. A marker contradicting the prose under it is worse than a stale one, because the dashboard shows the marker.
 
-Confirm: "✅ Dashboard markers refreshed: all five dated [meeting-date]"
+Confirm: "✅ Dashboard markers refreshed: six dated [meeting-date], Entitlements dated [its confirmation date]"
 
 ### Step 7: Post to Slack
 
@@ -708,9 +710,11 @@ python3 .claude/scripts/asana_create.py comment <CODE> --item-id GYGID-19 --text
 
 **Write the card tags back into the profile.** One more small edit to the profile file after executing. It is expected: Step 6 ran before the cards existed.
 
-- **New card:** the workstream's Live now segment gains `[Asana <ITEMID>]`, and its Section 5 heading gains ` — Asana: <ITEMID> (<board label>)` at the end (e.g. `### QA Scorecard Translation — Asana: COTID-14 (COT board)`). The Live now tag is the one the dashboard matches on; the heading tag is the human cross-reference.
+- **New card:** the workstream's Live now or Emerging segment (whichever holds the work) gains `[Asana <ITEMID>]`, and its Section 5 heading gains ` — Asana: <ITEMID> (<board label>)` at the end (e.g. `### QA Scorecard Translation — Asana: COTID-14 (COT board)`). The marker tag is the one the dashboard matches on; the heading tag is the human cross-reference.
 - **Comment on an existing card:** both tags should already be there from when the card was created. Check both places and add where missing.
-- Where the card's workstream has no Live now segment yet, add the segment in the same edit, per the format in Step 6-G.
+- Where the card's workstream has no marker segment yet, add the segment in the same edit, per the format in Step 6-G: Live now for work starting now, Emerging for work queued.
+
+**Placeholder procedure (set 9 October 2026; the user's explicit say-so only, never auto, the Step 8 approval firewall intact).** After an internal session flags upcoming work ("add a placeholder for X on Y"), the sequence is: create a Backlog card on the account's board with `asana_create.py`, customer-visible goal-shaped wording; add the segment with its card ID to the Emerging marker; add the Section 5 heading cross-reference; rebuild the dashboard (`gather_dashboard.py` then `render_dashboard.py`). Not run inside a WIP unless the WIP itself flagged the upcoming work and the user approved it as part of the Step 8 plan.
 
 ### Step 9: Display Manual Steps
 
@@ -786,7 +790,7 @@ Before showing outputs for approval, verify:
 - ✅ Technical Notes are bullets, appear in the meeting notes file only (never on the Slack post), and hold nothing that is standing Assist scope or delivery-model content already in the profile and CLAUDE.md
 - ✅ No action item carries a date the transcript did not give. No `Due: TBD`
 - ✅ The action items appear once only, in the notes. Not restated at the approval step or in the manual steps
-- ✅ **All five dashboard markers carry the WIP meeting date**, and every Live now segment that had an Asana tag still has it (plus a tag for any card created this WIP, per Step 8)
+- ✅ **Six of the seven dashboard markers carry the WIP meeting date** (Entitlements keeps its own confirmation date), and every Live now or Emerging segment that had an Asana tag still has it (plus a tag for any card created this WIP, per Step 8)
 - ✅ Nothing in the Slack post names a colleague's error, quotes them back, or reads as a public correction
 - ✅ **Main post carries**: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
 - Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]`, with the detail as one bullet underneath). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.

@@ -63,6 +63,13 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from email_age import nsw_holidays  # noqa: E402
+
+# One NSW holiday list, owned by email_age.py/public_holidays.json. The
+# forecast counts true working days, so Labour Day stops counting as work.
+NSW_HOLIDAYS = nsw_holidays()
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CONFIG_PATH = os.path.join(HERE, "hours_ledger_config.json")
@@ -709,7 +716,7 @@ def month_bounds(month):
 def weekdays_in(first, last):
     d, out = first, []
     while d <= last:
-        if d.weekday() < 5:
+        if d.weekday() < 5 and d not in NSW_HOLIDAYS:
             out.append(d)
         d += dt.timedelta(days=1)
     return out
@@ -1110,15 +1117,34 @@ def load_salesforce_mtd(cfg, code):
         month_rows.append(r)
     if not month_rows:
         return None
-    # Current milestone = the highest Month-N number with timecards <= today.
-    # (A lower-numbered milestone can still have late-submitted timecards with
-    # recent end dates, so "latest end date" mispicks; highest number is reliable.)
-    latest_by_ms = {}
+    # Current milestone, fixed 12 October 2026: picked by Milestone End still
+    # ahead, the same rule gather_dashboard.current_and_prev has used since
+    # 8 October. The old highest-number pick read the OLD TERM's milestone as
+    # current on accounts whose numbering restarts at renewal (PBE's new-term
+    # Month 4 sat under old-term Month 13; ZM's Month 2 under old-term Month
+    # 10), so `others` counted colleagues' time from the previous
+    # subscription. Highest number survives only as the fallback when no
+    # milestone is open (between terms).
+    ms_end = {}
     for r in month_rows:
-        ms = r["Milestone"].strip()
-        if r["_end"] > latest_by_ms.get(ms, dt.date.min):
-            latest_by_ms[ms] = r["_end"]
-    current = max(latest_by_ms, key=lambda m: int(SF_MONTH_RE.match(m).group(1)))
+        ms = (r.get("Milestone") or "").strip()
+        v = (r.get("Milestone End") or "").strip()[:10]
+        try:
+            ed = dt.date.fromisoformat(v)
+        except ValueError:
+            continue
+        if ms not in ms_end or ed > ms_end[ms]:
+            ms_end[ms] = ed
+    open_ms = [m for m, ed in ms_end.items() if ed >= today]
+    if open_ms:
+        current = max(open_ms, key=lambda m: (ms_end[m], int(SF_MONTH_RE.match(m).group(1))))
+    else:
+        latest_by_ms = {}
+        for r in month_rows:
+            ms = (r.get("Milestone") or "").strip()
+            if r["_end"] > latest_by_ms.get(ms, dt.date.min):
+                latest_by_ms[ms] = r["_end"]
+        current = max(latest_by_ms, key=lambda m: int(SF_MONTH_RE.match(m).group(1)))
     mine = others = 0.0
     as_of = dt.date.min
     for r in month_rows:
@@ -1165,26 +1191,29 @@ def _milestone_end(rows, current):
 # does not carry it. Optional --extra CODE=NH lets /hours-check ask "what if
 # I add N hours to this client". See SKILL.md Step 1b for the spec.
 
-EARLY_MONTH_GUARD_DAYS = 6   # skip projection at or below this many elapsed days
+AHEAD_AMBER_PTS = 15  # committed % of cap this far ahead of the month's elapsed % is amber
 OTHERS_EST_STALE_DAYS = 14  # others_future_est older than this is flagged stale, never dropped
 
 
-def _month_end_colour(proj, budget):
+def _month_end_colour(proj, budget, elapsed_frac=0.0):
+    """Set 12 Oct 2026, Lexie's call: red over the cap; amber 15+ points
+    ahead of the month's progress; green otherwise. The old 80%/100% bands
+    read a late 95%-of-cap month as amber when it was at pace, not ahead."""
     if proj is None:
         return "—"
     if proj <= 0:
         return "⚪"
-    if proj < budget * 0.8:
-        return "🟢"
-    if proj <= budget:
+    if proj > budget:
+        return "🔴"
+    if (proj / budget - elapsed_frac) * 100 >= AHEAD_AMBER_PTS:
         return "🟡"
-    return "🔴"
+    return "🟢"
 
 
 def _pace_colour(pct):
     if pct < 100:
         return "🟢"
-    if pct <= 130:
+    if pct <= 150:
         return "🟡"
     return "🔴"
 
@@ -1229,8 +1258,6 @@ def cmd_forecast(args, cfg):
         for part in args.extra.split(","):
             c, n = part.split("=")
             extra[c.strip().upper()] = float(n)
-
-    early_guard = wd_elapsed <= EARLY_MONTH_GUARD_DAYS
 
     # Cache day_rows with_kind per date so the per-code loops don't reclassify.
     classified = {}
@@ -1329,7 +1356,9 @@ def cmd_forecast(args, cfg):
 
         # Projection: spent-so-far (all resources if SF, else Lexie only) +
         # Lexie's booked future + Lexie's ad-hoc run-rate + others' estimate.
-        if early_guard or eac:
+        # Computed for every non-EAC account; the guard below only decides
+        # whether it is shown.
+        if eac:
             projected = adhoc_est = adhoc_rate = None
         else:
             adhoc_rate = mtd_adhoc / wd_elapsed if wd_elapsed else 0.0
@@ -1341,6 +1370,23 @@ def cmd_forecast(args, cfg):
 
         expected_by_now = budget * (wd_elapsed / wd_total) if wd_total else 0.0
         pace_pct = round(mine / expected_by_now * 100, 1) if expected_by_now else 0.0
+        pace_all_pct = round(base_total / expected_by_now * 100, 1) if expected_by_now else 0.0
+
+        # Display guard, set 12 Oct 2026 at Lexie's call: a projection shows
+        # the moment it clears the cap or runs 15+ points ahead of the month,
+        # any day of the month, because the floor only grows, so an early
+        # over-projection is a warning, never noise. A low floor only means
+        # the work has not been booked yet (the SF export lags a week), so
+        # low projections still wait for mid-month. Replaces the flat
+        # 6-elapsed-day gate, which hid Amaysim at 109% on day 8.
+        elapsed_frac = (wd_elapsed / wd_total) if wd_total else 0.0
+        if eac or projected is None:
+            early_guard = True
+        else:
+            ahead_pts = (projected / budget - elapsed_frac) * 100
+            early_guard = not (projected >= budget
+                               or ahead_pts >= AHEAD_AMBER_PTS
+                               or elapsed_frac >= 0.5)
 
         out.append({
             "code": code, "is_eac": eac,
@@ -1354,9 +1400,10 @@ def cmd_forecast(args, cfg):
             "others_est_as_at": est_as_at or None, "others_est_stale": est_stale or None,
             "extra_hours": extra_h or None, "week_delta": week_delta, "spike": spike,
             "recon_off": recon_off, "early_guard": early_guard,
-            "month_end_colour": _month_end_colour(projected, budget),
-            "month_end_colour_extra": _month_end_colour(projected_extra, budget),
+            "month_end_colour": _month_end_colour(projected, budget, elapsed_frac),
+            "month_end_colour_extra": _month_end_colour(projected_extra, budget, elapsed_frac),
             "pace_pct": pace_pct, "pace_colour": _pace_colour(pace_pct),
+            "pace_all_pct": pace_all_pct, "pace_all_colour": _pace_colour(pace_all_pct),
             "budget": budget,
         })
 
@@ -1364,14 +1411,11 @@ def cmd_forecast(args, cfg):
         print(json.dumps({"month": args.month, "through": through.isoformat(),
                           "working_days": {"total": wd_total, "elapsed": wd_elapsed,
                                            "remaining": wd_remaining},
-                          "early_guard": early_guard, "clients": out}, indent=2))
+                          "mid_month": wd_elapsed * 2 >= wd_total, "clients": out}, indent=2))
         return 0
 
     print("Forecast · %s · through %s · %d of %d working days elapsed"
           % (args.month, through, wd_elapsed, wd_total))
-    if early_guard:
-        print("  Too early to project — MTD only (≤ %d elapsed days)."
-              % EARLY_MONTH_GUARD_DAYS)
     print()
     print("  %-5s %7s %7s %7s %7s %7s %7s  %-2s %-2s  %s"
           % ("Acct", "mine", "others", "mtg", "adhoc", "known", "adhEst", "ME", "Pc", "Spike"))
@@ -1403,8 +1447,9 @@ def cmd_forecast(args, cfg):
     print("  mine = Lexie's time (controllable); others = other Assist resources on the")
     print("  same Milestone. projected = all resources spent + Lexie's booked future + ad-hoc")
     print("  run-rate + others' stored estimate (when one is recorded). ME = month-end vs")
-    print("  28h cap (⚪ none · 🟢 <80%% · 🟡 80–100%% · 🔴 >cap)")
-    print("  Pc = pace of `mine` vs expected-by-now (🟢 <100%% · 🟡 100–130%% · 🔴 >130%%)")
+    print("  28h cap (⚪ none · 🔴 >cap · 🟡 15+ pts ahead of the month · 🟢 at/behind pace;")
+    print("  shown any day once over or ahead, otherwise from mid-month)")
+    print("  Pc = pace of `mine` vs expected-by-now (🟢 <100%% · 🟡 100–150%% · 🔴 >150%%)")
     if any(v["source"] == "salesforce-others" for v in out):
         as_ofs = [v["sf_as_of"] for v in out if v["sf_as_of"]]
         note = "as of %s" % max(as_ofs) if as_ofs else "last refresh"

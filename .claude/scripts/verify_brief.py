@@ -25,6 +25,14 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from email_age import nsw_holidays  # noqa: E402
+
+# One NSW holiday list, owned by email_age.py/public_holidays.json. The
+# brief's hours figures are holiday-aware (hours_ledger.py forecast), so the
+# verifier counts the same working days and never disagrees with a correct figure.
+NSW_HOLIDAYS = nsw_holidays()
+
 REPO = Path(__file__).resolve().parents[2]
 BRIEF = REPO / "Claude | Admin" / "DAILY_BRIEF.md"
 
@@ -93,14 +101,15 @@ def split_sections(text):
 
 
 def weekday_count(year, month, upto_day=None):
-    """Mon-Fri days in a month, optionally only up to and including a day."""
+    """Mon-Fri days in a month, NSW holidays excluded, optionally only up to
+    and including a day."""
     d = date(year, month, 1)
     last = upto_day or (
         (date(year + (month == 12), (month % 12) + 1, 1) - timedelta(days=1)).day
     )
     n = 0
     while d.day <= last and d.month == month:
-        if d.weekday() < 5:
+        if d.weekday() < 5 and d not in NSW_HOLIDAYS:
             n += 1
         try:
             d += timedelta(days=1)

@@ -13,12 +13,15 @@ account. ``milestone_hours.py`` reads the new file unchanged (it picks up the
 newest CSV in that folder and reads the as-at date from the filename).
 
 This is the live Certinia source that replaces the manual CSV download. Run it
-weekly, manually: tam-ops auth is a browser sign-in per session, so it cannot run
-headless. Run ``tam_doctor`` first to verify the Salesforce connection is live.
+weekly. Queries go through the Salesforce CLI (``sf``) directly: auth is the
+cached CLI login (alias ``prod``), so it runs headless with no browser step and
+no tam-ops dependency. ``sf org login web --alias prod --instance-url
+https://zendesk.my.salesforce.com`` is only needed when the cached session
+expires and the query starts failing auth. Install with ``brew install sf``.
 
-Usage (must use the tam-ops venv, which has the salesforce client and its deps):
+Usage (plain python3, no venv):
 
-    cd ~/repos/tam-ops && ./venv/bin/python "<DRIVE>/.claude/scripts/refresh_salesforce_hours.py" [--dry-run]
+    python3 "<DRIVE>/.claude/scripts/refresh_salesforce_hours.py" [--dry-run]
 
 The drive root is auto-detected from this script's own path. ``--dry-run`` queries
 and prints what would be written but does not touch any files.
@@ -30,16 +33,10 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
-
-# --- tam-ops connection -----------------------------------------------------
-# This script lives in .claude/scripts/ but must run under tam-ops' venv, because
-# the Salesforce client and its dependencies are installed there. Add tam-ops to
-# the path so `from connections.salesforce import client` resolves.
-TAM_OPS = os.path.expanduser("~/repos/tam-ops")
-if TAM_OPS not in sys.path:
-    sys.path.insert(0, TAM_OPS)
 
 # --- locations --------------------------------------------------------------
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -78,6 +75,31 @@ ASSIST_SERVICE_RE = re.compile(r"(Assist Core|Custom Assist)")
 
 DAYS_BACK = 180  # cover ~3 closed milestones plus the current one
 
+TARGET_ORG = "prod"
+
+
+def run_sf_query(soql):
+    """Run a SOQL query through the Salesforce CLI and return rows as dicts.
+    The CLI's CSV keeps the field paths exactly as written in the query, so
+    relationship fields come back keyed by e.g. 'pse__Milestone__r.Name'."""
+    if shutil.which("sf") is None:
+        print("❌ sf (Salesforce CLI) not found. Install it: brew install sf")
+        sys.exit(1)
+    env = dict(os.environ)
+    # Keep the CLI from writing log files it does not need for a read.
+    env["SF_DISABLE_LOG_FILE"] = "true"
+    result = subprocess.run(
+        ["sf", "data", "query", "--query", soql,
+         "--result-format", "csv", "--target-org", TARGET_ORG],
+        capture_output=True, text=True, timeout=180, env=env,
+    )
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout).strip()[:500])
+    lines = result.stdout.splitlines()
+    if not lines:
+        return []
+    return list(csv.DictReader(lines))
+
 
 def load_active_accounts():
     with open(LEDGER_CONFIG, encoding="utf-8") as f:
@@ -95,7 +117,7 @@ def load_active_accounts():
     return out
 
 
-def query_timecards(client, account_id, since):
+def query_timecards(account_id, since):
     """Return Assist Core / Custom Assist timecards for projects belonging to
     ``account_id``, from ``since`` onward, across all resources. Sibling
     projects under the same account (Premier Enterprise, AI Expert, TAM, FF
@@ -110,9 +132,9 @@ def query_timecards(client, account_id, since):
         f"AND pse__Start_Date__c >= {since.isoformat()} "
         "ORDER BY pse__Start_Date__c, pse__Milestone__r.Name, pse__Resource__r.Name"
     )
-    df = client.query(q, limit=400)
+    df = run_sf_query(q)
     rows = []
-    for _, r in df.iterrows():
+    for r in df:
         milestone = str(r.get("pse__Milestone__r.Name") or "").strip()
         if not MONTH_RE.match(milestone):
             continue  # drop TAM and AI Expert Phase rows
@@ -161,17 +183,52 @@ def write_csv(account, rows, today, dry_run):
     print(f"  ✅ wrote {new_name} ({len(rows)} rows)")
 
 
+def query_account_facts(accounts):
+    """ARR off the Account record and the Assist term end per account, both in
+    two queries across all accounts at once. The term end is the latest
+    Assist Core / Custom Assist project end date, which is the contractual
+    renewal (a renewed account carries both the old and new project, so latest
+    wins). Written per account as a companion JSON next to the hours CSV; the
+    dashboard reads it for the ARR chip and the Assist-term row."""
+    ids = ",".join(f"'{a['salesforce_account_id']}'" for a in accounts)
+    arrs = {r["Id"]: r.get("Account_ARR__c")
+            for r in run_sf_query(
+                f"SELECT Id, Account_ARR__c FROM Account WHERE Id IN ({ids})")}
+    latest = {}
+    for r in run_sf_query(
+            "SELECT pse__Account__c, Name, pse__End_Date__c FROM pse__Proj__c "
+            f"WHERE pse__Account__c IN ({ids}) "
+            "AND (Name LIKE '%Assist Core%' OR Name LIKE '%Custom Assist%')"):
+        aid, end = r["pse__Account__c"], (r.get("pse__End_Date__c") or "").strip()
+        if not end:
+            continue
+        if aid not in latest or end > latest[aid]["renewal_end"]:
+            latest[aid] = {"renewal_end": end, "renewal_project": r["Name"]}
+    return arrs, latest
+
+
+def write_account_json(account, facts, today, dry_run):
+    folder = export_folder(account)
+    if not folder.exists():
+        print(f"  ⚠️  folder missing: {folder}")
+        return
+    name = f"{account['code']}_account_as_at_{today.strftime('%d%b%Y')}.json"
+    if dry_run:
+        print(f"  [dry-run] would write {name}")
+        return
+    pattern = re.compile(rf"^{re.escape(account['code'])}_account_as_at_.*\.json$")
+    for old in folder.iterdir():
+        if old.is_file() and pattern.match(old.name) and old.name != name:
+            old.unlink()
+    (folder / name).write_text(json.dumps(facts, indent=1), encoding="utf-8")
+    print(f"  ✅ wrote {name} (ARR {facts.get('arr_usd')}, "
+          f"term ends {facts.get('renewal_end')})")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="query and print, write nothing")
     args = ap.parse_args()
-
-    try:
-        from connections.salesforce import client
-    except Exception as e:
-        print(f"❌ could not import tam-ops Salesforce client: {e}")
-        print("   run via: cd ~/repos/tam-ops && ./venv/bin/python <this script>")
-        sys.exit(1)
 
     today = dt.date.today()
     since = today - dt.timedelta(days=DAYS_BACK)
@@ -184,7 +241,7 @@ def main():
         acct_id = a["salesforce_account_id"]
         print(f"{code} (account {acct_id}):")
         try:
-            rows = query_timecards(client, acct_id, since)
+            rows = query_timecards(acct_id, since)
         except Exception as e:
             print(f"  ❌ query failed: {e}")
             continue
@@ -227,6 +284,18 @@ def main():
                   f"(target {open_end})")
         write_csv(a, rows, today, args.dry_run)
         print()
+
+    print("Account facts (ARR, Assist term):")
+    try:
+        arrs, latest = query_account_facts(accounts)
+    except Exception as e:
+        print(f"  ❌ account-facts query failed: {e}")
+        arrs, latest = {}, {}
+    for a in accounts:
+        facts = {"as_at": today.isoformat(),
+                 "arr_usd": arrs.get(a["salesforce_account_id"])}
+        facts.update(latest.get(a["salesforce_account_id"]) or {})
+        write_account_json(a, facts, today, args.dry_run)
 
     print("Done.")
 

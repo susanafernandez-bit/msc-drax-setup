@@ -61,8 +61,12 @@ PROFILE_TEMPLATE = """# Account Profile: {name} ({code})
 **Assist Health: rating not recorded** · _new account, added {today}_ · history: [Health Notes/{quarter}.md](<../../../Claude | Admin/Health Notes/{quarter}.md>)
 
 **Live now:** [not yet known] · _as at {today}_
-**Top risk:** [not yet known] · _as at {today}_
+**Emerging:** [not yet known] · _as at {today}_
+**Top risk:**
+- [not yet known]
+· _as at {today}_
 **Renewal:** [not yet known] · _as at {today}_
+**Entitlements:** [not yet known] · _as at {today}_
 **Zendesk team:** [not yet known] · _as at {today}_
 **Key contacts:** [not yet known] · _as at {today}_
 
@@ -369,7 +373,7 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
     folder = f"Claude | BoB/{folder_num} CB | {name}"
     rows = [
         (".claude/scripts/hours_ledger_config.json",
-         f"Fill in salesforce_account_id for {code} (query Account WHERE Name LIKE '%<partial>%' in tam-ops). "
+         f"Fill in salesforce_account_id for {code} (find it with: sf data query --query \"SELECT Id, Name FROM Account WHERE Name LIKE '%<partial>%'\" --target-org prod). "
          f"profile_path is already set."),
         ("Claude | Admin/slack-channels.md",
          f"Add one row: channel #{channel_name} (ID {channel_id}), type client, "

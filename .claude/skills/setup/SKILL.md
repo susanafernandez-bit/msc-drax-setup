@@ -107,7 +107,7 @@ Guide each, then verify with a check before moving on. The exact commands live o
 
 **6c. Apple Mail.** The email triage reads the local Mac mail client. Add the Zendesk Google account to Apple Mail: Mail menu, Add Account, Google, sign in with the Zendesk address, enable Mail. Steps on the before-you-start page.
 
-**6d. Salesforce, via tam-ops.** Check whether `~/repos/tam-ops` exists. If not, give the clone command (`git clone https://github.com/zendesk/tam-ops ~/repos/tam-ops`) and point to the before-you-start page for the bootstrap (Python 3.12 venv, browser sign-in). If they do not have access to the repo, set up the manual Salesforce export route: they pull the hours CSV by hand each week and drop it into the account folder, which `milestone_hours.py` reads unchanged.
+**6d. Salesforce, via the Salesforce CLI.** The hours and utilisation refresh scripts (`refresh_salesforce_hours.py`, `refresh_personal_utilisation.py`) query Salesforce directly through the `sf` CLI, no other repo needed. Install it (`brew install sf`) and authenticate once (`sf org login web --alias prod --instance-url https://zendesk.my.salesforce.com`): a browser window opens for the Okta sign-in, and the session is cached afterwards, so the scripts run headless and only fail if the cached session expires (the fix is the same login command). tam-ops (`~/repos/tam-ops`) is no longer required for anything in this setup; it remains optional for the ad-hoc plan/entitlement/Gong lookups in DRAX_CONFIG capability 14.
 
 ### 7. Optional: Asana
 

@@ -6,16 +6,14 @@ Assist Core consumption (the client-facing 28h view), this one pulls your own
 timecards across ALL projects with the billable flag, and writes one rolling
 utilisation CSV that the daily brief reads for the exception line.
 
-Hybrid pattern: the Salesforce connection and auth live in tam-ops (where the
-team maintains them); the classification, the billable-% logic and the output
-are Drax-specific and live here.
+Queries go through the Salesforce CLI (``sf``) directly, same as
+refresh_salesforce_hours.py: auth is the cached CLI login (alias ``prod``), so
+it runs headless with no tam-ops dependency. ``sf org login web --alias prod``
+is only needed when the cached session expires.
 
-Run weekly, alongside refresh_salesforce_hours.py, under the tam-ops venv:
+Run weekly, alongside refresh_salesforce_hours.py, on plain python3:
 
-    cd ~/repos/tam-ops && ./venv/bin/python "<DRIVE>/.claude/scripts/refresh_personal_utilisation.py" [--dry-run]
-
-Auth is the cached sf CLI OAuth token (your email). Browser sign-in only needed
-when that token expires.
+    python3 "<DRIVE>/.claude/scripts/refresh_personal_utilisation.py" [--dry-run]
 """
 
 import argparse
@@ -23,13 +21,40 @@ import csv
 import datetime as dt
 import json
 import os
+import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
-# --- tam-ops connection (hybrid: auth + client live there) -----------------
-TAM_OPS = os.path.expanduser("~/repos/tam-ops")
-if TAM_OPS not in sys.path:
-    sys.path.insert(0, TAM_OPS)
+TARGET_ORG = "prod"
+
+
+def run_sf_query(soql):
+    """Run a SOQL query through the Salesforce CLI and return rows as dicts.
+    The CLI's CSV keeps the field paths exactly as written in the query."""
+    if shutil.which("sf") is None:
+        print("❌ sf (Salesforce CLI) not found. Install it: brew install sf")
+        sys.exit(1)
+    env = dict(os.environ)
+    env["SF_DISABLE_LOG_FILE"] = "true"
+    result = subprocess.run(
+        ["sf", "data", "query", "--query", soql,
+         "--result-format", "csv", "--target-org", TARGET_ORG],
+        capture_output=True, text=True, timeout=180, env=env,
+    )
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout).strip()[:500])
+    lines = result.stdout.splitlines()
+    if not lines:
+        return []
+    return list(csv.DictReader(lines))
+
+
+def to_bool(value):
+    """The CLI's CSV renders booleans as the words 'true'/'false'; bool('false')
+    would be True, so convert on the word, never with bool()."""
+    return str(value).strip().lower() in ("true", "1")
 
 # --- locations --------------------------------------------------------------
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -106,7 +131,7 @@ def classify(project: str, billable: bool) -> str:
         return "leave"           # PTO / Sick / Leave all arrive under Workday (2026)
     if "Admin" in p:
         return "admin"
-    if "Internal Meetings" in p:
+    if "Internal Meetings" in p or "Internal Projects" in p:
         return "internal"
     if "Training" in p:
         return "training"
@@ -121,7 +146,7 @@ def classify(project: str, billable: bool) -> str:
     return "other-nonbill"
 
 
-def query_timecards(client, since, today):
+def query_timecards(since, today):
     """All of your timecards across all projects, with the billable flag."""
     q = (
         "SELECT pse__Start_Date__c, pse__End_Date__c, pse__Project__r.Name, "
@@ -133,21 +158,21 @@ def query_timecards(client, since, today):
         f"AND pse__Start_Date__c <= {today.isoformat()} "
         "ORDER BY pse__Start_Date__c DESC, pse__Project__r.Name"
     )
-    df = client.query(q, limit=1000)
+    df = run_sf_query(q)
     rows = []
-    for _, r in df.iterrows():
+    for r in df:
         hours = float(r.get("pse__Total_Hours__c") or 0)
         if hours <= 0:
             continue  # drop zero-hour placeholder rows
         project = str(r.get("pse__Project__r.Name") or "").strip()
-        billable = bool(r.get("pse__Billable__c"))
+        billable = to_bool(r.get("pse__Billable__c"))
         rows.append({
             "Week Start": str(r.get("pse__Start_Date__c") or "")[:10],
             "Project": project,
             "Display": display_name(project),
             "Milestone": str(r.get("pse__Milestone__r.Name") or "").strip(),
             "Billable": billable,
-            "Exclude from Billing": bool(r.get("pse__Exclude_from_Billing__c")),
+            "Exclude from Billing": to_bool(r.get("pse__Exclude_from_Billing__c")),
             "Hours": f"{hours:.2f}",
             "Status": str(r.get("pse__Status__c") or "").strip(),
             "Category": classify(project, billable),
@@ -163,7 +188,6 @@ def write_csv(rows, today, dry_run):
         print(f"  [dry-run] would write {name} ({len(rows)} rows)")
         return
     # Remove prior dated CSVs so only the latest remains.
-    import re
     pattern = re.compile(r"^utilisation_as_at_.*\.csv$")
     for old in OUT_DIR.iterdir():
         if old.is_file() and pattern.match(old.name) and old.name != name:
@@ -249,19 +273,12 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="query and print, write nothing")
     args = ap.parse_args()
 
-    try:
-        from connections.salesforce import client
-    except Exception as e:
-        print(f"❌ could not import tam-ops Salesforce client: {e}")
-        print("   run via: cd ~/repos/tam-ops && ./venv/bin/python <this script>")
-        sys.exit(1)
-
     today = dt.date.today()
     since = today - dt.timedelta(days=DAYS_BACK)
     print(f"Refreshing personal utilisation for {RESOURCE}, "
           f"{since} → {today}{' [dry-run]' if args.dry_run else ''}:\n")
 
-    rows = query_timecards(client, since, today)
+    rows = query_timecards(since, today)
     print(f"  {len(rows)} non-zero timecards across all projects")
     summarise(rows, today)
     write_csv(rows, today, args.dry_run)

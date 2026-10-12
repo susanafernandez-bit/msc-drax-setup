@@ -151,6 +151,11 @@
   .port-table .acct-code { font-size: 11px; color: var(--text-muted); }
   .port-table .risk-cell { color: var(--text-secondary); min-width: 240px; }
 
+  /* ── Stacked marker bullets (Top risk block, 12 Oct 2026) ── */
+  .stacked div { margin-top: 3px; line-height: 1.4; }
+  .stacked div:first-child { margin-top: 0; }
+  .stacked div::before { content: "·\00a0"; color: var(--text-muted); }
+
   /* ── Deliverables grid ── */
   .deliv-grid { display: grid; grid-template-columns: 140px repeat(5, 1fr); gap: 1px; background: var(--gridline); border: 1px solid var(--gridline); border-radius: 6px; overflow: hidden; font-size: 12px; }
   .deliv-cell { background: var(--surface-1); padding: 8px 10px; }
@@ -224,3 +229,21 @@
 }
 .asana-drop-menu a:hover { background: var(--surface-2); color: var(--blue); }
 .asana-drop-menu .cnt { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* ── Capacity build (9 Oct 2026 design) ── */
+.ent-chip { display:inline-block; padding:3px 9px; margin:0 4px 4px 0; background:var(--surface-2); border:1px solid var(--gridline); border-radius:4px; font-size:12px; font-variant-numeric:tabular-nums; }
+.ent-chip b { font-weight:600; }
+.ent-chip.unk { background:var(--unk-bg); color:var(--unk-text); }
+.cap-count { font-variant-numeric:tabular-nums; font-weight:600; }
+.cap-count.ghost { color:var(--text-muted); font-weight:400; }
+.ws-group-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-muted); margin:12px 0 6px; }
+.ws-group-label.first { margin-top:0; }
+.ws-card.muted { background:transparent; border-style:dashed; }
+.ws-card.muted .ws-detail { color:var(--text-muted); }
+.nb-hours { font-variant-numeric:tabular-nums; font-size:12px; color:var(--text-secondary); }
+.nb-hours-strong { font-variant-numeric:tabular-nums; font-size:13px; font-weight:600; color:var(--text-primary); }
+.fval.strong-val { font-size:13px; font-weight:600; color:var(--text-primary); }
+.block-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-muted); padding:10px 10px 2px; }
+/* stat tiles forced equal-width in one row; meta wraps rather than squeezing */
+.stat-row .stat-tile { flex: 1 1 0; min-width: 0; }
+.stat-row .stat-tile .smeta { overflow-wrap: anywhere; }
