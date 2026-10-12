@@ -50,7 +50,7 @@ The `[code]-summary` skills (e.g. `acme-summary`) are per-account Slack summaris
 
 ## Scripts
 
-The scripts folder holds the engine: hours calculations, email aging, calendar matching, the brief build and its self-checks, PDF reading, slide building, Salesforce hours refresh (all-resources hours per account, plus your own utilisation, both querying through the Salesforce CLI), Asana card creation. If you borrow daily-brief, the dashboard or hours-report, you need most of this folder. If you borrow only standalone skills, you don't.
+The scripts folder holds the engine: hours calculations, email aging, calendar matching, the brief build and its self-checks, PDF reading, slide building, Salesforce hours refresh (all-resources hours per account, plus your own utilisation, both querying through the Salesforce CLI), Asana card creation, and the configuration account review set: a Zendesk config and ticket pull, a compact config summariser with SLA logic audits, a workbook template builder with its populate script, and a branded .docx review document engine. The account review set needs a Zendesk API token for the instance under review and works standalone of the rest of the folder. If you borrow daily-brief, the dashboard or hours-report, you need most of this folder. If you borrow only standalone skills, you don't.
 
 ## The portfolio dashboard
 

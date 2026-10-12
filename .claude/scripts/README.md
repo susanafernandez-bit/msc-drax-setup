@@ -62,9 +62,11 @@ python3 fetch_zendesk_config.py --skip agents                # leave one out
 # Prompts for email, API token, subdomain, or reads from .env if it exists
 ```
 
-**Covers 29 endpoints**, all Ticketing API: triggers, trigger categories, automations, ticket forms, ticket fields, custom statuses, SLA policies, group SLA policies, views, macros, workspaces, groups, group memberships, custom roles, apps, webhooks, targets, schedules, user fields, organisation fields, dynamic content, support addresses, brands, locales, sharing agreements, deletion schedules, tags, account settings, agents.
+**Covers 36 endpoints across three groups.** Ticketing (29): triggers, trigger categories, automations, ticket forms, ticket fields, custom statuses, SLA policies, group SLA policies, views, macros, workspaces, groups, group memberships, custom roles, apps, webhooks, targets, schedules, user fields, organisation fields, dynamic content, support addresses, brands, locales, sharing agreements, deletion schedules, tags, account settings, agents. Routing (4): queues, queue definitions, capacity rules, unified agent statuses. Help Center (3): articles, sections, categories. `--only` and `--skip` accept endpoint names or group names (`--skip helpcenter` keeps a config-only pull lean, `--only helpcenter` pulls just the KB layer).
 
-**Not covered:** Help Centre, Talk, WFM, QA and skill-based routing. Reasoning and effort in `Claude | Admin/agent-roadmap.md` under "the config fetch beyond Ticketing".
+**Triggers, automations and macros carry usage sideloads** (usage_1h/24h/7d/30d), requested by default, which is what makes dormant-active analysis possible. Views and ticket forms have no usage sideload.
+
+**Not covered:** Talk, WFM, QA and skill-based routing, which are expected to need their own hosts and tokens. The routing group reads the omnichannel routing configuration but not the routing settings themselves (on/off, assignment method, reassign-through-queues have no API), and it 403/404s cleanly on accounts without omnichannel routing. Help Center articles pull the default brand only and include full body HTML; a multi-brand account needs a per-brand run.
 
 **Covers two gaps in a colleague's Chrome extension export**, which does custom roles only at a high level and omits team members and group memberships.
 
@@ -132,7 +134,7 @@ On a large instance this can find a handful of unreachable policies out of thirt
 
 **The finding that justified `--reconcile`:** the Chrome extension export is **active only, and it says so nowhere**. On a large instance it can show several hundred fewer triggers than the instance holds, so the inactive ones are invisible and every proportion quoted off it has an active-only denominator. Run `--reconcile` before trusting any figure carried over from an extension-based analysis.
 
-**The API carries no usage figures at all**, on triggers, automations, views or SLA policies. Fire counts and last-activity dates exist only in the extension export. So this script says what a rule does and never how often it runs. **Do not blend the two in one sentence**, label each figure with its source.
+**Usage figures come from the pull's usage sideloads**, on triggers, automations and macros (usage_1h/24h/7d/30d, requested by `fetch_zendesk_config.py`). Views, ticket forms and SLA policies carry no usage data in the pull. **Do not blend a sideload count with an extension-export count in one sentence**, and label every usage figure with its source and window.
 
 **Reusable:** Yes, any pull from any instance. Read-only, it never writes to the pull.
 
@@ -142,7 +144,72 @@ On a large instance this can find a handful of unreachable policies out of thirt
 
 **Added:** built for a config data quality issue on a large account. Extended from 5 to 18 endpoints with pagination fixed, then to 29 the same day for full account reviews. All 29 tested against live instances and returning the expected structure, and the full set has been run once end to end on a production instance.
 
-**No usage data anywhere in the output.** Triggers, macros, views and SLA policies return their logic, position, active flag and dates, and no fire counts. Fire counts and last-activity dates come only from the Chrome extension export, so the two sources are complementary and every claim built on them needs to say which one it came from.
+**The summary output prints what a rule is, not how often it runs.** Triggers, macros and automations return their logic, position, active flag and dates here, with the fire and use counts sitting in the pull's usage sideloads; views and SLA policies have no usage figure in any source the pull holds. Every claim built on a usage figure needs to say which source and window it came from.
+
+---
+
+### fetch_zendesk_tickets.py
+Pulls ticket data via the Zendesk API for account-review analysis, into `ticket_data_<subdomain>/`. GET only, cannot change anything.
+
+**Usage:**
+```bash
+python3 fetch_zendesk_tickets.py --days 7                      # incremental (default)
+python3 fetch_zendesk_tickets.py --only search --days 30        # volume and group breakdown
+python3 fetch_zendesk_tickets.py --only views                   # ticket counts per active view
+python3 fetch_zendesk_tickets.py --only skips --days 14        # recent ticket skips
+# Prompts for credentials, or reads .env. Run from Terminal.
+```
+
+**Four modes, selected with `--only`:** **incremental** (cursor-based ticket export with `include=metric_sets`, so every ticket carries all 22 metric fields: reopens, replies, reply/wait/resolution times, on-hold time, group and assignee stations, lifecycle timestamps), **search** (tickets created in the window, for volume and group breakdown), **views** (ticket counts per active view via `count_many`, loading active view IDs from the config pull's `views.json`; shows which active views hold no tickets), **skips** (recent ticket skips; returns 0 where the account does not use Play/Guided mode, so skips cannot detect cherry-picking there). `--max-pages` raises the incremental page cap.
+
+**Traps encoded:** the incremental cursor endpoint paginates on `end_of_stream`/`after_url`, not `has_more`/`links.next`; `count_many` accepts at most 20 view IDs per call; **a null view count is not a zero**, it is unknown, so report confirmed zeros separately from the nulls.
+
+**Reusable:** Yes, any instance with a valid API token.
+
+---
+
+### fetch_zendesk_ticket_events.py
+Pulls the Incremental Ticket Event Export (every field change on every ticket) and extracts group moves with their previous values, resolving group IDs to names from a config pull where one is present. Answers how tickets actually move between groups, which the config pull cannot.
+
+Heavier than the ticket pull, so it is a separate script with a `--max-pages` cap (default 30, `--max-pages 1` for a quick diagnostic). Time-based pagination. GET only. Prompts for credentials or reads .env.
+
+**Trap encoded:** group changes are found by a `group_id` key on child events (with `event_type` "Change" or "Create"), not by a field name, and the response has no top-level changes array.
+
+**Reusable:** Yes, any instance with a valid API token.
+
+---
+
+### build_config_review_workbook_template.py
+Regenerates the blank configuration-review workbook template: one tab per section of the review doc, in the same order, each with a frozen header row of the columns that section's supporting list needs; the Recommendations tab carries Type and Status dropdowns.
+
+Re-running replaces the blank template and never touches a real account's workbook. Run it once to produce the template locally: the template file itself is not shipped with the repo, the generator is.
+
+**Reusable:** Yes, no account content in it.
+
+---
+
+### populate_config_review_workbook.py
+Reads any account's `zendesk_config_<subdomain>/` pull folder and fills the standard workbook tabs from the JSON: one row per object (triggers with category, position, 30-day fires and priority set; automations with 30-day fires; macros and views with active, usage and restriction; forms and fields; groups with membership counts; SLA policies with metrics, targets, clock and groups; brands; webhooks and targets; custom statuses; Help Center articles; tags and locales; plus the Scope and Whole Instance count tabs). Group, form, brand and trigger-category IDs resolve to names from the same pull.
+
+Judgement columns (Notes, Decision, Solved, Named in SLA, Restricted) stay blank for the reviewer. Tabs whose source JSON is missing are left with headers only. Per-account tweaks (extra columns, split tabs) are made during that account's review, not here, so the standard stays first.
+
+**Usage:**
+```bash
+python3 build_config_review_workbook_template.py   # first, produce the blank template
+python3 populate_config_review_workbook.py \
+    --pull <account's pull folder> --out <account workbook path> --account "<display name>"
+```
+
+**Reusable:** Yes, any pull from any instance.
+
+---
+
+### config_review_doc.py
+Shared rendering engine for the final styled configuration-review .docx, the document counterpart of `zdeck.py`. An account's `_build.py` imports it and supplies content only (findings, figures, prose); the engine handles the A4-landscape page, brand colours, footer, tables, bar charts (bars drawn as shaded cells, no chart library), the recommendation panel and the cover. Methods: `kicker`, `heading`, `subhead`, `body`, `bullet`, `note`, `data_table`, `rec_box`, `bar_chart`, `cover`, `save`. The `REVIEW_OUT` env var overrides the output path so a build can be test-run without overwriting the deliverable.
+
+**Layout traps encoded:** Word ignores cell widths unless the table has `tblLayout` fixed plus an explicit `tblGrid` (without both, the chart label column collapses to one character per line); rows split across pages unless `cantSplit` is set. Convert the final .docx with Word's File > Save As > PDF, never macOS Print to PDF.
+
+**Reusable:** Yes, it is the engine; the account content lives in each account's `_build.py`, which stays local.
 
 ---
 
