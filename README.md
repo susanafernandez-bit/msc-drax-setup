@@ -8,7 +8,7 @@ This is not a product. It is one consultant's working setup, shared so other MSC
 
 ## Two ways to pick it up
 
-**Full setup** — you want the whole thing. Clone this repo, open it in Claude Code, and the setup wizard triggers on its own. It walks you through personalising the files, installing the helper scripts and Python dependencies, and connecting Slack, Google Calendar, Apple Mail and Salesforce. See [docs/before-you-start.md](docs/before-you-start.md) for the steps the wizard reads from.
+**Full setup** — you want the whole thing. Install Claude Code first if you don't already have it (see [docs/before-you-start.md](docs/before-you-start.md), section 1). Then clone this repo, open it in Claude Code, and the setup wizard triggers on its own. It walks you through personalising the files, installing the helper scripts and Python dependencies, and connecting Slack, Google Calendar, Apple Mail and Salesforce. See the before-you-start page for the steps the wizard reads from.
 
 **Borrow** — you already have a Claude Code setup and want specific pieces. Run `/setup` and choose borrow. It shows you what is here and copies only what you pick, without touching the rest. See [docs/catalogue.md](docs/catalogue.md) for the list.
 

@@ -19,20 +19,21 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 
 | Skill | What it does | Needs |
 |---|---|---|
-| process-wip | WIP transcript to notes, Slack post, action items, profile update | the slack-scanner agent, the post-to-slack script, a Slack webhook configured |
+| process-wip | WIP transcript to notes, Slack post, action items, profile update, dashboard markers and Asana card tags | the slack-scanner agent, the post-to-slack script, a Slack webhook configured, Asana (asana_create.py + your Asana config) for the card tags |
 | process-internal | Internal meeting transcript to notes and action items | the transcript-scanner agent |
 | process-eac | Expert Access session to customer-facing session notes | nothing outside itself, but the engagement folder structure |
 | session-recap | Post a customer-facing recap from processed WIP notes | the post-to-slack script, a Slack webhook configured |
 | weekly-timesheet | Timesheet CSV from the calendar for weekly submission | the scripts folder (calendar matching) |
 | hours-report | Hours consumption report per account | the scripts folder, hours_ledger_config.json with your accounts |
+| scaffold-account | Add a new Assist account: folder tree, starter profile, per-account summary skill, ledger entry | the scripts folder (scaffold_account.py), hours_ledger_config.json |
 | harvest | Pull reusable product knowledge out of a source into the z3n knowledge base | the z3n knowledge base folder |
 
 ## Skills that bring a lot
 
 | Skill | What it does | Needs |
 |---|---|---|
-| daily-brief | Morning dashboard: email triage, Slack monitoring, calendar, hours, product radar, staleness flags, task list | the scripts folder (about 30 scripts), Slack, Google Calendar, Apple Mail. The automatic 8:45am run needs the scheduled job. This is closer to half the setup than a single skill |
-| z3n | Zendesk configuration advice, reads the help centre and developer docs | the z2-help-center MCP, the knowledge base folder (36 files of account-tested product knowledge) |
+| daily-brief | Morning dashboard: email triage, Slack monitoring, calendar, hours, product radar, staleness flags, task list, portfolio dashboard rebuild | the scripts folder (about 40 scripts), Slack, Google Calendar, Apple Mail, the product-radar-scanner agent for the radar leg. The automatic 8:45am run needs the scheduled job. This is closer to half the setup than a single skill |
+| z3n | Zendesk configuration advice, reads the help centre and developer docs | the z2-help-center MCP. The knowledge base is deliberately not shared: one starter example ships with the repo, and you build your own from your account work with /harvest |
 | check-mail | Triage unread email by priority and flag items needing response | Apple Mail set up with your Zendesk account |
 
 ## Per-account skills (build your own)
@@ -45,10 +46,15 @@ The `[code]-summary` skills (e.g. `acme-summary`) are per-account Slack summaris
 |---|---|
 | slack-scanner | Reads one Slack channel over a time window and returns a structured summary. Used by process-wip and the summary skills |
 | transcript-scanner | Reads a meeting transcript and extracts attendees, decisions, action items. Used by process-internal |
+| product-radar-scanner | Reads the product announcement channels and returns structured updates for the client interest map. Used by the daily brief's radar leg |
 
 ## Scripts
 
-The scripts folder holds the engine: hours calculations, email aging, calendar matching, the brief build and its self-checks, PDF reading, slide building, Salesforce hours refresh, Asana card creation. If you borrow daily-brief or hours-report, you need most of this folder. If you borrow only standalone skills, you don't.
+The scripts folder holds the engine: hours calculations, email aging, calendar matching, the brief build and its self-checks, PDF reading, slide building, Salesforce hours refresh (all-resources hours per account, plus your own utilisation, both querying through the Salesforce CLI), Asana card creation. If you borrow daily-brief, the dashboard or hours-report, you need most of this folder. If you borrow only standalone skills, you don't.
+
+## The portfolio dashboard
+
+`gather_dashboard.py` + `render_dashboard.py` + `dashboard_style.css` build a one-page HTML view of the whole book: hours against the cap with pace and projection, Top risk, workstreams, tasks, ARR and Assist term off Salesforce, deliverables, and your own capacity for the week. Needs: the scripts folder, the Salesforce CLI with your account IDs in hours_ledger_config.json, account profiles carrying the seven dashboard markers (process-wip keeps them fresh), Asana for the card links, and your own `dashboard_config.json` registry, which is not yet templated in the repo, so ask the person who shared this with you for the shape.
 
 ## After you borrow
 

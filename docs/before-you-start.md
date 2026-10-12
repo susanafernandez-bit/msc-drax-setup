@@ -8,7 +8,21 @@ If you're testing an early version, you may find some of these steps incomplete.
 
 ## 1. Install Claude Code
 
-Drax runs inside Claude Code. If you don't have it installed, install it first. It runs in the terminal or in VS Code. You need it before anything in this setup works.
+Drax runs inside Claude Code. You need it before anything in this setup works. If `claude` already runs on your machine, skip to the next section.
+
+At Zendesk, Claude Code runs through the AI Gateway, not a personal Claude account, so install it the Zendesk way:
+
+1. Connect the VPN (Global Protect). Nothing below works without it.
+2. Open https://ai-gateway.zende.sk/claude-code, tap Regenerate, and copy the command it shows. Paste it into Terminal and press Enter. That installs Claude Code with the gateway configured.
+3. If Terminal then says `claude` is not found, run this and try again:
+
+```
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+```
+
+To work in VS Code as well, install the Claude Code extension from the marketplace (publisher: Anthropic). It reads the same setup, nothing extra to configure.
+
+The full internal guides, including the manual route (Homebrew plus a gateway token in `~/.claude/settings.json`) and troubleshooting for 401 and 403 errors: [Installing Claude Code, MCP servers & Cursor](https://docs.google.com/document/d/1d-NegR_3sNn0OQ9qdMfWthog8TTxMmIo13eyPvf5HJk/edit) and [Setting up Claude Code in Terminal](https://docs.google.com/document/d/1FYDbhMcp2d5IIFqgh_Nsc6l8HFpz1G4i_9u-9RPz5q0/edit).
 
 ## 2. Clone this repo
 
