@@ -25,7 +25,7 @@ This is not a product. It is one consultant's working setup, shared so other MSC
 ## What is not in it (yours to fill in)
 
 - Your account portfolio. Add each account with `/scaffold-account` when it lands.
-- Your Slack channels, webhooks, MCP auth, Apple Mail, Salesforce (tam-ops). The wizard and the before-you-start page cover these.
+- Your Slack channels, webhooks, MCP auth, Apple Mail, Salesforce (the Salesforce CLI). The wizard and the before-you-start page cover these.
 - Your own working rules and background in `CLAUDE.md` (from `CLAUDE.md.template`).
 
 ## First steps

@@ -99,7 +99,7 @@ The portfolio stays empty. Accounts get added later with `/scaffold-account`, wh
 
 Guide each, then verify with a check before moving on. The exact commands live on the before-you-start page; read them from there rather than hardcoding.
 
-**6a. The Zendesk MCP gateway (six servers).** google-calendar, tavily, researcher, z2-help-center, society, zendesk-search-mcp. All on the same gateway, added with near-identical commands. Verify each with a lightweight tool call.
+**6a. The Zendesk MCP gateway (eight servers).** google-calendar, tavily, researcher, z2-help-center, society, zendesk-search-mcp, atlassian (Jira and Confluence), google-drive (reading Google Docs and Sheets in-chat). All on the same gateway, added with near-identical commands. Verify each with a lightweight tool call.
 
 **6b. Slack, two parts.**
 - *Reading*: add the Slack MCP. Recommend the Personal Access Token route (VPN on, Okta sign-in at the gateway access-tokens page) over the plain MCP route, which disconnects often. Steps on the before-you-start page.
@@ -139,6 +139,6 @@ If the adopter already has a Claude setup and chose borrow:
 
 ## Notes
 
-- The before-you-start page holds every external command once: the six `claude mcp add` lines, the Slack token and webhook steps, the Apple Mail steps, the tam-ops bootstrap, the scheduled-brief plist install. The wizard reads from it; it does not hardcode those steps.
+- The before-you-start page holds every external command once: the `claude mcp add` lines, the Slack token and webhook steps, the Apple Mail steps, the Salesforce CLI install, the scheduled-brief plist install. The wizard reads from it; it does not hardcode those steps.
 - Never display the original consultant's real name, email, channels or home path in any output. The personalise swap shows generic labels, not the values being replaced.
 - The wizard is a one-time flow for full setup. In borrow mode it can run again if they want to borrow more later.
