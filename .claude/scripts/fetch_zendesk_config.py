@@ -140,8 +140,14 @@ ENDPOINTS = [
     # 403/404 means the account has no OCR or the token lacks the admin role.
     # The routing settings themselves (on/off, assignment method,
     # reassign-through-queues) have no API.
-    ("routing_queues",      "/api/v2/queues",                          "queues",              {"page[size]": 100}, "list", "OCR routing queues: conditions, priority order, primary/secondary groups"),
-    ("routing_queue_defs",  "/api/v2/queues/definitions",              "definitions",         None,                "list", "queue condition/action definitions (operators and value metadata)"),
+    # Verified live on tngdigitalhelp, 12 October 2026: /api/v2/queues rejects
+    # the page[size] cursor param with a 400 ("page must be an integer"), so it
+    # runs on plain offset pagination with no params; /api/v2/queues/definitions
+    # returns an object under "definitions", not a list, so it is fetched as an
+    # object; /api/v2/capacity/rules returns a bare top-level list with no
+    # wrapper, handled in fetch().
+    ("routing_queues",      "/api/v2/queues",                          "queues",              None,                "list", "OCR routing queues: conditions, priority order, primary/secondary groups"),
+    ("routing_queue_defs",  "/api/v2/queues/definitions",              "definitions",         None,                "object", "queue condition/action definitions (operators and value metadata)"),
     ("capacity_rules",      "/api/v2/capacity/rules",                  "capacity_rules",      {"page[size]": 100}, "list", "OCR capacity rules: per-rule email and messaging capacities"),
     ("unified_agent_statuses", "/api/v2/agent_availabilities/agent_statuses", "agent_statuses", {"page[size]": 100}, "list", "default and custom unified agent statuses"),
 ]
@@ -343,6 +349,12 @@ def fetch(endpoint, key, auth, subdomain, params=None, label=""):
             return None
 
         data = response.json()
+        # capacity rules returns a bare top-level list with no wrapper
+        # object, so there is no key to find and no pagination to follow
+        if isinstance(data, list):
+            all_items.extend(data)
+            print(f"  {len(data)} items (bare list response, single page)")
+            return all_items
         actual_key, used_fallback = find_key(data, key)
         if actual_key is None:
             print(f"  ✗ No list found in the response. Keys: {list(data.keys())}")
