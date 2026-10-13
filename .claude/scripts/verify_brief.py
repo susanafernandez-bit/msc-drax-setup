@@ -218,7 +218,7 @@ def check(text, is_monday, r):
 
     empties = {}
     email_b = sections.get("## 📧 Email", "")
-    empties["urgent email"] = has_data_row(email_b) or "0 urgent" in email_b
+    empties["urgent email"] = has_data_row(email_b) or "0 need attention" in email_b
     flags_b = sections.get("## ⚠️ Account flags", "")
     empties["account flags"] = has_data_row(flags_b) or "Nothing urgent" in flags_b or "✅" in flags_b
     ia_b = sections.get("## 📢 Internal & Admin", "")
@@ -359,8 +359,8 @@ def check(text, is_monday, r):
     # the list because it costs nothing and a hand-typed near-miss should still
     # be counted as an age row rather than skipped.
     email_body = sections.get("## 📧 Email", "")
-    if re.search(r"(✅\s*)?0 urgent", email_body):
-        r.add(9, "Email ages business-day banded", True, "skipped, 0 urgent")
+    if re.search(r"(✅\s*)?0 need attention", email_body):
+        r.add(9, "Email ages business-day banded", True, "skipped, 0 need attention")
     else:
         age_rows = []
         for ln in email_body.split("\n"):

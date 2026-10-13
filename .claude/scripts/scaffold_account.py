@@ -67,7 +67,7 @@ PROFILE_TEMPLATE = """# Account Profile: {name} ({code})
 · _as at {today}_
 **Renewal:** [not yet known] · _as at {today}_
 **Entitlements:** [not yet known] · _as at {today}_
-**Zendesk team:** [not yet known] · _as at {today}_
+**Zendesk team:** AE [not yet known] · CSM [not yet known] · _as at {today}_
 **Key contacts:** [not yet known] · _as at {today}_
 
 > _Profile built {today}. Replace this block with the handover summary once the knowledge transfer has happened. Anything marked `[not yet known]` is genuinely unknown._

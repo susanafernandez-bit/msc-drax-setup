@@ -773,6 +773,24 @@ CUSTOMER_FACING_METRICS = {
 }
 INTERNAL_METRICS = {"agent_work_time", "group_ownership_time"}
 
+# Readable metric names for output: the raw identifiers (first_reply_time) are
+# API vocabulary and read as internal shorthand wherever a customer sees them.
+METRIC_LABELS = {
+    "first_reply_time": "first reply time",
+    "next_reply_time": "next reply time",
+    "periodic_update_time": "periodic update",
+    "requester_wait_time": "requester wait time",
+    "pausable_update_time": "pausable update",
+    "total_resolution_time": "total resolution time",
+    "first_resolution_time": "first resolution time",
+    "agent_work_time": "agent work time",
+    "group_ownership_time": "group ownership time",
+}
+
+
+def metric_label(metric):
+    return METRIC_LABELS.get(metric, str(metric).replace("_", " "))
+
 # Targets outside these bounds are printed for a human to judge. Not faults:
 # a five-minute target is legitimate on a chat queue and absurd on a disputes
 # queue, and configuration cannot tell the two apart.
@@ -813,10 +831,10 @@ def sla_policy_checks(rec, lk, name="sla_policies"):
         missing = [p for p in PRIORITIES if p not in per_pri]
         if missing and len(missing) < len(PRIORITIES):
             out.append(("PRIORITY-GAP",
-                        f"{metric} has a target for "
+                        f"{metric_label(metric)} has a target for "
                         f"{', '.join(p for p in PRIORITIES if p in per_pri)} "
                         f"but not {', '.join(missing)}. A ticket at "
-                        f"{missing[0]} priority has no {metric} clock."))
+                        f"{missing[0]} priority has no {metric_label(metric)} clock."))
 
     # 2. Clock mixing, within one metric and across the policy.
     for metric, per_pri in sorted(by_metric.items()):
@@ -825,7 +843,7 @@ def sla_policy_checks(rec, lk, name="sla_policies"):
             bh = [p for p in PRIORITIES if clocks.get(p) is True]
             cal = [p for p in PRIORITIES if clocks.get(p) is False]
             out.append(("CLOCK-SPLIT",
-                        f"{metric} runs on business hours for "
+                        f"{metric_label(metric)} runs on business hours for "
                         f"{', '.join(bh)} and calendar hours for "
                         f"{', '.join(cal)}. Same metric, same policy, two clocks."))
     all_clocks = {bool(m.get("business_hours")) for m in metrics}
@@ -834,21 +852,21 @@ def sla_policy_checks(rec, lk, name="sla_policies"):
         cal_metrics = sorted({m.get("metric") for m in metrics if not m.get("business_hours")})
         both = set(bh_metrics) & set(cal_metrics)
         out.append(("CLOCK-MIXED",
-                    "Business hours on " + ", ".join(bh_metrics) +
-                    "; calendar hours on " + ", ".join(cal_metrics) +
+                    "Business hours on " + ", ".join(metric_label(m) for m in bh_metrics) +
+                    "; calendar hours on " + ", ".join(metric_label(m) for m in cal_metrics) +
                     ("." if not both else
-                     f". {', '.join(sorted(both))} appears on both sides.")))
+                     f". {', '.join(metric_label(m) for m in sorted(both))} appears on both sides.")))
 
     # 3. What the policy promises the customer.
     present = set(by_metric)
     if not (present & CUSTOMER_FACING_METRICS) and not is_group_type:
         out.append(("NO-CUSTOMER-TARGET",
-                    "Measures only " + ", ".join(sorted(present)) +
+                    "Measures only " + ", ".join(metric_label(m) for m in sorted(present)) +
                     ", which is internal handling time. The policy sets no "
                     "target the requester can perceive."))
     elif "first_reply_time" not in present and not is_group_type:
         out.append(("NO-FIRST-REPLY",
-                    "No first_reply_time target. Tickets this policy catches "
+                    "No first reply time target. Tickets this policy catches "
                     "have no measured time to first response."))
 
     # 4. Targets worth a human eye.
@@ -858,12 +876,12 @@ def sla_policy_checks(rec, lk, name="sla_policies"):
             continue
         if t < TARGET_LOW_MINUTES:
             out.append(("SHORT-TARGET",
-                        f"{m.get('metric')} at {m.get('priority')} priority is "
+                        f"{metric_label(m.get('metric'))} at {m.get('priority')} priority is "
                         f"{t} minutes "
                         f"{'business hours' if m.get('business_hours') else 'calendar'}."))
         elif t > TARGET_HIGH_MINUTES:
             out.append(("LONG-TARGET",
-                        f"{m.get('metric')} at {m.get('priority')} priority is "
+                        f"{metric_label(m.get('metric'))} at {m.get('priority')} priority is "
                         f"{t} minutes, {round(t / 1440)} days."))
 
     # 5. Filter shape.
