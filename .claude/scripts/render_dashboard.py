@@ -161,11 +161,12 @@ def contacts_card(acct):
     return card("Customer contacts", "".join(rows))
 
 
-def card(title, body, extra_head="", title_html=None):
+def card(title, body, extra_head="", title_html=None, card_class=""):
     """title_html, when given, replaces the escaped title. Only for markup
     this script built itself from trusted IDs; never for source prose."""
     shown = title_html if title_html is not None else e(title)
-    return (f'<div class="scard"><div class="scard-head"><h2>{shown}</h2>{extra_head}</div>'
+    cls = f'scard {card_class}' if card_class else 'scard'
+    return (f'<div class="{cls}"><div class="scard-head"><h2>{shown}</h2>{extra_head}</div>'
             f'<div class="scard-body">{body}</div></div>')
 
 
@@ -394,12 +395,13 @@ def sf_as_at(s):
 
 
 def sf_prev_cell(acct, prev_label):
+    cap = acct.get("cap", CAP)
     sf, months = acct["sf"], acct["sf"]["months"]
     prev = acct.get("sf_prev")
     if prev is None:
         return '<span class="nb-hours">—</span>'
     h = months.get(str(prev), 0.0)
-    p = pct(h)
+    p = pct(h, cap)
     over = f' · {r0(p)}%' if p > 100 else ""
     style = "color:var(--crit);font-weight:600" if p > 100 else ""
     return f'<span class="nb-hours" style="{style}">{fmt_h(h)} · Month {prev}{over}</span>'
@@ -423,6 +425,7 @@ def per_resource_card(acct):
     one row per person from the Salesforce export, total row against the cap.
     Hidden when the month has no logged hours. The red line fires on the
     pattern test: two months over the cap."""
+    cap = acct.get("cap", CAP)
     res = acct.get("sf_resources") or {}
     months = acct["sf"]["months"]
     cur = acct.get("sf_current")
@@ -448,19 +451,19 @@ def per_resource_card(acct):
                 f'<td><div class="acct-name">All resources</div>'
                 f'<div class="acct-code">Month {cur}{end_human}</div></td>'
                 f'<td><span class="nb-hours">{total:g}h</span></td>'
-                f'<td><span class="nb-hours">{r0(pct(total))}% of 28h</span></td></tr>')
+                f'<td><span class="nb-hours">{r0(pct(total, cap))}% of {cap:g}h</span></td></tr>')
     risk = ""
     fc = acct.get("forecast") or {}
     prev = acct.get("sf_prev")
     prev_h = months.get(str(prev)) if prev is not None else None
-    if prev_h and prev_h > CAP and fc.get("projected") and fc["projected"] > CAP:
+    if prev_h and prev_h > cap and fc.get("projected") and fc["projected"] > cap:
         try:
             prev_month = dt.date.fromisoformat(ends[str(prev)]).strftime("%B")
         except (KeyError, ValueError):
             prev_month = f"Month {prev}"
         risk = (f'<div class="hours-note" style="margin-top:6px;color:var(--crit);'
                 f'font-weight:600">&#128308; Over the cap two months running: '
-                f'{e(prev_month)} closed at {prev_h:g}h ({r0(pct(prev_h))}%) and this '
+                f'{e(prev_month)} closed at {prev_h:g}h ({r0(pct(prev_h, cap))}%) and this '
                 f'month is tracking over. The fix is a bigger package or less work, '
                 f'and that conversation hasn\'t happened.</div>')
     body = (f'<table class="port-table"><thead><tr><th>Resource</th>'
@@ -469,9 +472,101 @@ def per_resource_card(acct):
             f'<tbody>{"".join(rows)}</tbody></table>'
             f'<div class="hours-note">Salesforce export as at '
             f'{e(sf_as_at(acct["sf"].get("as_at")))}, refreshed Mondays. Shares are of '
-            f'the logged total; the total row reads against the 28h cap. Current month '
+            f'the logged total; the total row reads against the {cap:g}h cap. Current month '
             f'only.</div>' + risk)
     return card("Hours by resource", body)
+
+
+def ms_bar_path(x, y, w, h, r=3):
+    """Bar with rounded top corners only, matching the CSS bars' 3px radius."""
+    r = min(r, w / 2, h / 2 if h else r)
+    return (f'M{x},{y + h} L{x},{y + r} Q{x},{y} {x + r},{y} L{x + w - r},{y} '
+            f'Q{x + w},{y} {x + w},{y + r} L{x + w},{y + h} Z')
+
+
+def milestone_chart_card(acct):
+    """Hours by milestone, all resources, against the monthly cap (13 Oct 2026
+    design). Render lays out what the snapshot holds: which milestones to show
+    (the gather step drops the window-cut oldest one, fills interior zero
+    months and orders renewal terms chronologically) and which is open are
+    gather judgements, never re-derived here."""
+    cap = acct.get("cap", CAP)
+    hist = acct.get("milestone_history") or {}
+    bars = hist.get("bars") or []
+    if not bars:
+        return ""
+    W, H = 740, 230
+    ML, MR, MT, MB = 36, 12, 26, 40
+    pw, ph = W - ML - MR, H - MT - MB
+    n = len(bars)
+    slot = pw / n
+    bw = min(46, slot * 0.5)
+    top_h = max(b["hours"] for b in bars)
+    ymax = 7 * -(-max(top_h * 1.12, cap) // 7)  # step-7 ceiling with label headroom
+
+    def Y(v):
+        return MT + ph * (1 - v / ymax)
+
+    def state_colour(h):
+        return {"safe": "var(--blue)", "warn": "var(--warn)",
+                "over": "var(--crit)"}[bar_class(pct(h, cap))]
+
+    svg = [f'<svg class="ms-chart" viewBox="0 0 {W} {H}" style="width:100%;'
+           f'height:auto;font-family:inherit;display:block">']
+    # gridlines + y labels, every 7h; cap line drawn separately instead
+    for gv in range(0, int(ymax) + 1, 7):
+        if gv == int(cap):
+            continue
+        gy = Y(gv)
+        svg.append(f'<line x1="{ML}" y1="{gy:.1f}" x2="{W - MR}" y2="{gy:.1f}" '
+                   f'stroke="var(--gridline)" stroke-width="1"/>')
+        svg.append(f'<text x="{ML - 6}" y="{gy + 3:.1f}" text-anchor="end" '
+                   f'font-size="10" fill="var(--text-muted)">{gv}</text>')
+    cy = Y(cap)
+    svg.append(f'<line x1="{ML}" y1="{cy:.1f}" x2="{W - MR}" y2="{cy:.1f}" '
+               f'stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4 3"/>')
+    svg.append(f'<text x="{W - MR}" y="{cy - 4:.1f}" text-anchor="end" '
+               f'font-size="10" fill="var(--text-muted)">{cap:g}h cap</text>')
+    for i, b in enumerate(bars):
+        cx = ML + slot * (i + 0.5)
+        h, is_open = b["hours"], b.get("open")
+        bx, by = cx - bw / 2, Y(h)
+        col = state_colour(h)
+        fill_op = '0.35' if is_open else '1'
+        stroke = (f' stroke="{col}" stroke-width="1"' if is_open else '')
+        end = b.get("end") or ""
+        start = ""
+        if i > 0 and bars[i - 1].get("end"):
+            try:
+                start = (dt.date.fromisoformat(bars[i - 1]["end"])
+                         + dt.timedelta(days=1)).isoformat()
+            except ValueError:
+                start = ""
+        tip = (f'Month {b["label"][1:]} · {human(start)} to {human(end)} · '
+               f'{fmt_h(h)} all resources'
+               + (' · open milestone, partial' if is_open else
+                  ' · over the cap' if h > cap else ''))
+        over_cls = ' fill="var(--crit-text)" font-weight="600"' if h > cap \
+            else ' fill="var(--text-secondary)"'
+        svg.append(f'<g class="ms-bar"><path d="{ms_bar_path(bx, by, bw, ph + MT - by)}" '
+                   f'fill="{col}" fill-opacity="{fill_op}"{stroke}><title>{e(tip)}</title></path>'
+                   f'<text x="{cx:.0f}" y="{by - 5:.1f}" text-anchor="middle" '
+                   f'font-size="11" font-variant-numeric="tabular-nums"{over_cls}>'
+                   f'{fmt_h(h)}</text>'
+                   f'<text x="{cx:.0f}" y="{H - 24}" text-anchor="middle" font-size="11" '
+                   f'fill="var(--text-secondary)">{e(b["label"])}</text>'
+                   f'<text x="{cx:.0f}" y="{H - 10}" text-anchor="middle" font-size="10" '
+                   f'fill="var(--text-muted)">{e("open · " + human(end) if is_open else human(end))}</text></g>')
+    svg.append("</svg>")
+    note = (f"All resources, Assist Core milestones only, against the {cap:g}h cap. "
+            "Salesforce export as at " + e(sf_as_at(hist.get("as_at")))
+            + ", refreshed Mondays. The oldest milestone in the export is dropped: "
+            "the 180-day window cuts it mid-milestone. The lighter bar is the open "
+            "milestone, partial by definition. Hover a bar for its milestone dates.")
+    sub = (f' <span style="font-size:11px;color:var(--text-muted);'
+           f'text-transform:none">last {len(bars)} · all resources</span>')
+    return card("", "".join(svg) + f'<div class="hours-note">{note}</div>',
+                title_html=f"Hours by milestone{sub}")
 
 
 def sf_month_cell(acct):
@@ -604,8 +699,21 @@ def activity_card(acct):
     meta = lat.get("meta") or {}
     count = meta.get("count", "")
     date = f'{e(head["date"])}' + (f' · {e(count)}' if count else "")
-    return card("", f'<div class="activity-box"><div class="activity-date">{date}</div>'
-                f'<div>{e(head["text"])}</div></div>', title_html=title_html)
+    has_action = lat.get("has_action", False)
+    if has_action:
+        blurb = e(lat.get("blurb", ""))
+        body = (
+            f'<div class="activity-row">'
+            f'<div><div class="activity-date">{date}</div><div>{e(head["text"])}</div></div>'
+            f'<div class="activity-icon action">!</div>'
+            f'<div class="activity-blurb action">{blurb}</div>'
+            f'</div>'
+        )
+    else:
+        body = (f'<div class="activity-box"><div class="activity-date">{date}</div>'
+                f'<div>{e(head["text"])}</div></div>')
+    return card("", body, title_html=title_html,
+                card_class="has-action" if has_action else "")
 
 
 def radar_card(acct):
@@ -640,9 +748,11 @@ def radar_card(acct):
                 # carries one: a second link, never a dead placeholder.
                 head += (f' · <a href="{e(item["hc_link"])}" style="color:var(--blue);'
                          f'text-decoration:none">Help Centre</a>')
+            why = e(item.get("why", ""))
+            why_html = f'<div class="radar-why">{why}</div>' if why else ""
             rows.append(
                 f'<div class="radar-row"><div class="radar-update">'
-                f'{head} — {e(item.get("why", ""))}</div>'
+                f'{head}{why_html}</div>'
                 f'<div class="radar-rel">{e(item.get("relevance", ""))}</div>'
                 f'<div class="radar-move">{e(item.get("move", ""))}</div></div>')
         as_at = radar.get("as_at") if isinstance(radar, dict) else None
@@ -723,19 +833,52 @@ def channel_links(acct):
         for ch in acct.get("channels", []))
 
 
+def section_nav(acct):
+    """Sticky mini nav that sits just below the tab bar and lets you jump to
+    any section on the account tab without scrolling. Hidden on small screens
+    where the full tab list already fills the bar."""
+    code = acct["code"].lower()
+    sections = [
+        ("health", "Health"),
+        ("entitlements", "Entitlements"),
+        ("capacity", "Capacity"),
+        ("milestones", "Milestones"),
+        ("workstreams", "Workstreams"),
+        ("tasks", "Tasks"),
+        ("activity", "Activity"),
+        ("radar", "Radar"),
+    ]
+    links = "".join(
+        f'<a href="#{code}-{sid}" class="snav-link" target="_self">{e(label)}</a>'
+        for sid, label in sections)
+    return f'<nav class="section-nav">{links}</nav>'
+
+
+def anchored(acct, section_id, html):
+    """Wrap html in a scroll-target anchor for the section nav. The
+    scroll-margin-top clears both sticky bars (tab bar ~40px + section nav
+    ~57px) so the section head is never hidden on jump."""
+    return f'<div id="{acct["code"].lower()}-{section_id}" class="scroll-target">{html}</div>'
+
+
 def account_tab(acct, month_label, prev_label, snap):
+    milestone_html = milestone_chart_card(acct)
+    # only add the milestones anchor when the card exists
+    ms_section = anchored(acct, "milestones", milestone_html) if milestone_html else ""
     return f"""
 <div id="{acct['code'].lower()}" class="tab-panel">
   {tab_header(acct, snap)}
-  {health_banner(acct)}
-  {entitlements_card(acct)}
+  {section_nav(acct)}
+  {anchored(acct, "health", health_banner(acct))}
+  {anchored(acct, "entitlements", entitlements_card(acct))}
   <div class="two-col">{team_card(acct)}{contacts_card(acct)}</div>
-  {capacity_card(acct, month_label, prev_label, snap)}
+  {anchored(acct, "capacity", capacity_card(acct, month_label, prev_label, snap))}
   {per_resource_card(acct)}
-  {workstreams_card(acct, snap)}
-  {tasks_card(acct)}
-  {activity_card(acct)}
-  {radar_card(acct)}
+  {ms_section}
+  {anchored(acct, "workstreams", workstreams_card(acct, snap))}
+  {anchored(acct, "tasks", tasks_card(acct))}
+  {anchored(acct, "activity", activity_card(acct))}
+  {anchored(acct, "radar", radar_card(acct))}
 </div>"""
 
 
@@ -812,6 +955,7 @@ def overview_row(acct, month_label, sf_date_in_header=False, yours_date_in_heade
     renders plain. Each cut-off lives in its column header when every account
     shares it (one SF pull, one ledger append); it falls back to the cell only
     when the dates ever disagree."""
+    cap = acct.get("cap", CAP)
     cls = health_class(acct.get("health_rating"))
     as_at = f"<br><span style='font-size:11px;color:var(--text-muted)'>as at {e(human_long(acct.get('health_as_at')))}</span>" \
         if acct.get("health_as_at") else ""
@@ -822,7 +966,7 @@ def overview_row(acct, month_label, sf_date_in_header=False, yours_date_in_heade
     subline = '<div style="font-size:10px;color:var(--text-muted);margin-top:2px">%s</div>'
     if cur is not None:
         h = months.get(str(cur), 0.0)
-        p = pct(h)
+        p = pct(h, cap)
         tail = f"Month {cur}" if sf_date_in_header else \
             f"as at {sf_as_at(sf.get('as_at'))} · Month {cur}"
         sf_cell = (f'<div class="hours-row" style="margin:0"><div class="bar-wrap">'

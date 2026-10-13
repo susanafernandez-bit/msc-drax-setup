@@ -949,10 +949,12 @@ def cmd_read(args, cfg):
     codes = [args.code.upper()] if args.code else [a["code"] for a in cfg["accounts"]
                                                    if a.get("active")]
     through = dt.date.fromisoformat(args.through) if args.through else None
-    budget = cfg["monthly_budget_hours"]
+    global_budget = cfg["monthly_budget_hours"]
 
     out = {}
     for code in codes:
+        acct_entry = account_by_code(cfg, code)
+        budget = (acct_entry or {}).get("monthly_budget_hours", global_budget)
         store = load_store(cfg, code, args.month)
         days = store["days"]
         if through:
@@ -962,10 +964,10 @@ def cmd_read(args, cfg):
         out[code] = {
             "total": total,
             "budget": budget,
-            "is_eac": is_eac(account_by_code(cfg, code)),
+            "is_eac": is_eac(acct_entry),
             # None for an EAC engagement, and deliberately not 0: a caller must not be
             # able to read "0% of cap" off a figure that has no monthly cap at all.
-            "pct_of_budget": (None if is_eac(account_by_code(cfg, code))
+            "pct_of_budget": (None if is_eac(acct_entry)
                               else (round(100.0 * total / budget, 1) if budget else None)),
             "days_stored": len(days),
             "days_with_time": len(dated),
@@ -979,7 +981,7 @@ def cmd_read(args, cfg):
 
     print("Stored ledger · %s%s" % (args.month, (" · through %s" % through) if through else ""))
     print()
-    print("  %-5s %9s %9s  %s" % ("Acct", "Stored", "% of 28h", "Days"))
+    print("  %-5s %9s %9s  %s" % ("Acct", "Stored", "% of cap", "Days"))
     for code, v in out.items():
         pct = "     n/a" if v["is_eac"] else "%8s" % v["pct_of_budget"]
         print("  %-5s %8.2fh %s%s  %d stored, %d with time"
@@ -1251,7 +1253,7 @@ def cmd_forecast(args, cfg):
 
     codes = ([args.code.upper()] if args.code
              else [a["code"] for a in cfg["accounts"] if a.get("active")])
-    budget = cfg["monthly_budget_hours"]
+    global_budget = cfg["monthly_budget_hours"]
 
     extra = {}
     if args.extra:
@@ -1271,6 +1273,7 @@ def cmd_forecast(args, cfg):
         if acct is None:
             continue
         eac = is_eac(acct)
+        budget = acct.get("monthly_budget_hours", global_budget)
 
         # `mine` = Lexie's time, daily-fresh from the calendar store (the
         # controllable figure she watches). `others` = other Assist resources on

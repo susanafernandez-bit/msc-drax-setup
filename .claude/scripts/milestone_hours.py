@@ -159,6 +159,7 @@ def read_export(path):
             "status": (r.get("Status") or "").strip(),
             "milestone": (r.get("Milestone") or "").strip(),
             "resource": (r.get("Resource") or "").strip() or "(unnamed)",
+            "project": (r.get("Project") or "").strip(),
         })
     return out
 
@@ -185,12 +186,35 @@ def assign_terms(rows):
     reported PBE at 2.50h when the live milestone held 4.75h and a different
     resource. See `pbe-salesforce-project-name`: a customer can have two projects.
 
-    The rule is that a term restarts when a Month 1 appears in date order after a
-    higher-numbered milestone. A new subscription term always begins at Month 1,
-    which is why that is the test rather than "the number went down". Milestones
-    legitimately overlap by a week or two and their numbers interleave, so any
-    looser rule reads an overlap as a renewal.
+    The Project column is authoritative where it exists: one project is one
+    contract term, ordered by each project's earliest logged week. The
+    Month 1 heuristic below is the fallback for exports with no Project column,
+    and it is not sufficient on its own: on ZM's 12 October 2026 export the
+    renewal project's Month 1 had NO logged time (September hours still went to
+    the old project's Month 10), so no Month 1 ever appeared and the restart
+    never fired. The script then called the old term's closing Month 10 the
+    current milestone and reported 18.00h of 28h when the live milestone was the
+    new project's Month 2 at 4.50h.
+
+    The fallback rule is that a term restarts when a Month 1 appears in date
+    order after a higher-numbered milestone. A new subscription term always
+    begins at Month 1, which is why that is the test rather than "the number
+    went down". Milestones legitimately overlap by a week or two and their
+    numbers interleave, so any looser rule reads an overlap as a renewal.
     """
+    projects = sorted({r["project"] for r in rows if r["project"]})
+    if projects:
+        firsts = {}
+        for r in rows:
+            if r["project"] and r["start"]:
+                cur = firsts.get(r["project"])
+                if cur is None or r["start"] < cur:
+                    firsts[r["project"]] = r["start"]
+        order = sorted(projects, key=lambda p: firsts.get(p, date.min))
+        idx = {p: i for i, p in enumerate(order)}
+        for r in rows:
+            r["term"] = idx.get(r["project"], 0)
+        return
     dated = sorted({(r["start"], month_num(r["milestone"]))
                     for r in rows if r["start"] and month_num(r["milestone"]) is not None})
     term, past_first_month = 0, False
@@ -337,11 +361,13 @@ def report(account, cap, closed_count, override=None):
     ms = [g for g in all_ms if g["term"] == terms[-1]]
     if len(terms) > 1:
         prior = [g for g in all_ms if g["term"] == terms[-2]]
-        opened = ms[0]["first_week"]
         prior_end = max((g["last_week"] for g in prior if g["last_week"]), default=None)
-        print(f"\n  RENEWED: the milestone numbering restarts at Month 1"
-              f"{f' on {opened:%-d %B %Y}' if opened else ''}, so this export holds"
-              " two Salesforce projects.")
+        # No "restarts at Month 1 on X" claim here: a renewed term whose Month 1
+        # had no logged time never shows a Month 1, so the first milestone
+        # present can be Month 2 and the CURRENT line below carries the real
+        # first-logged date anyway.
+        print("\n  RENEWED: this export holds two Salesforce projects, so the"
+              " milestone numbering restarts.")
         print(f"    Everything below is the CURRENT term only. The previous term ran"
               f"{f' to {prior_end:%-d %B %Y}' if prior_end else ''} across"
               f" {len(prior)} milestones and is not counted in it.")
@@ -412,10 +438,10 @@ def main():
             sys.exit("--file needs --code, so it is clear which account the export belongs to.")
         wanted = [a for a in accounts if a.get("active")]
 
-    print(f"\nMilestone hours against the {cap:.0f}-hour cap.")
+    print(f"\nMilestone hours against the monthly cap (default {cap:.0f}h; per-account where set).")
     print("The month is a Salesforce Milestone, not the calendar month.")
     for a in wanted:
-        report(a, cap, args.closed, args.file)
+        report(a, a.get("monthly_budget_hours", cap), args.closed, args.file)
     print()
 
 

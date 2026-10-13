@@ -246,6 +246,91 @@ def current_and_prev(sf, today):
     return cur, prev
 
 
+def shift_month_back(d):
+    return d.replace(day=1) - dt.timedelta(days=1)
+
+
+def milestone_history(acct, today):
+    """Bar series for the render step's milestone chart card (13 Oct design):
+    per-milestone all-resources hours against the 28h cap, sibling to the sf
+    block and read from the same newest export.
+
+    Grouped by (Project, Milestone), never the milestone label alone, because
+    a renewal opens a new Salesforce project and the numbering restarts at
+    Month 1 (PBE holds two terms in one export, ZM renewed in September):
+    label-only grouping merges the terms' like-numbered months and a numeric
+    sort puts the new term before the dead one it replaced. Terms are ordered
+    by their first logged week, milestones within a term by number.
+
+    Interior zero months are filled (COT's Month 9, ZM's Month 7), a filled
+    bar's end dated one month back from the milestone that follows it. A paid
+    month with nothing logged is the one signal the chart must not skip, and
+    without the fill the next bar's inferred start spans two months. Nothing
+    is invented past a term's own first and last milestone.
+
+    The oldest bar is dropped: the export window cuts it mid-milestone, so
+    its total reads low. Which milestones show is a gather judgement; the
+    render step lays out what arrives and never re-derives it."""
+    folder = BOB / acct["folder"] / acct["sf_folder"]
+    files = sorted(folder.glob("*_Salesforce_as_at_*.csv"))
+    if not files:
+        return None
+    path = files[-1]
+    as_at = re.search(r"as_at_(.+)$", path.stem).group(1)
+    groups, first_week = {}, {}
+    with open(path, encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f):
+            ms = (r.get("Milestone") or "").strip()
+            if not re.fullmatch(r"Month \d+", ms):
+                continue  # Assist Core only: excludes Month N - TAM and AI Expert Phase
+            try:
+                h = float(r["Total Hours"] or 0)
+            except ValueError:
+                h = 0.0
+            proj = (r.get("Project") or "").strip()
+            g = groups.setdefault((proj, int(ms.split()[1])), {"hours": 0.0, "end": ""})
+            g["hours"] += h
+            end = (r.get("Milestone End") or "").strip()
+            if end:
+                g["end"] = end
+            try:
+                ws = dt.date.fromisoformat((r.get("Start Date") or "")[:10])
+                first_week[proj] = min(first_week.get(proj, ws), ws)
+            except ValueError:
+                pass
+    bars = []
+    for proj in sorted({p for p, _ in groups}, key=lambda p: first_week.get(p, dt.date.max)):
+        nums = sorted(n for p, n in groups if p == proj)
+        seq = []
+        for i, n in enumerate(nums):
+            seq.append((n, groups[(proj, n)]))
+            if i + 1 < len(nums) and nums[i + 1] > n + 1:
+                nxt_end = groups[(proj, nums[i + 1])]["end"]
+                for k in range(n + 1, nums[i + 1]):
+                    end = ""
+                    if nxt_end:
+                        try:
+                            e = dt.date.fromisoformat(nxt_end)
+                            for _ in range(nums[i + 1] - k):
+                                e = shift_month_back(e)
+                            end = e.isoformat()
+                        except ValueError:
+                            pass
+                    seq.append((k, {"hours": 0.0, "end": end}))
+        for n, g in seq:
+            is_open = False
+            if g["end"]:
+                try:
+                    is_open = dt.date.fromisoformat(g["end"]) >= today
+                except ValueError:
+                    pass
+            bars.append({"label": f"M{n}", "hours": round(g["hours"], 2),
+                         "end": g["end"], "open": is_open})
+    if len(bars) > 1:
+        bars = bars[1:]  # the export window cuts the oldest mid-milestone
+    return {"as_at": as_at, "bars": bars}
+
+
 def utilisation_by_project(rows):
     """Lexie's hours per week per project name, all rows."""
     by = {}
@@ -317,7 +402,7 @@ def parse_latest(acct):
     path = BOB / acct["folder"] / acct["latest"]
     if not path.exists():
         return None
-    headline, meta = None, None
+    headline, meta, action_line = None, None, None
     for line in path.read_text(encoding="utf-8").splitlines():
         if headline is None:
             m = re.match(r"^## \[(.+?)\] — (.+)$", line)
@@ -328,10 +413,26 @@ def parse_latest(acct):
             m = re.match(r"^(\d+ msgs?[^·]*)·\s*(.+)$", line)
             if m:
                 meta = {"count": m.group(1).strip(), "channels": m.group(2).strip()}
-                break
+                continue
+        if headline and action_line is None and line.startswith("▸ Action:"):
+            action_line = line[len("▸ Action:"):].strip()
+            break
     if not headline:
         return None
-    return {"headline": headline, "meta": meta}
+
+    has_action = False
+    blurb = "FYI"
+    if action_line:
+        action_part = re.split(r"\s*·\s*Watch:", action_line, maxsplit=1)[0].strip()
+        if action_part and not re.match(r"^none\b", action_part, re.IGNORECASE):
+            has_action = True
+            first_item = action_part.split(" · ")[0].strip()
+            first_item = re.sub(r"^Lexie\s+(?:to\s+)?", "", first_item, flags=re.IGNORECASE)
+            if len(first_item) > 90:
+                first_item = first_item[:87].rstrip() + "…"
+            blurb = first_item
+
+    return {"headline": headline, "meta": meta, "has_action": has_action, "blurb": blurb}
 
 
 def parse_radar(acct):
@@ -673,11 +774,15 @@ def main():
     # Your-capacity card (9 Oct design): working time and the internal hold
     # need no calendar; booked and free need the month's calendar, present
     # after a brief run, so an ad hoc rebuild skips them with a warning.
+    hl_cfg = HL.load_config()
+    hl_global_cap = float(hl_cfg["monthly_budget_hours"])
+    hl_cap_by_code = {a["code"]: float(a["monthly_budget_hours"])
+                      for a in hl_cfg["accounts"] if "monthly_budget_hours" in a}
     cal_path = Path("/tmp/brief_calendar.json")
     snap["capacity"] = capacity_block(
         args.month, today, util_rows,
         (snap.get("utilisation") or {}).get("window_weeks"),
-        cal_path, HL.load_config())
+        cal_path, hl_cfg)
     if snap["capacity"]["booked"] is None:
         snap["warnings"].append(
             "capacity booked/free skipped: no /tmp/brief_calendar.json (present after a brief run)")
@@ -732,12 +837,14 @@ def main():
 
     for acct in CONFIG["accounts"]:
         entry = {k: acct.get(k) for k in ("code", "name", "sub", "arr", "cadence")}
+        entry["cap"] = hl_cap_by_code.get(acct["code"], hl_global_cap)
         entry["sf"] = parse_sf(acct)
         cur, prev = current_and_prev(entry["sf"], today)
         entry["sf_current"] = cur
         entry["sf_prev"] = prev
         entry["sf_resources"] = (entry["sf"].get("resources", {}).get(str(cur))
                                  if cur is not None else None)
+        entry["milestone_history"] = milestone_history(acct, today)
         entry["ledger"] = ledger_mtd(acct, args.month)
         entry.update(parse_profile(acct))
         entry["watch"] = watch_rows(harvest, acct["code"])

@@ -19,12 +19,14 @@
     --unk-text: #52514e;
     --blue:     #2a78d6;
     --blue-lt:  #cde2fb;
+    --amber:    #d97706;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 14px;
     color: var(--text-primary);
     background: var(--surface-0);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
 
   /* ── Layout ── */
   .page { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
@@ -45,13 +47,14 @@
     z-index: 10;
   }
   .tab-btn {
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-muted);
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    color: var(--text-secondary);
     background: none;
     border: none;
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     margin-bottom: -2px;
     cursor: pointer;
     display: flex;
@@ -60,7 +63,7 @@
     white-space: nowrap;
     transition: color 0.15s;
   }
-  .tab-btn:hover { color: var(--text-secondary); }
+  .tab-btn:hover { color: var(--text-primary); }
   .tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
   .tab-btn .hdot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
   .hdot.green  { background: var(--good); }
@@ -184,15 +187,25 @@
   .task-text strong { color: var(--text-primary); }
 
   /* ── Radar ── */
-  .radar-row { display: grid; grid-template-columns: 1fr 80px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--gridline); font-size: 12px; align-items: start; }
+  .radar-row { display: grid; grid-template-columns: 4fr auto 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--gridline); font-size: 12px; align-items: start; }
   .radar-row:last-child { border-bottom: none; }
   .radar-update { color: var(--text-secondary); line-height: 1.4; }
+  .radar-why { color: var(--text-muted); font-size: 11px; margin-top: 3px; line-height: 1.4; }
   .radar-rel { text-align: center; }
   .radar-move { color: var(--text-secondary); font-style: italic; }
 
   /* ── Activity box ── */
   .activity-box { background: #f4f4f1; border-left: 3px solid var(--gridline); padding: 10px 12px; border-radius: 0 4px 4px 0; font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
   .activity-date { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+  .scard.has-action { background: #fffbee; border-color: #fde68a; }
+  .scard.has-action .scard-head { border-bottom-color: #fde68a; }
+  .activity-row { display: grid; grid-template-columns: 2fr auto 1fr; align-items: center; gap: 12px; font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+  .activity-icon { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .activity-icon.action { background: var(--amber); color: #fff; }
+  .activity-icon.fyi { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--gridline); font-size: 11px; font-weight: 400; }
+  .activity-blurb { font-size: 11px; line-height: 1.45; }
+  .activity-blurb.action { color: #92400e; font-weight: 500; }
+  .activity-blurb.fyi { color: var(--text-muted); font-style: italic; }
 
   /* ── Health banner ── */
   .health-banner { border-radius: 6px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; }
@@ -247,3 +260,35 @@
 /* stat tiles forced equal-width in one row; meta wraps rather than squeezing */
 .stat-row .stat-tile { flex: 1 1 0; min-width: 0; }
 .stat-row .stat-tile .smeta { overflow-wrap: anywhere; }
+/* milestone chart (13 Oct 2026): bars carry native <title> tooltips; hover dims slightly */
+.ms-bar { transition: filter .12s; }
+.ms-bar:hover { filter: brightness(0.88); }
+/* sticky section nav within an account tab (13 Oct 2026) */
+.section-nav {
+  position: sticky;
+  top: 40px;
+  z-index: 9;
+  background: var(--surface-0);
+  border-bottom: 1px solid var(--gridline);
+  display: flex;
+  gap: 6px;
+  padding: 8px 2px;
+  margin: 0 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.section-nav::-webkit-scrollbar { display: none; }
+.snav-link {
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--surface-2);
+  border: 1px solid var(--gridline);
+  border-radius: 5px;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.snav-link:hover { background: var(--blue-lt); color: var(--blue); border-color: var(--blue); }
+.scroll-target { scroll-margin-top: 105px; }
