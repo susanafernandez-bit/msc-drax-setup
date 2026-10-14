@@ -43,7 +43,7 @@ Then check the logs only to tell **scheduled** from **manual**, and to catch bro
 
 ### 4. Token expiry (the Slack PAT)
 - Read the recorded expiry date below.
-- **Slack MCP Gateway Personal Access Token expiry: ~17 July 2027** (created 17 July 2026, set to ~1 year — VERIFY the exact date on the gateway Access Tokens page; this is an estimate).
+- **Slack MCP Gateway Personal Access Token expiry: [YOUR_TOKEN_EXPIRY — update this when you create your token]** (check the exact date on the gateway Access Tokens page).
 - 🟡 if within 30 days of expiry, 🔴 if past it. When flagging, give the recreate steps: VPN + Okta → https://mcp-gateway.zende.sk/access-tokens → create token scoped to slack → replace the `Bearer` value in `~/.claude.json`. (See memory [[daily-brief-slack-auth]].)
 - Once you recreates the token, update the expiry date in this skill file.
 

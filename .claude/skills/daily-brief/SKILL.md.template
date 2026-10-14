@@ -199,7 +199,7 @@ Within the Client (billable) total, break the `C |` events down per client, same
 
 The brief is written to `Claude | Admin/DAILY_BRIEF.md`, overwritten every run. Use `scaffold_brief.py` to lay it out and `verify_brief.py` to check it. End with a desktop alert only (no Slack post).
 
-After the brief verifies clean, rebuild the portfolio dashboard: `python3 .claude/scripts/gather_dashboard.py && python3 .claude/scripts/render_dashboard.py`. Pure script, no model, so it costs nothing unattended; best-effort, so a failure is a health-line bullet, never a failed morning. The same two lines rebuild it on demand any other time. **Suspended 12 October 2026, at Lexie's call, as a timeout diagnostic (temporary): no brief run rebuilds the dashboard while it lasts; it is built on demand when Lexie says "build the dashboard", with the timing of each part reported. The auto-rebuild goes back on when the diagnostic ends.**
+After the brief verifies clean, rebuild the portfolio dashboard: `python3 .claude/scripts/gather_dashboard.py && python3 .claude/scripts/render_dashboard.py`. Pure script, no model, so it costs nothing unattended; best-effort, so a failure is a health-line bullet, never a failed morning. The same two lines rebuild it on demand any other time. **[ADOPTER NOTE: the dashboard auto-rebuild can be suspended as a diagnostic when timing issues arise. Remove this note and the suspension if it is not active for you.]**
 
 ## Important Notes
 

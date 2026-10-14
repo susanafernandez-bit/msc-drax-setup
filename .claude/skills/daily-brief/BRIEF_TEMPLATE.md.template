@@ -131,7 +131,7 @@ Write it as `3.5/28`, not `3.5h` and not `13%`. The cap is what the figure is ju
 > 🩺 Drax health: [🟢 Healthy.]
 > [If amber/red only: one bullet per issue with the exact fix, and the failing count if a check is what failed.]
 
-> ⏰ **Start this week**: [Month] health notes, due Friday [date]. [Which accounts are not green and therefore need a full risk and mitigation section.] Last month's entries: [Health Notes/2026-Q3.md](<./Health Notes/2026-Q3.md>) · tick when submitted: [DELIVERABLES.md](<./DELIVERABLES.md>)
+> ⏰ **Start this week**: [Month] health notes, due Friday [date]. [Which accounts are not green and therefore need a full risk and mitigation section.] Last month's entries: [Health Notes/YYYY-QN.md](<./Health Notes/YYYY-QN.md>) · tick when submitted: [DELIVERABLES.md](<./DELIVERABLES.md>)
 
 > 📊 **[Month] packs**: [N] outstanding — [CODE, CODE, ...]. Due [date]. [Single next action, naming who to ask where no review is booked.] · [DELIVERABLES.md](<./DELIVERABLES.md>)
 
@@ -253,7 +253,7 @@ One row per active Assist Core account. The folder path follows the `[NN] CB | [
 **🧩 Internal / Personal**
 - [win in a phrase] _([Type])_
 
-*Full record: [Wins/2026-Q3.md](<./Wins/2026-Q3.md>) · appended this morning. First Monday of a month: also worth a monthly Value Playback pass.*
+*Full record: [Wins/YYYY-QN.md](<./Wins/YYYY-QN.md>) · appended this morning. First Monday of a month: also worth a monthly Value Playback pass.*
 
 ---
 
@@ -303,7 +303,7 @@ Every link the brief can contain, all verified present on disk. **The task-list 
 | 🏆 Wins | `[Wins/YYYY-QN.md](<./Wins/YYYY-QN.md>)` |
 | Account History | `[History](<../Claude \| BoB/[NN] CB \| [Client]/CB_[CODE] \| Profile/Slack Summaries/_LATEST.md>)` (one per active account) |
 
-The quarter files (`2026-Q3.md`) change each quarter. Update them here on 1 October 2026, 1 January 2027, and so on.
+The quarter files (`YYYY-QN.md`) change each quarter — update these links at the start of each new quarter.
 
 ---
 

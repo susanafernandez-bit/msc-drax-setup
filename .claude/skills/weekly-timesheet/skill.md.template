@@ -164,7 +164,7 @@ Produce a **two-tab `.xlsx` workbook** (not a CSV). Use Python + `openpyxl`. The
 
 ### 6. Save the File
 
-Save to: `<your workspace root>/Claude | Admin/AVS | Timesheet Entries/Timesheet_[StartDate]-[EndDate].xlsx`
+Save to: `<your workspace root>/Claude | Admin/[YOUR_INITIALS] | Timesheet Entries/Timesheet_[StartDate]-[EndDate].xlsx`
 
 Format filename: `Timesheet_DDMmmYYYY-DDMmmYYYY.xlsx` (e.g. `Timesheet_19Jul2026-25Jul2026.xlsx`). Use the Monday and the Saturday of the week for the date span in the filename (matching prior files), even though only Mon–Fri render inside.
 

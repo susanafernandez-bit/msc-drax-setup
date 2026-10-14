@@ -27,14 +27,13 @@ User will invoke with:
 
 ## Client Codes
 
-- **EH** - Employment Hero
-- **ZM** - Zip (ZipMoney)
-- **AG** - Accent Group
-- **TIC** - The Iconic
-- **GYG** - Guzman Y Gomez (GYG)
-- **COT** - Cotality
-- **PBE** - Pacific Blue Energy
-- **AMY** - Amaysim
+Add your active accounts here, one line per account:
+
+```
+- **[CODE]** - [Client Name]
+```
+
+The code drives folder lookup and Asana board selection. Populate from your portfolio in CLAUDE.md.
 
 ## Client Folder Structure
 
@@ -51,9 +50,8 @@ For each client:
     Slack Summaries/
 ```
 
-**Examples:**
-- TIC: `04 CB | The Iconic/CB_TIC | Meeting Notes/TIC_Source Notes/`
-- EH: `01 CB | Employment Hero/CB_EH | Meeting Notes/EH_Source Notes/`
+**Example:**
+- `01 CB | [Client Name]/CB_[CODE] | Meeting Notes/[CODE]_Source Notes/`
 
 ## Step-by-Step Workflow
 
@@ -218,11 +216,11 @@ Every section earns its lines or it is omitted. A WIP note that says everything 
 
 **Technical Notes are bullets, and they hold what this session revealed.** Not a restatement of standing Assist scope, the out-of-scope list, the delivery model or the resource types, all of which already live in the account profile and CLAUDE.md and do not need re-recording every time they are presented to someone. Record what was actually put to this customer, anything that qualifies or caveats a fact in the notes above, and the configuration or product detail the session produced. Then stop. Prose paragraphs here are the same failure as a narrative summary: the same content a second time, at length. **Technical Notes appear in the meeting notes file only, never on the Slack post.**
 
-**The failure this replaces**: the ZM WIP of 12 August 2026, an 18-minute session, first drafted as four paragraphs of narrative summary plus 11 key items plus 4 decisions, where the real content was 3 decisions and 3 key items. It took four rounds of review to strip back.
+**The failure this replaces**: an 18-minute WIP, first drafted as four paragraphs of narrative summary plus 11 key items plus 4 decisions, where the real content was 3 decisions and 3 key items. It took four rounds of review to strip back.
 
-**And the failure the two rules above replace**: the PBE reset WIP of 13 August 2026, drafted with the streamlining rules followed on the content but with 8 action items where one owner had a single piece of work, and Technical Notes as six prose paragraphs, most of it standing Assist scope already in the profile. The structure was right and the discipline was not, which is why the rules now name Next Steps and Technical Notes explicitly rather than leaving them to inference.
+**And the failure the two rules above replace**: a reset WIP drafted with the streamlining rules followed on the content but with 8 action items where one owner had a single piece of work, and Technical Notes as six prose paragraphs, most of it standing Assist scope already in the profile. The structure was right and the discipline was not, which is why the rules now name Next Steps and Technical Notes explicitly rather than leaving them to inference.
 
-**Attendees is one bullet per organisation, first names only, no roles or titles.** Same format as the Slack `attendees` field, so there is one shape to maintain rather than two. Where two people in the same meeting share a first name, disambiguate with the surname initial (`Paul C`, `Paul E`) and use that same short form everywhere in the notes. Set 5 August 2026: the Cotality WIP had Paul Churchill on the customer side and Paul Eccarius on the Zendesk side, and plain "Paul" on both lines was unreadable.
+**Attendees is one bullet per organisation, first names only, no roles or titles.** Same format as the Slack `attendees` field, so there is one shape to maintain rather than two. Where two people in the same meeting share a first name, disambiguate with the surname initial (`Paul C`, `Paul E`) and use that same short form everywhere in the notes. Where two people in the same meeting share a first name, this is the only readable fix.
 
 **No footnote under Attendees.** Session length, room-label conflation and transcript quality are not attendee information. Leave them out entirely.
 
@@ -232,7 +230,7 @@ Every section earns its lines or it is omitted. A WIP note that says everything 
 
 **Timeline is a dated timeline, not a second task list** (set 5 August 2026). Every line starts with a date, or with a relative marker where the transcript gives no date ("after the AU clean-up", "on Flax's return"). Include the next WIP, any scheduled sessions or events, and the account's contract or renewal dates where they are known.
 
-**Anything with an owner belongs in Next Steps and must not be repeated here.** The old wording ("what happens next / upcoming milestones / next meeting date") produced a section that was Next Steps rewritten without the owners: on the ZM WIP of 5 August 2026, five of seven bullets were duplicates. The test before writing a line: does it name a person? if yes, it is an action, so leave it out. The only thing this section uniquely owns is the calendar, and the renewal dates in particular are usually the most useful line in it.
+**Anything with an owner belongs in Next Steps and must not be repeated here.** The old wording ("what happens next / upcoming milestones / next meeting date") produced a section that was Next Steps rewritten without the owners: on one WIP, five of seven bullets were duplicates. The test before writing a line: does it name a person? if yes, it is an action, so leave it out. The only thing this section uniquely owns is the calendar, and the renewal dates in particular are usually the most useful line in it.
 
 **Do not pad Timeline to fill the template.** On a tightly focused WIP there may be only two dates worth carrying, and two lines is then the correct output. Short and non-redundant beats complete-looking. Same reasoning, same date.
 
@@ -311,7 +309,7 @@ Engagement, Assist Hours (below threshold) and Technical Notes do not appear on 
 
 **Any hours number that reaches the Slack post comes from the account's Salesforce export grouped by Milestone.** Never the calendar-derived hours ledger, and never the calendar month.
 
-**Both easy answers are wrong, and they compound.** On GYG on 19 August 2026 the ledger read **13.25h** and a calendar-August view read the same, while the actual milestone stood at **21.50h of 28h**. Two independent errors: Month 21 opened on **2 August** rather than the 1st, so a calendar view starts in the wrong place, and **8.00h of the milestone was a Configuration Specialist's work that the calendar never saw**, because the ledger is built from the consultant's own diary. A WIP processed that morning would have posted a confident capacity line that was 37% light, on an account where the accounts team is already discussing a paid uplift.
+**Both easy answers are wrong, and they compound.** On one account the ledger read **13.25h** and a calendar-month view read the same, while the actual milestone stood at **21.50h of 28h**. Two independent errors: the milestone had opened mid-month rather than on the 1st, so a calendar view starts in the wrong place, and **8.00h of the milestone was a Configuration Specialist's work that the calendar never saw**, because the ledger is built from the consultant's own diary. A WIP processed that morning would have posted a confident capacity line that was 37% light, on an account where the accounts team was already discussing a paid uplift.
 
 **Quote the export's as-at date alongside the figure.** An export is a snapshot and the most recent week is usually missing from it, which is the week that decides whether the month is tight. A figure without its date reads as current no matter how old it is.
 
@@ -350,11 +348,11 @@ Action items live in **one place only, the Next Steps section of the meeting not
 - It relates to Zendesk configuration, troubleshooting, delivery or consulting work on this account
 - It came out of this meeting, not a standing habit
 
-**The three tests to apply before writing one, all set 5 August 2026 on the Cotality WIP:**
+**The three tests to apply before writing one:**
 
-- **The distinct-work test.** If the item is a step *inside* another item, or the planning meeting *for* another item, it is not a second action. Write the piece of work, not the calendar slot in which it gets discussed. The failure: "Recreate the Valuations AU flows in the sandbox" (Lexie) and "Set the game plan and structure for the sandbox rebuild" (Lexie and Paul, at their existing catch-up) were logged as two items, and the second is how the first gets started.
+- **The distinct-work test.** If the item is a step *inside* another item, or the planning meeting *for* another item, it is not a second action. Write the piece of work, not the calendar slot in which it gets discussed. The failure: "Recreate the [feature] flows in the sandbox" ([Consultant]) and "Set the game plan and structure for the sandbox rebuild" ([Consultant] and [Client], at their existing catch-up) were logged as two items, and the second is how the first gets started.
 - **The no-invented-dates test.** Only write a due date the transcript actually gives, or one that follows unavoidably from a stated event ("before the 25 August webinar"). If nobody said when, leave the field off entirely. Do **not** write `Due: TBD` and do **not** derive a date from a meeting in the diary. A date nobody committed to reads as a commitment once it is in the profile and the daily brief.
-- **The account-work test.** It has to be work on the account. Courtesy items, admin between Zendesk people, and things someone asked for in passing are not action items, even when a person genuinely asked. The failure: "Send Rhys a link to the Showcase recording" was logged from Rhys asking "someone please send me a link", which is not Assist delivery work and does not belong in the notes at all.
+- **The account-work test.** It has to be work on the account. Courtesy items, admin between Zendesk people, and things someone asked for in passing are not action items, even when a person genuinely asked. The failure: "Send [Colleague] a link to the recording" was logged from [Colleague] asking "someone please send me a link", which is not Assist delivery work and does not belong in the notes at all.
 
 **Don't include:**
 - Generic "follow up next week" items
@@ -374,7 +372,7 @@ Format each one in the notes as:
 
 Present all three outputs as **normal prose, headings and bullets**. Do NOT wrap them in code blocks or box-drawing characters. Code blocks do not wrap in the terminal, so every line runs off the right edge behind a horizontal scrollbar, and something the user has to drag sideways to read cannot be signed off.
 
-**Never show the webhook field names** (`title`, `date`, `attendees`, `status`, `highlights`, `next_steps`, `timeline`). Those exist only because the Slack Workflow Builder webhook needs them as JSON keys in Step 7. They are internal plumbing. Show the Slack update the way it will **read when posted**, with real headings, not the payload structure. Showing the field names with their values in code blocks is the specific failure mode to avoid: it happened on the Cotality WIP of 29 July 2026 and was unreadable.
+**Never show the webhook field names** (`title`, `date`, `attendees`, `status`, `highlights`, `next_steps`, `timeline`). Those exist only because the Slack Workflow Builder webhook needs them as JSON keys in Step 7. They are internal plumbing. Show the Slack update the way it will **read when posted**, with real headings, not the payload structure. Showing the field names with their values in code blocks is the specific failure mode to avoid: it happened on a real WIP and was unreadable.
 
 Layout:
 
@@ -435,7 +433,7 @@ Replace with: `_Last major profile update: [new date] (WIP [meeting-date])`
 
 Keep previous as: `_Previous update: [old date]`
 
-**This line is read by a machine, so it is not decoration.** The daily brief's Step 2c decides whether the account is flagged stale by reading this one line, so a hand-written `_Updated [date]_` note added above it without moving this date makes the brief report the account staler than it is. ZM read a day stale for five days that way, found 4 August 2026. **Whenever a stamp is added to the footer, this line moves too.** `python3 .claude/scripts/check_profile_dates.py` verifies it across all seven profiles and is check 8 of `drax-health`.
+**This line is read by a machine, so it is not decoration.** The daily brief's Step 2c decides whether the account is flagged stale by reading this one line, so a hand-written `_Updated [date]_` note added above it without moving this date makes the brief report the account staler than it is. One account read a day stale for five days that way. **Whenever a stamp is added to the footer, this line moves too.** `python3 .claude/scripts/check_profile_dates.py` verifies it across all seven profiles and is check 8 of `drax-health`.
 
 #### B. Add to Section 10: Recent Activity
 
@@ -512,7 +510,7 @@ So: **insert a new row under the source block for this WIP**, creating that bloc
 
 **Never create a time-based heading, and never create a status or initiative grouping.** The original design called for status headings above initiative groups with Ad hoc last; that shape was **not built and is not what to write** (the user's call, 19 August 2026, taken because initiative names were to be realigned to the Asana board later and the board's state is unknown). Source blocks are the live shape on all four accounts.
 
-**Correcting two lines that were true when written and are not now**: GYG was restructured on 19 August 2026, which is where the merged `Parked and low priority` heading came from, and it replaced `SHORT-TERM (Next 2 Weeks)`, `ON HOLD` and `FYI / watch`. Zip, Cotality and PacBlue have had the row-level pass (prefixes, review dates, ISO dates) but not a heading merge, because none of them carried a time-based heading in the first place, verified by grep on 19 August. So there is no old-shape branch left to match: write source blocks everywhere.
+**For new adopters**: if your existing profiles use time-based headings (`IMMEDIATE (This Week)`, `SHORT-TERM (Next 2 Weeks)`, `ON HOLD`), do a one-time pass to merge them into source blocks. Source blocks are the live shape and the only one this skill writes.
 
 (Use middot `·` as the separator, not hyphens.)
 
@@ -631,15 +629,15 @@ Confirm: "✅ Dashboard markers refreshed: six dated [meeting-date], Entitlement
 
 ### Step 7: Post to Slack
 
-Post the **main post** using the locked helper script (it only ever sends to #lexie-assistant) in **`--fields` mode**. The **thread reply is not auto-posted**: the webhook returns no message timestamp, so it cannot thread. instead, show the thread content to the user at Step 4 and again here for their to paste manually once the main post lands.
+Post the **main post** using the locked helper script (it only ever sends to [YOUR_CHANNEL]) in **`--fields` mode**. The **thread reply is not auto-posted**: the webhook returns no message timestamp, so it cannot thread. instead, show the thread content to the user at Step 4 and again here for their to paste manually once the main post lands.
 ```bash
-/Users/alexis.smith/.claude/scripts/post-to-slack.sh --fields '{
+<DRIVE>/.claude/scripts/post-to-slack.sh --fields '{
   "date": "24 September 2026",
-  "attendees": "•  Pacific Blue Energy: Brian\n•  Zendesk: Lexie",
-  "status": "🟡\nThe bot migration needs to be completed by December with no build started and no decision-maker, while Brian is at capacity through October 1.",
-  "highlights": "•  Chatbot business hours fix cloned to production, one broken link to fix before publish\n•  AI agent migration needs to be completed by December, covering all bots (Brian, Millie, Flora)\n•  ...",
-  "next_steps": "•  Lexie:\n    ◦  Finish the account review and present findings at a future WIP\n    ◦  ...",
-  "timeline": "•  1 October 2026 — KB article restructuring and chatbot changes go-live target\n•  December 2026 — Flow builder deprecation cutoff"
+  "attendees": "•  [Client org]: [First name]\n•  Zendesk: [Your name]",
+  "status": "🟡\n[One-line reason starting with a capital letter.]",
+  "highlights": "•  [Key point]\n•  [Key point]",
+  "next_steps": "•  [Your name]:\n    ◦  [Action]\n    ◦  ...",
+  "timeline": "•  [Date] — [what happens]"
 }'
 ```
 
@@ -652,7 +650,7 @@ Post the **main post** using the locked helper script (it only ever sends to #le
 - Use `•  ` (Unicode bullet + two spaces) with `\n` between items in `highlights`, `next_steps` and `timeline`. Group `next_steps` by owner with `◦  ` sub-bullets.
 - Escape single quotes/double quotes properly in the JSON argument.
 
-After posting the main post, confirm: "✅ Main post sent to #lexie-assistant"
+After posting the main post, confirm: "✅ Main post sent to [YOUR_CHANNEL]"
 
 **Then present the thread reply for manual pasting.** Print the thread content (the numbered workstream blocks with Goal/Status/Risks/Next Steps sub-bullets) and tell the user to paste it as a reply in the thread of the post that just landed. The thread content is already in the meeting notes file, so it is recoverable if they pastes later.
 
@@ -684,7 +682,7 @@ This prints every card on the board with its item ID (e.g. COTID-14), GID and na
 Proposed Asana actions for <CODE>:
 
   1. [NEW CARD]  "QA Scorecard Translation"  (would get next COTID)
-  2. [COMMENT]   COTID-14  "COT Flowbuilder Answers Migration"  ← "Build the Valuations parity skeletons · Lexie · due 26 Sep"
+  2. [COMMENT]   [CODE]ID-14  "[Account] initiative name"  ← "Build the [feature] in sandbox · [Consultant] · due 26 Sep"
   3. [SKIP]      "Confirm the next QA session with Paul C"  (next step of COTID-15 QA implementation, card already covers it)
 
 Approve, edit, or skip?
@@ -703,7 +701,7 @@ python3 .claude/scripts/asana_create.py comment <CODE> --item-id COTID-14 --text
 
 **Comment format (set 18 September 2026).** Every comment from this step is prefixed with `DD MMM YYYY | WIP Entry: ` (e.g. `18 Sep 2026 | WIP Entry: ...`). The script posts `--text` verbatim with no prefix, so the prefix is included in the text passed, not built into the script. **The script also passes `--text` verbatim, including `\n`: double-quoted shell arguments leave `\n` as literal backslash-n, which posts as one line. Quote the text with `$'...'` so `\n` becomes a real newline (set 30 September 2026, after a one-line comment landed on COTID-14 and COTID-15 and both had to be edited in place).** Write every entry as a bulleted list under the prefix header, one point per line, using `•  ` (Unicode bullet + two spaces) with `\n` between items, including a single-point entry (set 30 September 2026: one full-line entry reads as a wall of text; a single point becomes one bullet). Example of a multi-point comment:
 ```
-python3 .claude/scripts/asana_create.py comment <CODE> --item-id GYGID-19 --text $'18 Sep 2026 | WIP Entry:\n•  Implement auto-assign-to-person and Workday-first trigger priority · Lexie\n•  Assignment mapping: Workday to Jaz, iChris to Paul, Tanda to Lucy, integration to Thomas\n•  Open test: ticket naming both Workday and Tanda to confirm the second trigger does not fire'
+python3 .claude/scripts/asana_create.py comment <CODE> --item-id [CODE]ID-[N] --text $'18 Sep 2026 | WIP Entry:\n•  [Action item] · [Owner]\n•  [Detail point]\n•  Open test: [what needs verifying]'
 ```
 
 **Report what landed.** After executing, list each card created (item ID, name, URL) and each comment added (item ID, card name). If nothing was eligible or the user skipped the step, say so in one line.
@@ -729,7 +727,7 @@ Show:
    • Profile: [path/to/profile.md]
    • Interest map: [updated / unchanged this WIP]
 
-✅ Main post sent to: #lexie-assistant
+✅ Main post sent to: [YOUR_CHANNEL]
 
 📋 Next Manual Steps:
 
@@ -809,11 +807,11 @@ You: [Find latest TIC transcript, process it]
 User: "/process-wip TIC"
 You: [Find latest TIC transcript, process it]
 
-User: "Process The Iconic WIP from July 9"
-You: [Find TIC transcript from 2026-07-09, process it]
+User: "Process [Client] WIP from July 9"
+You: [Find [CODE] transcript from 2026-07-09, process it]
 
-User: "/process-wip AG 2026-07-08"
-You: [Find Accent Group transcript from that date, process it]
+User: "/process-wip [CODE] 2026-07-08"
+You: [Find transcript from that date, process it]
 ```
 
 ## Cost

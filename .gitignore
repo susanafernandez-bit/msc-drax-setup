@@ -66,6 +66,7 @@ slack-debug.png
 # Personal / editor
 .cursor/
 AGENTS.md
+.claude/scripts/mockup_*.html
 
 # Legacy and personal storage folders
 wip-automation/
