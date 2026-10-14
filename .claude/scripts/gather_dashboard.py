@@ -56,6 +56,7 @@ from brief_utilisation import (  # noqa: E402
     rolling_four_weeks,
 )
 import hours_ledger as HL  # noqa: E402  day_rows: the one billable classifier
+from sf_milestone import current_milestone as _sf_current_milestone  # noqa: E402
 from email_age import nsw_holidays  # noqa: E402  one NSW holiday list, one owner
 
 WORKDAY_HOURS = 7.5
@@ -207,10 +208,18 @@ def parse_sf(acct):
     as_at = re.search(r"as_at_(.+)$", path.stem).group(1)
     months, ends, resources = {}, {}, {}
     with open(path, encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
+        sf_rows = list(csv.DictReader(f))
+    # Identify current term's project via shared helper so months/ends/resources
+    # are scoped to one term. Without this, a renewal whose new-term Month N
+    # shares a number with the old term's Month N would add hours from both
+    # terms into the same bucket and could pick the wrong end date.
+    _, current_project = _sf_current_milestone(sf_rows)
+    for r in sf_rows:
             ms = (r.get("Milestone") or "").strip()
             if not re.fullmatch(r"Month \d+", ms):
                 continue  # Assist Core only: excludes Month N - TAM and AI Expert Phase
+            if current_project and (r.get("Project") or "").strip() != current_project:
+                continue  # skip prior-term rows
             n = int(ms.split()[1])
             try:
                 h = float(r["Total Hours"] or 0)

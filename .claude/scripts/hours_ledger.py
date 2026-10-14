@@ -65,6 +65,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from email_age import nsw_holidays  # noqa: E402
+from sf_milestone import current_milestone as _sf_current_milestone  # noqa: E402
 
 # One NSW holiday list, owned by email_age.py/public_holidays.json. The
 # forecast counts true working days, so Labour Day stops counting as work.
@@ -1119,38 +1120,20 @@ def load_salesforce_mtd(cfg, code):
         month_rows.append(r)
     if not month_rows:
         return None
-    # Current milestone, fixed 12 October 2026: picked by Milestone End still
-    # ahead, the same rule gather_dashboard.current_and_prev has used since
-    # 8 October. The old highest-number pick read the OLD TERM's milestone as
-    # current on accounts whose numbering restarts at renewal (PBE's new-term
-    # Month 4 sat under old-term Month 13; ZM's Month 2 under old-term Month
-    # 10), so `others` counted colleagues' time from the previous
-    # subscription. Highest number survives only as the fallback when no
-    # milestone is open (between terms).
-    ms_end = {}
-    for r in month_rows:
-        ms = (r.get("Milestone") or "").strip()
-        v = (r.get("Milestone End") or "").strip()[:10]
-        try:
-            ed = dt.date.fromisoformat(v)
-        except ValueError:
-            continue
-        if ms not in ms_end or ed > ms_end[ms]:
-            ms_end[ms] = ed
-    open_ms = [m for m, ed in ms_end.items() if ed >= today]
-    if open_ms:
-        current = max(open_ms, key=lambda m: (ms_end[m], int(SF_MONTH_RE.match(m).group(1))))
-    else:
-        latest_by_ms = {}
-        for r in month_rows:
-            ms = (r.get("Milestone") or "").strip()
-            if r["_end"] > latest_by_ms.get(ms, dt.date.min):
-                latest_by_ms[ms] = r["_end"]
-        current = max(latest_by_ms, key=lambda m: int(SF_MONTH_RE.match(m).group(1)))
+    # Current milestone via shared helper (sf_milestone.py). Uses Project
+    # column as authoritative term key so renewals with no Month 1 logged
+    # (ZM's September 2026 case) are handled correctly. Passes the full rows
+    # list (not month_rows) so the helper sees Milestone End dates on rows
+    # that may not yet have timecard entries.
+    current, current_project = _sf_current_milestone(rows, today)
+    if current is None:
+        return None
     mine = others = 0.0
     as_of = dt.date.min
     for r in month_rows:
         if r["Milestone"].strip() != current:
+            continue
+        if current_project and (r.get("Project") or "").strip() != current_project:
             continue
         h = float(r.get("Total Hours") or 0)
         if h <= 0:
