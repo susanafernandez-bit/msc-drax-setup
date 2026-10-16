@@ -27,7 +27,6 @@ BOB = ROOT / "Claude | BoB"
 SKILLS = CLAUDE_DIR / "skills"
 SCRIPTS = CLAUDE_DIR / "scripts"
 LEDGER_CONFIG = SCRIPTS / "hours_ledger_config.json"
-SUMMARY_TEMPLATE = SKILLS / "cotality-summary" / "SKILL.md"
 TEMPLATE_SKILL = SKILLS / "_template-account-summary" / "SKILL.md"
 CONSULTANT_ID = CLAUDE_DIR / ".consultant"
 
@@ -36,8 +35,16 @@ def read_consultant():
     """Return (name, full_name) from .claude/.consultant, or (None, None)."""
     if not CONSULTANT_ID.exists():
         return None, None
+    text = CONSULTANT_ID.read_text()
+    # JSON since 12 Oct 2026; the old key=value line format is still parsed as a
+    # fallback so an adopter's older file keeps working.
+    try:
+        data = json.loads(text)
+        return data.get("name"), data.get("full_name")
+    except ValueError:
+        pass
     data = {}
-    for line in CONSULTANT_ID.read_text().splitlines():
+    for line in text.splitlines():
         if "=" in line:
             k, v = line.split("=", 1)
             data[k.strip()] = v.strip()
@@ -254,11 +261,11 @@ def build_summary_skill(code, name, channel_name, dry):
     skill_file = target / "SKILL.md"
     actions = []
 
-    # Prefer the genericised template (the shared-repo path). It uses tokens
-    # [ACCOUNT], [CODE], [channel], [CONSULTANT], [CONSULTANT_FULL]. The
-    # consultant identity comes from .claude/.consultant, written by
-    # personalise.py. Fall back to cotality-summary (Lexie's own working path)
-    # when the template or the identity file is absent.
+    # The genericised template (the shared-repo path) is the single source. It
+    # uses tokens [ACCOUNT], [CODE], [channel], [CONSULTANT], [CONSULTANT_FULL].
+    # The consultant identity comes from .claude/.consultant, written by
+    # personalise.py; with no identity file the consultant tokens are left as
+    # placeholders for the adopter to fill.
 
     if TEMPLATE_SKILL.exists():
         text = TEMPLATE_SKILL.read_text()
@@ -294,36 +301,7 @@ def build_summary_skill(code, name, channel_name, dry):
             skill_file.write_text(text)
         return actions
 
-    if SUMMARY_TEMPLATE.exists():
-        text = SUMMARY_TEMPLATE.read_text()
-        text = text.replace("cotality-summary", f"{code.lower()}-summary")
-        text = text.replace("#cx-cotality", f"#{channel_name}")
-        text = text.replace("Cotality", name)
-        text = text.replace("COT", code)
-        # genericise the Cotality-specific zero-count example in the body
-        text = text.replace(
-            "On 27 July 2026 the daily brief reported `#cx-cotality` as 0 new messages when Paul Eccarius had answered a question Richard Winston put directly to Lexie, and Richard had closed the thread on the Sunday. Both were replies on a 23 July parent, invisible to a time-filtered channel read.",
-            "A past miss on a low-volume channel: the brief reported zero new messages when two replies had in fact landed on an older parent thread, invisible to a time-filtered read.",
-        )
-        # genericise the Cotality-specific "two real misses" dates
-        text = text.replace(
-            "Two real misses: 31 July 2026, a parallel AI build written as pressure on the Assist hours; 3 August 2026, an invented action to confirm an AI Expert session date. Both reached disk before Lexie caught them.",
-            "Two kinds of miss have reached disk before being caught: a parallel AI build written as pressure on the Assist hours, and an invented action to confirm an AI Expert session date. Watch the sort, not just the content.",
-        )
-        # blank the account-specific context section down to a placeholder
-        marker = "## Account context that changes how you read this channel"
-        if marker in text:
-            before, _ = text.split(marker, 1)
-            text = before + marker + "\n\n_Populate after the first few WIPs. This section holds the account-specific reading notes: who posts in the channel, which workstreams are not Lexie's, and anything that changes how an item should be read._\n"
-
-        actions.append(f"mkdir  {target.relative_to(ROOT)}")
-        actions.append(f"write  {skill_file.relative_to(ROOT)} (from cotality-summary)")
-        if not dry:
-            target.mkdir(parents=True, exist_ok=True)
-            skill_file.write_text(text)
-        return actions
-
-    actions.append("SKIP   no summary-skill template found (neither _template-account-summary nor cotality-summary)")
+    actions.append("SKIP   no summary-skill template found (_template-account-summary/SKILL.md)")
     return actions
 
 
@@ -418,9 +396,9 @@ def main():
     ap = argparse.ArgumentParser(description="Scaffold a new Assist account into Drax.")
     ap.add_argument("--dry-run", action="store_true", help="Print every action, write nothing.")
     ap.add_argument("--code", help="Account code (e.g. AMY). Skips the prompt.")
-    ap.add_argument("--name", help="Account name (e.g. Amaysim). Skips the prompt.")
+    ap.add_argument("--name", help="Account name (e.g. Acme). Skips the prompt.")
     ap.add_argument("--folder-num", help="Folder number (e.g. 08). Skips the prompt.")
-    ap.add_argument("--channel-name", help="Slack channel name without # (e.g. cx-amaysim).")
+    ap.add_argument("--channel-name", help="Slack channel name without # (e.g. cx-acme).")
     ap.add_argument("--channel-id", help="Slack channel ID.")
     ap.add_argument("--domain", help="Customer email domain (optional).")
     ap.add_argument("--entity", help="Salesforce legal entity / project name (optional).")
@@ -429,10 +407,10 @@ def main():
 
     print("=== Drax account scaffold ===\n")
     code = (args.code or ask("Account code (uppercase, e.g. AMY)")).upper()
-    name = args.name or ask("Account name (e.g. Amaysim)")
+    name = args.name or ask("Account name (e.g. Acme)")
     folder_num = args.folder_num or ask("Folder number (e.g. 08)")
-    channel_name = args.channel_name or ask("Slack channel name without # (e.g. cx-amaysim)")
-    channel_id = args.channel_id or ask("Slack channel ID (e.g. CN1JKMD8T)")
+    channel_name = args.channel_name or ask("Slack channel name without # (e.g. cx-acme)")
+    channel_id = args.channel_id or ask("Slack channel ID (e.g. C123ABC45DE)")
     domain = args.domain if args.domain is not None else ask("Customer email domain (optional, press Enter to skip)")
     entity = args.entity if args.entity is not None else ask("Salesforce legal entity / project name (optional, press Enter to skip)")
 

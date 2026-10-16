@@ -67,10 +67,6 @@ The 100% sunco discount from last year still applies to encourage migration.
 
 Email and Help Centre announcements go out by **group**. In-product banners and IPMs vary by **segment**.
 
-## Portfolio relevance as at 25 July 2026
+## Which accounts this affects
 
-**Cotality**: on legacy chat, and migrating to messaging is their Priority 1, owned by Lexie and guided with Rhys. Currently blocked because their sandbox has not received the AI agents UI update (Premier Support ticket open, no engineering timeframe). The EOL announcement lands 4 August, so the client is likely to hear about the deadline from Zendesk before that blocker clears. Their group has not been confirmed against the internal spreadsheet.
-
-**Zip**: already on messaging, so not affected.
-
-Not verified for TIC, GYG or AG.
+Portfolio state does not live in this guide: it goes stale the day it is written and it is personal to a book. The interest map (`client-interests.md`) and each account's profile are where per-account EOL state lives; check them when this guide's dates matter to a client, and record anything learned there, not here.

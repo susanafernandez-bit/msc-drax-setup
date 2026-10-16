@@ -21,9 +21,9 @@ The script handles Phase 1 (folders + starter files), the Slack summary skill co
 
 ## Your task
 
-1. **Collect the account details in chat.** Ask Lexie for each, one at a time or all at once, her preference. Required: account code (uppercase, e.g. AMY), account name (e.g. Amaysim), folder number (e.g. 08), Slack channel name without the # (e.g. cx-amaysim). Optional: Slack channel ID, customer email domain, Salesforce legal entity / project name.
+1. **Collect the account details in chat.** Ask Lexie for each, one at a time or all at once, her preference. Required: account code (uppercase, e.g. ABC), account name (e.g. Acme), folder number (e.g. 09), Slack channel name without the # (e.g. cx-acme). Optional: Slack channel ID, customer email domain, Salesforce legal entity / project name.
 
-2. **Confirm the values back** in one line before running: `Code: AMY  Name: Amaysim  Folder: 08  Channel: #cx-amaysim`. Ask whether to proceed.
+2. **Confirm the values back** in one line before running: `Code: ABC  Name: Acme  Folder: 09  Channel: #cx-acme`. Ask whether to proceed.
 
 3. **Run the script** with the collected values as flags. Use the Bash tool:
 
@@ -44,5 +44,5 @@ The script handles Phase 1 (folders + starter files), the Slack summary skill co
 
 - A new account starts with `Assist Health: rating not recorded`, never green. The starter profile is built that way. Do not change it to green without a rated health note behind it.
 - The starter profile ends with `_Last major profile update: [date]_`. The daily brief's staleness check reads that line, so leave it in.
-- The summary skill is copied from `cotality-summary` with the account-specific reading notes blanked to a placeholder. Populate that section after the first few WIPs.
+- The summary skill is copied from `_template-account-summary` with the tokens filled and the account-specific reading notes left as a placeholder. Populate that section after the first few WIPs.
 - Four things need no work after an add: `check_rolling_files.py`, `check_profile_dates.py`, `hours_ledger.py` and `drax-health` all discover accounts from the folders and config.

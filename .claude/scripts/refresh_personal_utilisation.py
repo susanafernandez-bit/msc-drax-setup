@@ -102,7 +102,7 @@ EAC_MARKER = "Expert Access"
 def _display_names():
     """(keyword, friendly label) pairs for every account in the ledger config,
     active or not, so the CSV's Display column reads in account names rather
-    than legal entities ('Internet Services Australia 1' → 'TIC · The Iconic')."""
+    than legal entities (a legal-entity string → the account code and name)."""
     with open(LEDGER_CONFIG, encoding="utf-8") as f:
         cfg = json.load(f)
     pairs = []

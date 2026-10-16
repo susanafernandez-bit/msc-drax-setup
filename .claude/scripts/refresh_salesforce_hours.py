@@ -65,7 +65,8 @@ MONTH_RE = re.compile(r"^Month\s+(\d+)$")
 
 # --- service filter ---------------------------------------------------------
 # Within an account, keep only the Assist Core / Custom Assist project(s).
-# Cotality is "Custom Assist" in Salesforce, not "Assist Core", so both strings
+# At least one account's service is named "Custom Assist" in Salesforce rather
+# than "Assist Core", so both strings
 # are matched. This excludes Premier Enterprise (a separate service with its own
 # hours that do not count against the Assist Core package cap), AI Expert (also
 # dropped by the Month-N milestone filter below, since its milestones are

@@ -237,8 +237,8 @@ def fill_empty_milestones(groups):
     A month with zero logged hours does not appear in the export, because the
     export is a list of time entries and there were none. Grouping alone
     therefore drops it, and "last 3 closed" then reads over the top of it as if
-    the months were contiguous: on 19 August 2026 that hid ZM's Month 7 and
-    Cotality's Month 9, each a full contract month at 0.00h of 28. A zero month
+    the months were contiguous: on 19 August 2026 that hid two different
+    accounts' empty months, each a full contract month at 0.00h of the cap. A zero month
     is the strongest churn signal a subscription has, so it must never be the
     thing the report is quietest about.
 

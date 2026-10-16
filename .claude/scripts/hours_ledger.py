@@ -103,7 +103,7 @@ def load_config():
         cfg = json.load(fh)
     for acct in cfg["accounts"]:
         terms = list(acct["names"]) + list(acct["aliases"])
-        # Longest first so "Guzman Y Gomez" is reported rather than "Gomez".
+        # Longest first so a full client name is reported rather than its short alias.
         terms.sort(key=len, reverse=True)
         acct["_patterns"] = [
             (t, re.compile(r"(?<![A-Za-z0-9])" + re.escape(t) + r"(?![A-Za-z0-9])", re.I))
@@ -199,7 +199,7 @@ def split_prefix(title):
         return None, t
     head, rest = t.split("|", 1)
     head = head.strip()
-    # A prefix is a short token, not a sentence. 'Iconic x Zendesk | OCR Go Live'
+    # A prefix is a short token, not a sentence. 'Client x Zendesk | Go Live'
     # has a pipe but no prefix.
     if head and len(head) <= 4 and " " not in head:
         return head.upper(), rest.strip()
@@ -314,10 +314,10 @@ def classify(ev, cfg):
     #     (status is None) — it was never meant to keep a meeting she explicitly
     #     marked "maybe". Lexie books meetings for other people to attend, so an
     #     event she created and did not join is a normal case, not an oddity.
-    #     This was a real bug (found 10 Aug 2026): 'C | The Iconic x Zendesk WIPs'
-    #     (6 Aug, 0.5h) was organised by her, marked tentative, and existed so a
-    #     colleague could meet the client — she was not in it. It billed 0.5h to TIC
-    #     in the month the account moved to another consultant. A 'C |' prefix +
+    #     This was a real bug (found 10 Aug 2026): a client WIP block
+    #     (0.5h) was organised by her, marked tentative, and existed so a
+    #     colleague could meet the client — she was not in it. It billed to the
+    #     client in the month the account moved to another consultant. A 'C |' prefix +
     #     attendees + tentative is
     #     the signature: she set it up and did not attend.
     if status == "tentative":
@@ -326,16 +326,17 @@ def classify(ev, cfg):
 
     # 5. Split rules, and they MUST come before the account loop. That loop returns on
     #    the first account whose name appears, and the config order decides which that is,
-    #    so 'TAM x Assist Sync (ZM & COT)' would have gone 100% to Zip and 0 to Cotality
-    #    with nothing flagged. A shared block belongs to two accounts by rule, not to
+    #    so a shared block naming two accounts would have gone 100% to whichever
+    #    sat first in the config, with nothing flagged. A shared block belongs to
+    #    two accounts by rule, not to
     #    whichever one happens to be listed first.
     for rule in cfg.get("split_rules", []):
         if not any(m in low for m in rule["_match"]):
             continue
         # A split ALSO requires the title to NAME every account it splits between, on the
         # same word boundaries as the alias table. The meeting-family name alone is not
-        # enough: 'Zip TAM x Assist Sync' and 'AG TAM x Assist Sync' are both real
-        # single-account titles from the April and May Salesforce exports, and splitting
+        # enough: the same meeting-family title with either account's name in it is
+        # a real single-account title from the Salesforce exports, and splitting
         # those would move approved hours off the account they were billed to. Confirmed
         # by Lexie 6 Aug 2026: she organises the series, so the title is the control.
         named = all(
@@ -358,15 +359,17 @@ def classify(ev, cfg):
     #
     #    ACTIVE ACCOUNTS ARE TRIED FIRST, inactive ones only if none matched. Added
     #    17 Aug 2026. Until then this was one pass in config order, so a handed-over
-    #    account listed above a live one won any contested title: TIC sat first and
-    #    carried the alias `OCR`, so 'C | COT | OCR design review' billed to The
-    #    Iconic with nothing flagged. Removing that alias fixes the instance; this
+    #    account listed above a live one won any contested title: a handed-over
+    #    account carried an alias of a live account's project, so a block titled for
+    #    the live account billed to the handed-over one with nothing flagged.
+    #    Removing that alias fixed the instance; this
     #    fixes the class, because config order is not a statement of precedence.
     #
     #    Inactive accounts are still matched in the second pass rather than skipped.
     #    They must be: their history is re-read every time a past month is re-run, and
-    #    July 2026 TIC is still Lexie's month. Skipping them would turn every historical
-    #    'C | The Iconic | WIP' into "C-prefixed but no account matched" and move
+    #    a handed-over account's months before the transfer are still the consultant's
+    #    to report. Skipping them would turn every historical client block into
+    #    "C-prefixed but no account matched" and move
     #    approved hours off the account they were billed to.
     for want_active in (True, False):
         for acct in cfg["accounts"]:
@@ -385,16 +388,18 @@ def classify(ev, cfg):
     #    the customer's own staff is client work whatever it is called, and Lexie does not
     #    write the titles on meetings she is invited to.
     #
-    #    This was a real bug (found 24 Aug 2026 by Lexie): 'Product Roadmap Session |
-    #    Zendesk' on 19 Aug ran 90 minutes with six @zip.co attendees and a description
-    #    opening 'Zip.co x Zendesk'. No prefix, no account name, so it fell through to
-    #    "no account name or alias in title" and 1.5h of Zip time was filed as an
-    #    Internal Meeting. Same reasoning that already makes '[Internal] Bi-weekly Zip
-    #    AU/NZ Account Team Sync' billable: the words in the title are not Lexie's.
+    #    This was a real bug (found 24 Aug 2026 by Lexie): a roadmap session ran 90
+    #    minutes with six of the customer's own staff as attendees and a description
+    #    naming the customer x Zendesk. No prefix, no account name, so it fell through
+    #    to "no account name or alias in title" and 1.5h of client time was filed as
+    #    an Internal Meeting. Same reasoning that already makes a title reading
+    #    '[Internal] Bi-weekly Client Account Team Sync' billable: the words in the
+    #    title are not Lexie's.
     #
     #    Deliberately LAST. It cannot override a non-billable prefix (step 2 already
-    #    returned) and it cannot override a title that named an account, so 'T | Cotality
-    #    ...' stays Training and a COT-titled block with GYG guests stays COT. Active
+    #    returned) and it cannot override a title that named an account, so a
+    #    Training-prefixed client block stays Training and a block titled for one
+    #    account with another's guests stays the titled account's. Active
     #    accounts before inactive, for the same reason as step 6.
     #
     #    A domain matching MORE THAN ONE account is never guessed at. It cannot happen on
@@ -1365,7 +1370,7 @@ def cmd_forecast(args, cfg):
         # over-projection is a warning, never noise. A low floor only means
         # the work has not been booked yet (the SF export lags a week), so
         # low projections still wait for mid-month. Replaces the flat
-        # 6-elapsed-day gate, which hid Amaysim at 109% on day 8.
+        # 6-elapsed-day gate, which hid one account at 109% on day 8.
         elapsed_frac = (wd_elapsed / wd_total) if wd_total else 0.0
         if eac or projected is None:
             early_guard = True

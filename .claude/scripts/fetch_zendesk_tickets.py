@@ -61,7 +61,7 @@ def load_env():
     print("Allowed scopes: read\n")
     client_id = input("OAuth client ID: ").strip()
     client_secret = input("Client secret: ").strip()
-    subdomain = input("Subdomain (e.g. 'amaysimaustralia'): ").strip()
+    subdomain = input("Subdomain (e.g. 'acme'): ").strip()
 
     save = input("\nSave credentials to .env for future runs? (y/n): ").strip().lower()
     if save == "y":

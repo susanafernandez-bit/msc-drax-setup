@@ -20,7 +20,7 @@ Models: 'small' (default) and 'base' are already cached in ~/.cache/whisper, so
 neither needs a download. 'small' is noticeably better on names, product terms
 and Zendesk jargon, which is what these recordings are full of, and takes about
 one eighth of the audio's length to run. Use 'base' only when speed matters more
-than getting "Tymeshift" or "Cotality" right.
+than getting product and client names right.
 
 Long recordings: run it in the background rather than waiting on it. Roughly
 18 minutes of audio took about 2.5 minutes on 'small'.
