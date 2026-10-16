@@ -260,6 +260,20 @@ python3 verify_brief.py
 
 ---
 
+### render_brief_html.py
+Renders the daily brief markdown to `DAILY_BRIEF.html`, the browser reading copy. The md stays the master file; the HTML is regenerated on every render and never hand-edited. Links: http(s) links stay live; local `.html` links stay live too, percent-encoded (HTML-to-HTML links resolve in the browser, e.g. the Portfolio Dashboard); every other local file link is flattened to plain text (a browser shows raw text or a download). Every live link opens in a new tab, so the brief page stays open. Styling matches the portfolio dashboard.
+
+**Usage:**
+```bash
+python3 render_brief_html.py [--md PATH] [--html PATH]
+```
+
+**Called by:** daily-brief skill Step 3a (every run), backfill step 8, and `run-daily-brief.sh` (re-renders before opening the HTML on success).
+
+**Reusable:** Yes, generic md-to-HTML conversion with paths as arguments.
+
+---
+
 ### scaffold_brief.py
 Generates brief structure when full run fails.
 
