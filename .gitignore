@@ -82,3 +82,6 @@ Claude | z3n Resources/
 *.bak
 *.bak-*
 __pycache__/
+
+# Live agent files (templates are tracked, these are not)
+.claude/agents/*.md

@@ -89,6 +89,9 @@ Copy each `.template` file to its real filename:
 - `.claude/skills/drax-health/skill.md.template` → `.claude/skills/drax-health/skill.md` (generic health-check procedure; the live one is gitignored)
 - `.claude/skills/draft-email/skill.md.template` → `.claude/skills/draft-email/skill.md` (generic email-draft procedure; the live one is gitignored so your client domains stay private)
 - `.claude/skills/draft-recommendation/SKILL.md.template` → `.claude/skills/draft-recommendation/SKILL.md` (generic recommendation procedure; the live one is gitignored)
+- `.claude/agents/slack-scanner.md.template` → `.claude/agents/slack-scanner.md` (the channel summariser; the daily brief and the per-account summary skills depend on it)
+- `.claude/agents/transcript-scanner.md.template` → `.claude/agents/transcript-scanner.md` (the transcript reader; process-wip, process-internal, process-eac and harvest depend on it)
+- `.claude/agents/product-radar-scanner.md.template` → `.claude/agents/product-radar-scanner.md` (the product-radar reader; the daily brief's radar step depends on it)
 - `hours_ledger_config.template.json` → `hours_ledger_config.json`
 - `public_holidays.json.template` → `public_holidays.json` (region holiday list; filled by the next step)
 - `slack-webhook-config.template.json` → `slack-webhook-config.json`
