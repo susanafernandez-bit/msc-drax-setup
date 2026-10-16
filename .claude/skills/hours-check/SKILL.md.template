@@ -1,6 +1,6 @@
 ---
 name: hours-check
-description: "If I commit to this work, where does the month land against the 28h cap? A pull tool for the moment you is about to agree to a piece of work mid-WIP."
+description: "If I commit to this work, where does the month land against the account's monthly cap? A pull tool for the moment you is about to agree to a piece of work mid-WIP."
 user-invocable: true
 ---
 
@@ -23,7 +23,7 @@ Parse these from the invocation. The code is the Salesforce/account code, not th
 
 ### 1. Reject EAC accounts
 
-If the code is an EAC engagement (check `hours_ledger_config.json` for `"kind": "eac"`), stop. EAC has no monthly 28h cap, so the question does not apply. Say so in one line and name the engagement's own entitlement (2h or 2.5h per engagement, tracked in the engagement profile).
+If the code is an EAC engagement (check `hours_ledger_config.json` for `"kind": "eac"`), stop. EAC has no monthly package cap, so the question does not apply. Say so in one line and name the engagement's own entitlement (2h or 2.5h per engagement, tracked in the engagement profile).
 
 ### 2. Fetch the current month's calendar
 

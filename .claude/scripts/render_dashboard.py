@@ -633,7 +633,7 @@ def capacity_card(acct, month_label, prev_label, snap):
         rows.append(
             f'<tr style="border-top:2px solid var(--gridline)">'
             f'<td><div class="acct-name">The pool</div>'
-            f'<div class="acct-code">one 28h Assist budget, all instances</div></td>'
+            f'<div class="acct-code">one Assist budget, all instances</div></td>'
             f'<td>{streams}</td>'
             f'<td>{sf_month_cell(acct)}</td>'
             f'<td>{yours_cell(ledger, "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
@@ -661,7 +661,7 @@ def capacity_card(acct, month_label, prev_label, snap):
         note += (" Instance rows carry Lexie's own time (the calendar titles name "
                  "the instance) with '—' in SF, because Salesforce bills the "
                  "account, not the instance; the pool row carries the "
-                 "all-resources figure and the projection, because the 28 hours "
+                 "all-resources figure and the projection, because the package hours "
                  "are shared, not per instance. The AI Expert workstream is "
                  "muted as never Assist hours.")
     body = (f'<table class="port-table"><thead><tr><th style="width:130px">{first_col}</th>'
@@ -1223,7 +1223,7 @@ def account_capacity_table(snap, month_label, prev_label):
         # alone did not read as a section break, so the outside-the-book block
         # now carries the same border the tables use.
         outside = (f'<div class="block-label" style="border-top:2px solid var(--gridline);'
-                   f'margin-top:10px">Billable work outside the book · no 28h cap, '
+                   f'margin-top:10px">Billable work outside the book · no package cap, '
                    f'the cap is the project owner\'s · figures are Lexie\'s own Certinia time</div>'
                    f'<table class="port-table"><thead><tr><th>Engagement</th>'
                    f'<th style="width:170px">Streams</th>'
@@ -1231,7 +1231,7 @@ def account_capacity_table(snap, month_label, prev_label):
                    f'<th>Cap</th></tr></thead><tbody>{"".join(nb_rows)}</tbody></table>')
     note = ("Streams: active and emerging from each profile's markers; watch items never "
             "count as capacity. Projected: spent (all resources) + Lexie's booked + ad-hoc "
-            "estimate + colleague estimate, against the 28h cap.")
+            "estimate + colleague estimate, against the package cap.")
     return header + outside + f'<div class="hours-note">{e(note)}</div>'
 
 
@@ -1316,7 +1316,7 @@ def eac_tab(snap):
                    'active, it will appear here with:</strong> engagement status · sessions '
                    'scheduled/remaining · customer contact · open pre/post-session actions · '
                    'deliverables (Z2 ticket, follow-up email) · hours logged. No health rating, '
-                   'no 28h cap, no monthly pack.</div>')
+                   'no package cap, no monthly pack.</div>')
     return f'<div id="eac" class="tab-panel">{header}{note}{"".join(cards)}{placeholder}</div>'
 
 

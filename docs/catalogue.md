@@ -11,7 +11,7 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 | meeting-prep | Pre-meeting brief from the account profile and transcript |
 | draft-email | Create an email draft in Apple Mail from a WIP recap or a prompt |
 | draft-recommendation | Client-facing recommendation doc from a problem and the account profile |
-| hours-check | A pull tool: where does the month land against the 28h cap if I commit to this work |
+| hours-check | A pull tool: where does the month land against the account's Assist package cap if I commit to this work |
 | menu | Show all available skills and pick one to run |
 | drax-health | Self-check for silent failures: MCP auth, scheduled brief, Slack token, output freshness |
 

@@ -113,8 +113,8 @@ def load_config():
         acct["_domains"] = {d.lower().lstrip("@") for d in acct.get("domains", [])}
 
     # The set of prefixes meaning worked, chargeable client time. `billable_prefix`
-    # stays the single CAP-BEARING prefix, because only Assist Core has a 28-hour
-    # month. Falls back to that one value so an older config still loads.
+    # stays the single CAP-BEARING prefix, because only Assist Core has a monthly
+    # package cap. Falls back to that one value so an older config still loads.
     cfg["_billable_prefixes"] = set(
         cfg.get("billable_prefixes") or [cfg["billable_prefix"]])
 
@@ -927,7 +927,7 @@ def is_eac(acct):
     """True for an Expert Access engagement rather than an Assist Core account.
 
     EAC time is real and chargeable and belongs in the 37.5-hour week, but it never
-    counts against a 28-hour cap: Expert Access is a separate purchase with its own
+    counts against the monthly package cap: Expert Access is a separate purchase with its own
     Salesforce project. So it is stored and reported like any account and excluded
     from every cap figure. Added 17 August 2026.
 
@@ -991,7 +991,7 @@ def cmd_read(args, cfg):
     if any(v["is_eac"] for v in out.values()):
         print()
         print("  n/a = Expert Access engagement. Counts towards the 37.5-hour week,")
-        print("  never against a 28-hour cap. Its own 2h or 2.5h entitlement is per")
+        print("  never against a package cap. Its own 2h or 2.5h entitlement is per")
         print("  engagement, not per month, and is tracked in the engagement profile.")
     print()
     print("  Basis: Lexie's calendar-derived time only. NOT the client-facing figure,")
@@ -1171,7 +1171,7 @@ def _milestone_end(rows, current):
 # ----------------------------------------------------------------------------
 # Level 3 projection: split MTD into meeting vs ad-hoc, add known remaining
 # (firm, from the calendar) and an ad-hoc run-rate (soft), project month-end
-# against the 28h cap. The MTD TOTAL is read from the store (stable); the
+# against the monthly package cap. The MTD TOTAL is read from the store (stable); the
 # meeting/ad-hoc split is reclassified from the calendar because the store
 # does not carry it. Optional --extra CODE=NH lets /hours-check ask "what if
 # I add N hours to this client". See SKILL.md Step 1b for the spec.
@@ -1407,7 +1407,7 @@ def cmd_forecast(args, cfg):
           % ("Acct", "mine", "others", "mtg", "adhoc", "known", "adhEst", "ME", "Pc", "Spike"))
     for v in out:
         if v["is_eac"]:
-            print("  %-5s %6.1fh  (EAC — no 28h cap, not projected)" % (v["code"], v["mine"]))
+            print("  %-5s %6.1fh  (EAC — no package cap, not projected)" % (v["code"], v["mine"]))
             continue
         if v["early_guard"]:
             print("  %-5s %6.1fh  too early to project" % (v["code"], v["mine"]))
@@ -1433,7 +1433,7 @@ def cmd_forecast(args, cfg):
     print("  mine = Lexie's time (controllable); others = other Assist resources on the")
     print("  same Milestone. projected = all resources spent + Lexie's booked future + ad-hoc")
     print("  run-rate + others' stored estimate (when one is recorded). ME = month-end vs")
-    print("  28h cap (⚪ none · 🔴 >cap · 🟡 15+ pts ahead of the month · 🟢 at/behind pace;")
+    print("  monthly cap (⚪ none · 🔴 >cap · 🟡 15+ pts ahead of the month · 🟢 at/behind pace;")
     print("  shown any day once over or ahead, otherwise from mid-month)")
     print("  Pc = pace of `mine` vs expected-by-now (🟢 <100%% · 🟡 100–150%% · 🔴 >150%%)")
     if any(v["source"] == "salesforce-others" for v in out):
@@ -1482,7 +1482,7 @@ def cmd_render(args, cfg):
         L.append("**Period**: %s to %s" % (dated[0], dated[-1]))
         if is_eac(acct):
             L.append("**Expert Access engagement.** No monthly budget: this time never "
-                     "counts against a 28-hour cap. The entitlement is per engagement, "
+                     "counts against the package cap. The entitlement is per engagement, "
                      "not per month, and is tracked in the engagement profile's hours log.")
         else:
             L.append("**Monthly Budget**: %.0f hours" % budget)
@@ -1653,7 +1653,7 @@ def main():
     d.add_argument("--code")
 
     f = sub.add_parser("forecast",
-                       help="project month-end billable vs 28h cap (Level 3)")
+                       help="project month-end billable vs the monthly package cap (Level 3)")
     f.add_argument("events")
     f.add_argument("--month", required=True)
     f.add_argument("--through")

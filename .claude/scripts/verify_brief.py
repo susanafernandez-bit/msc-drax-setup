@@ -314,7 +314,7 @@ def check(text, is_monday, r):
                   "missing: " + ", ".join(missing_parts))
 
     # --- Check 8b: no per-client /28 cap table in the brief ---------------
-    # The cap watch (per-client MTD figures against 28h) moved to the portfolio
+    # The cap watch (per-client MTD figures against the package cap) moved to the portfolio
     # dashboard on 7 Oct 2026. Any X.X/28 in the brief is the old form creeping
     # back. Fail if found.
     if hours_body is not None:

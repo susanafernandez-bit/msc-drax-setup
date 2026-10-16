@@ -73,8 +73,10 @@
     "FLAX": "Leave / absence marker"
   },
   "_billable_prefix_comment": [
-    "billable_prefix is the ONE prefix that carries the 28-hour monthly cap, and it",
-    "stays a single value because only Assist Core has that cap. billable_prefixes",
+    "billable_prefix is the ONE prefix that carries the monthly Assist package cap,",
+    "and it stays a single value because only Assist Core has that cap. The cap is",
+    "monthly_budget_hours: 28h for most accounts, the contract's figure where it",
+    "differs, overridable per account. billable_prefixes",
     "is the full set of prefixes that mean worked, chargeable client time. Add others",
     "here only if you have a separate engagement type with its own prefix."
   ],

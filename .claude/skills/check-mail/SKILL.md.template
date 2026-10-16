@@ -69,7 +69,7 @@ Fill in your own portfolio below. Match on the customer's email domain, the trad
 | To | You directly, not CC |
 | Body | Project, resource, week, milestone, total hours, and hours + notes per day |
 
-Two ways to action one: **reply to the email with "Approve" or "Reject" in the body**, or open the `zendesk.my.salesforce.com` link in the body. Say which resource, which account and the total hours in the triage row, because the hours are the thing worth a second look before approving, they land against that account's 28-hour cap.
+Two ways to action one: **reply to the email with "Approve" or "Reject" in the body**, or open the `zendesk.my.salesforce.com` link in the body. Say which resource, which account and the total hours in the triage row, because the hours are the thing worth a second look before approving, they land against that account's monthly package cap.
 
 **Match the subject prefix, not the sender.** The sender is a colleague's ordinary work address, so no sender rule can catch these, and the entity name in the subject often will not match the trading-name keywords either (see the entity table above). The subject prefix is the reliable signal.
 

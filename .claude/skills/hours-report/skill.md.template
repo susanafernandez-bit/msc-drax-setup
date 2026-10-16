@@ -58,7 +58,7 @@ Match on the account name **or any active project alias for that account**. you 
 >
 > **The domain check is LAST and can only fill a gap, never overrule.** Non-billable prefix, then title, then domain. A `T |` prefix still beats it, so a training session *about* a customer is still Training. A title naming one account is not overturned by another account's guests being present. **Only add a domain read off a real attendee list**, never one derived from a company name: a wrong domain moves one account's hours onto another, which is worse than missing them. Zendesk's own domain and `resource.calendar.google.com` room bookings are ignored, and a domain matching two accounts is flagged `ambiguous_domain` rather than guessed.
 
-> **`EAC |` is billable time that has no 28-hour cap.** Added 17 August 2026. Expert Access is a separate purchase, so an `EAC | [CODE] | Discovery session` block is real chargeable client time and belongs in the week's total, and the client is identified exactly as on a `C |` block, from the code or name after the pipe. What it must never do is appear in a cap figure. **Never write an EAC total as a percentage of 28 hours, never add it to an Assist Core account's monthly consumption, and never present it in the consumption chart.** The EAC entitlement is 2 or 2.5 hours for the whole engagement rather than per month, so a monthly percentage cannot express it; that figure is tracked by hand in the engagement profile's hours log. Accounts carrying `"kind": "eac"` in the config are the EAC ones, and `hours_ledger.py read` prints `n/a` in the cap column for them rather than 0%. **Report an EAC engagement in its own line, below the Assist Core table, never inside it.**
+> **`EAC |` is billable time that has no package cap.** Added 17 August 2026. Expert Access is a separate purchase, so an `EAC | [CODE] | Discovery session` block is real chargeable client time and belongs in the week's total, and the client is identified exactly as on a `C |` block, from the code or name after the pipe. What it must never do is appear in a cap figure. **Never write an EAC total as a percentage of the package hours, never add it to an Assist Core account's monthly consumption, and never present it in the consumption chart.** The EAC entitlement is 2 or 2.5 hours for the whole engagement rather than per month, so a monthly percentage cannot express it; that figure is tracked by hand in the engagement profile's hours log. Accounts carrying `"kind": "eac"` in the config are the EAC ones, and `hours_ledger.py read` prints `n/a` in the cap column for them rather than 0%. **Report an EAC engagement in its own line, below the Assist Core table, never inside it.**
 
 **SHARED-ACCOUNT MEETINGS — one block, two accounts.** Some recurring meetings cover two accounts in a single block, so they cannot be billed to one. They live in `split_rules` in `.claude/scripts/hours_ledger_config.json` alongside the alias table, and `hours_ledger.py` applies them **before** the account match. Current rule: the recurring `C | TAM x Assist Sync ([CODE1] & [CODE2])` catch-up with a colleague splits **50/50 between [Client A] and [Client B]**, set by you on 6 August 2026. Normally 30 minutes (0.25h each); it ran 60 minutes on 6 August (0.5h each).
 
@@ -70,7 +70,7 @@ Two conditions must both hold: the title contains the meeting name **and** it na
 
 **A split block is never merged with an abutting block** for either account, because the combined span would round as one and there would be nothing clean left to halve. The ledger row explains itself in its activity text (`split with [CODE], 50% of 1.00h`), so no cross-referencing is needed to read it. **Post-session work is not part of the split**: you titles those blocks per account already (`C | [CODE] Post TAM Session Notes`), so they bill straight to one client.
 
-**OVERLAP RESOLUTION — count each clock-minute once (do this BEFORE rounding).** The calendar routinely double-books (a `C |` focus block under a live meeting, or two client events at once). Do NOT sum overlapping events — that over-bills the client. For any wall-clock span covered by more than one *surviving* billable event, count it ONCE, precedence: (1) a client `C |` event over a non-billable block; (2) an accepted meeting over a focus/admin block; (3) the more specific/client-named event. Since this report is the actual figure billed against the client's 28h budget, getting the overlap right matters more here than in the daily-brief estimate.
+**OVERLAP RESOLUTION — count each clock-minute once (do this BEFORE rounding).** The calendar routinely double-books (a `C |` focus block under a live meeting, or two client events at once). Do NOT sum overlapping events — that over-bills the client. For any wall-clock span covered by more than one *surviving* billable event, count it ONCE, precedence: (1) a client `C |` event over a non-billable block; (2) an accepted meeting over a focus/admin block; (3) the more specific/client-named event. Since this report is the actual figure billed against the client's monthly package budget, getting the overlap right matters more here than in the daily-brief estimate.
 
 ### 3. Categorise Hours
 
@@ -78,7 +78,7 @@ For each calendar entry:
 
 **First, check if billable (prefix first):**
 - ❌ Not billable if it has a "T |", "A |", "IM |", "IP |", or "P |" prefix — categorise as Training / Admin / Internal / Internal Project / Personal even if a client name is in the title.
-- ✅ Billable only if NO non-billable prefix AND ("C | " prefix OR "EAC | " prefix OR account name in title). Organiser is irrelevant. An `EAC | ` block is billable but capless: report it on its own line, never inside the 28-hour table.
+- ✅ Billable only if NO non-billable prefix AND ("C | " prefix OR "EAC | " prefix OR account name in title). Organiser is irrelevant. An `EAC | ` block is billable but capless: report it on its own line, never inside the package-hours table.
 
 **Then categorise billable entries:**
 - **Config**: Configuration work, project admin, testing, preparation, focus time (with "C | " prefix)
@@ -174,7 +174,7 @@ After generating the report, tell you:
 - **Internal Zendesk meetings that name the account ARE billable.** A sync with the account team (CSM, AE, TAM) about this client is billable work on this client, even when the title says "Internal" or "[INTERNAL]", because you did not write that title and does not control it. Examples that DO bill: `[CODE] | Internal Sync`, `[Colleague]/you - [CODE] Alignment`, `[INTERNAL] [Client] Account Sync`. Only you's own `IM |` prefix marks a meeting non-billable, because that is a title she chose.
 - Exclude enablement or training sessions with another Zendesk consultant, which carry you's own `T |` prefix (e.g. `T | [CODE] OCR With [colleague]`). Covered by the prefix rule already, listed here because it used to be written as a blanket "exclude [colleague] sessions", which wrongly caught billable account-team meetings too.
 - **Organiser is irrelevant.** Count the event on prefix and account name alone. It does not matter who booked it, and an account-named meeting you booked herself counts the same as one the CSM booked. (This line previously required a specific organiser, which contradicted rules 1 and 2 above and dropped account-named events you had created.)
-- Mark budget milestones clearly (when 28-hour budget is reached)
+- Mark budget milestones clearly (when the package budget is reached)
 - Include calendar entry descriptions in the Notes column
 - **Round to the nearest quarter-hour**, using the merged-block method in `weekly-timesheet`: merge back-to-back same-category events into one block, then `round(minutes / 15) * 0.25`. Merge per client, never across clients. Changed from half-hour increments on 24 July 2026 so this report and the timesheet always reconcile. Never round these two differently: the client sees this number.
 - **Bill the block as scheduled. Do not shave time off a meeting because it "opened early by design".** A ledger once logged a go-live at 3.0h instead of the calendared 3h15m on the reasoning that the room was opened 15 minutes early. Those 15 minutes were worked. If you was in the block, it counts. Only reduce a block when she says she was not there for part of it.
@@ -187,7 +187,7 @@ After generating the report, tell you:
 # [Account Name] - Weekly Hours Report
 **Week Ending**: [Date]
 **Reporting Period**: [Start] to [End]
-**Monthly Budget**: 28 hours
+**Monthly Budget**: [28] hours (the contract's figure)
 
 ## Executive Summary
 [Brief stats]

@@ -261,8 +261,9 @@ def shift_month_back(d):
 
 def milestone_history(acct, today):
     """Bar series for the render step's milestone chart card (13 Oct design):
-    per-milestone all-resources hours against the 28h cap, sibling to the sf
-    block and read from the same newest export.
+    per-milestone all-resources hours against the account's monthly Assist
+    package cap (28h default, per-account override in the ledger config),
+    sibling to the sf block and read from the same newest export.
 
     Grouped by (Project, Milestone), never the milestone label alone, because
     a renewal opens a new Salesforce project and the numbering restarts at

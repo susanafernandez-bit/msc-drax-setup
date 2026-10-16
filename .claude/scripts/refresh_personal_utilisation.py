@@ -2,7 +2,7 @@
 """Refresh personal utilisation from Certinia timecards.
 
 Companion to refresh_salesforce_hours.py. Where that script pulls per-account
-Assist Core consumption (the client-facing 28h view), this one pulls your own
+Assist Core consumption (the client-facing package-hours view), this one pulls your own
 timecards across ALL projects with the billable flag, and writes one rolling
 utilisation CSV that the daily brief reads for the exception line.
 

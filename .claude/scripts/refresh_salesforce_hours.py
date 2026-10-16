@@ -5,7 +5,7 @@ Queries submitted timecards per active Assist Core account, across all resources
 Projects are matched by Salesforce Account ID (stable across renewals) and then
 filtered to the Assist Core / Custom Assist service only, so sibling services
 under the same account (Premier Enterprise, AI Expert, TAM, FF Custom, legacy)
-are excluded and do not fold into the 28h cap figure. Milestones are filtered to
+are excluded and do not fold into the package-hours figure. Milestones are filtered to
 ``Month N`` only (excluding ``Month N - TAM`` and AI Expert ``Phase`` milestones).
 One CSV per account is written into each account's ``[CODE]_Salesforce Exports``
 folder. The previous CSV is removed first so there is only ever one file per
@@ -52,7 +52,7 @@ MONTH_RE = re.compile(r"^Month\s+(\d+)$")
 # --- account -> Salesforce Account ID --------------------------------------
 # Match projects by Account ID rather than a name keyword. An account can carry
 # several services (Assist Core, Premier Enterprise, AI Expert, TAM, legacy
-# terms), and only Assist Core / Custom Assist count against the 28h cap. The
+# terms), and only Assist Core / Custom Assist count against the package cap. The
 # Account ID gets the right customer; the service filter below gets the right
 # project within it. The Account ID is stable across renewals; the project name
 # is not (a keyword match catches prior-term project names too, which is correct
@@ -67,7 +67,7 @@ MONTH_RE = re.compile(r"^Month\s+(\d+)$")
 # Within an account, keep only the Assist Core / Custom Assist project(s).
 # Cotality is "Custom Assist" in Salesforce, not "Assist Core", so both strings
 # are matched. This excludes Premier Enterprise (a separate service with its own
-# hours that do not count against the 28h Assist Core cap), AI Expert (also
+# hours that do not count against the Assist Core package cap), AI Expert (also
 # dropped by the Month-N milestone filter below, since its milestones are
 # "Phase ..."), TAM ("Month N - TAM"), FF Custom Implementation, and legacy
 # "Zendesk Assist" projects.
@@ -109,7 +109,7 @@ def load_active_accounts():
         if not a.get("active"):
             continue
         if "BoB" not in a.get("folder", ""):
-            continue  # skip EAC accounts (no 28h cap)
+            continue  # skip EAC accounts (no package cap)
         if not a.get("salesforce_account_id"):
             print(f"  ⚠️  {a['code']} is active but has no salesforce_account_id in hours_ledger_config.json; skipping")
             continue
@@ -233,6 +233,8 @@ def main():
     today = dt.date.today()
     since = today - dt.timedelta(days=DAYS_BACK)
     accounts = load_active_accounts()
+    with open(LEDGER_CONFIG, encoding="utf-8") as f:
+        default_budget = json.load(f).get("monthly_budget_hours", 28.0)
     print(f"Refreshing Salesforce hours for {len(accounts)} active accounts, "
           f"from {since} to today ({today}){' [dry-run]' if args.dry_run else ''}:\n")
 
@@ -280,8 +282,9 @@ def main():
             marker = "  <- current open month" if ms == open_ms else ""
             print(f"    {ms}: {hrs:.2f}h{marker}")
         if open_ms:
-            print(f"    Cap watch: {open_ms} = {by_ms[open_ms]:.2f}h of 28h "
-                  f"(target {open_end})")
+            budget = a.get("monthly_budget_hours", default_budget)
+            print(f"    Cap watch: {open_ms} = {by_ms[open_ms]:.2f}h of "
+                  f"{budget:g}h (target {open_end})")
         write_csv(a, rows, today, args.dry_run)
         print()
 

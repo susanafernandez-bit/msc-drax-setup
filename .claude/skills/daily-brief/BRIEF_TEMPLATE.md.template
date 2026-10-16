@@ -162,7 +162,7 @@ Write it as `3.5/28`, not `3.5h` and not `13%`. The cap is what the figure is ju
 
 [EXPANDED — one or more triggers fired. Same heading, table body below. Scope the expansion to what actually fired.]
 
-[🟢/🟡/🔵] [On pace / Behind / Ahead] this week: [X.X]h of 37.5h ([Day]). [N] of [M] working days gone, so ~[expected]h of each client's 28h would be normal by now.
+[🟢/🟡/🔵] [On pace / Behind / Ahead] this week: [X.X]h of 37.5h ([Day]). [N] of [M] working days gone, so ~[expected]h of each client's package hours would be normal by now.
 
 | Client | your time, to [day date] | Pace now | Month end |
 |--------|------------------------------|----------|-----------|

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Milestone hours: where an account sits against its 28-hour cap, read from the
-Salesforce time export.
+Milestone hours: where an account sits against its monthly Assist package cap
+(28 hours for most accounts, the contract's figure where it differs, set
+per account in hours_ledger_config.json), read from the Salesforce time export.
 
 Built 19 August 2026, phase 0 of the portfolio dashboard. It is deliberately
 separable from the dashboard: the finding that prompted it came out of a CSV and
@@ -9,7 +10,7 @@ some arithmetic with nothing visual involved, so this half is useful on its own
 and ships first.
 
 WHAT THIS ANSWERS
-    "How many of the 28 hours has this account used, right now, and by whom."
+    "How many of the package hours has this account used, right now, and by whom."
 
 THE THING IT GETS RIGHT THAT NOTHING ELSE DOES: THE MONTH IS A MILESTONE
     Salesforce bills an Assist Core subscription in Milestones ("Month 21"), and
@@ -47,8 +48,8 @@ SOURCES, DECLARED ONCE
     AG, EH) out of the default sweep while `--code TIC` still reads them.
 
     EAC engagements are excluded on purpose, not by accident. Expert Access has
-    its own Salesforce project and its hours never touch a 28-hour cap, so
-    reporting one against 28 would be meaningless. The test is whether the
+    its own Salesforce project and its hours never touch a package cap, so
+    reporting one against the cap would be meaningless. The test is whether the
     account's folder sits under `Claude | BoB`.
 
 USAGE
@@ -81,7 +82,7 @@ def load_config():
     accounts = []
     for a in cfg["accounts"]:
         folder = a.get("folder") or ""
-        # Assist Core only: an EAC engagement has no 28-hour cap to report against.
+        # Assist Core only: an EAC engagement has no package cap to report against.
         if "Claude | BoB" not in folder:
             continue
         accounts.append(a)
@@ -420,7 +421,7 @@ def report(account, cap, closed_count, override=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Milestone hours against the 28-hour cap.")
+    ap = argparse.ArgumentParser(description="Milestone hours against the monthly Assist package cap.")
     ap.add_argument("--code", help="One account code (GYG, ZM, COT, PBE). Default: all live accounts.")
     ap.add_argument("--closed", type=int, default=3, help="How many closed milestones to show (default 3).")
     ap.add_argument("--file", help="Read this export instead of the newest one. Needs --code.")

@@ -19,7 +19,7 @@ Same shape, one change. It is `/process-wip` with the Slack post removed (the se
 | Where output 2 goes | Posted by script to `[staging channel]` | N/A, output 2 no longer exists |
 | Profile updated | Account profile, sections 10 and 11 | Engagement profile, sections 2, 6, 8, 10 and 11 |
 | Backlog | Asana Initiatives Board | None. EAC has no backlog |
-| Hours | Against the 28-hour cap | Against the engagement's 2 or 2.5 hours. **No cap watch** |
+| Hours | Against the monthly package cap | Against the engagement's 2 or 2.5 hours. **No cap watch** |
 
 **Never post to Slack from this skill.** Not to a client channel, which does not exist, and not to `[staging channel]`. The session notes are the client communication and they go into the Z2 ticket under you's own send.
 
@@ -218,7 +218,7 @@ List what is left for you to do by hand, because none of it can be done from her
 
 - **Never post to Slack.** No channel exists and the session notes are the client communication.
 - **Never send the email.** It is a paste block for you to send from the ticket.
-- **Never write an EAC figure as pressure on a 28-hour cap.** EAC hours sit against their own purchase. See `Claude | EAC/eac.md`.
+- **Never write an EAC figure as pressure on the package cap.** EAC hours sit against their own purchase. See `Claude | EAC/eac.md`.
 - **No Asana card, no health note, no monthly pack, no Value Playback.** None of those deliverables apply to this offering.
 - **An EAC engagement is not an account** and must never be counted as one, including in the portfolio count.
 - Australian English, no clause-joining dashes, flat lists and tables.

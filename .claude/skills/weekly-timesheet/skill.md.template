@@ -71,7 +71,7 @@ Only the **timesheet category labels** belong in this file, since they are the r
 
 `active: false` in the config (currently [CODE] and [CODE]) means out of portfolio, so no row unless the week genuinely has hours on it.
 
-> **Expert Access (`EAC |`) time goes in the timesheet, and it does NOT go in a Client row.** Added 17 August 2026. Expert Access is a separate purchase with its own Salesforce project, so `EAC | [CODE] | Discovery session` is real chargeable time that belongs in the 37.5-hour week, but adding it to `Client - ...` would book it against that customer's Assist Core project and inflate the figure the 28-hour cap is read from. Accounts carrying `"kind": "eac"` in the config are the EAC ones.
+> **Expert Access (`EAC |`) time goes in the timesheet, and it does NOT go in a Client row.** Added 17 August 2026. Expert Access is a separate purchase with its own Salesforce project, so `EAC | [CODE] | Discovery session` is real chargeable time that belongs in the 37.5-hour week, but adding it to `Client - ...` would book it against that customer's Assist Core project and inflate the figure the package cap is read from. Accounts carrying `"kind": "eac"` in the config are the EAC ones.
 >
 > **[CODE]'s project is `[SF project name]`**, read off the timesheet project picker on 17 August 2026. Every EAC project is linked to every Assist consultant, so it is selectable without anyone being added to it. **The date in the name is the term start, not the engagement date**, so an August 2026 engagement books to a February 2026 project. [CODE] also has `[SF project name]` in the picker, which is a **separate AI Expert engagement and not you's** — do not book EAC time to it.
 >

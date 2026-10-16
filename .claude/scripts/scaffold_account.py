@@ -89,7 +89,7 @@ _First session pending. Replace this block after the first WIP: one icon, one wh
 * **Industry:** [not yet known]
 * **Legal entity on the contract:** [not yet known]
 * **Locations:** [not yet known]
-* **Our Engagement:** Assist Core. 28 hours per month, hours do not carry over.
+* **Our Engagement:** Assist Core. [28] hours per month (the contract's figure; 28 is the standard), hours do not carry over.
 
 ---
 

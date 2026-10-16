@@ -9,7 +9,7 @@ Set after the consultant read a daily brief and said it *"does have a lot of unn
 | Rule | Do this | Not this |
 |---|---|---|
 | Start with the subject | "A colleague's internal-systems email needs a reply this morning." | "The thing that needs to land before the day gets away is a colleague's internal-systems email." |
-| Do not label an item before naming it | "Account X is projected at 27.6h against the 28h cap." | "The unusual item is Account X, now projected at roughly 27.6h." |
+| Do not label an item before naming it | "Account X is projected at 27.6h against the monthly cap." | "The unusual item is Account X, now projected at roughly 27.6h." |
 | State a cause, do not announce one | "Three monthly packs are unbuilt because no account has a monthly review booked." | "Three monthly packs are unbuilt, and the reason is that no account has a review booked to present them at." |
 | One fact once, in the section that owns it | The cap figure in the hours section. Elsewhere: "hold the line on Account X hours." | The same figure and the same unbooked review in three sections. |
 | No corrections in the output | "The TAM presents the 14:00 roadmap session; you observe." | "That is the TAM's, not yours (corrected today)." |
