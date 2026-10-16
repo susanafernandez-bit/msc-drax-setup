@@ -90,12 +90,25 @@ Copy each `.template` file to its real filename:
 - `.claude/skills/draft-email/skill.md.template` → `.claude/skills/draft-email/skill.md` (generic email-draft procedure; the live one is gitignored so your client domains stay private)
 - `.claude/skills/draft-recommendation/SKILL.md.template` → `.claude/skills/draft-recommendation/SKILL.md` (generic recommendation procedure; the live one is gitignored)
 - `hours_ledger_config.template.json` → `hours_ledger_config.json`
+- `public_holidays.json.template` → `public_holidays.json` (region holiday list; filled by the next step)
 - `slack-webhook-config.template.json` → `slack-webhook-config.json`
 - `settings.template.json` → `settings.local.json`
 
 The portfolio stays empty. Accounts get added later with `/scaffold-account`, which adds the account's `salesforce_account_id` and `profile_path` to `hours_ledger_config.json` as part of scaffolding.
 
-### 6. Connections
+### 6. Working region and holiday list
+
+The brief counts business days per the adopter's working region, and the region is detected once, confirmed once, then never follows travel.
+
+1. Run `python3 .claude/scripts/detect_region.py`. It reads the Mac's timezone and maps it to a region key.
+2. Show the adopter what was detected and ask them to confirm or override. The laptop is a guess, not a fact: someone can be based in Brisbane and working Sydney hours. If their timezone is not in the map or their region is not in the list, they pick the nearest and hand-edit the holiday file, and this is flagged as a build gap.
+3. Fetch the region's holidays from COMET (Zendesk's internal calendar): `calendar_list_events` on COMET with query "Holiday", in roughly six-month windows to the end of next year. The fetch silently caps at 250 events, which is why it is done in windows.
+4. Save the raw results to a file, then run `python3 .claude/scripts/holiday_sync.py --raw <file> --region <key>`.
+5. **Spot-check the output against the region's official list before accepting it.** COMET is hand-maintained by named Zendesk people and can lag (its Australian entries were missing most of 2027 as at October 2026). Hand-fill any gaps in `public_holidays.json`; hand edits survive until the next sync.
+
+The travel rule, told to the adopter here: the region never changes when they travel. Days actually taken off are calendar entries, and the brief runs on demand when their workday starts.
+
+### 7. Connections
 
 Guide each, then verify with a check before moving on. The exact commands live on the before-you-start page; read them from there rather than hardcoding.
 
@@ -109,17 +122,17 @@ Guide each, then verify with a check before moving on. The exact commands live o
 
 **6d. Salesforce, via the Salesforce CLI.** The hours and utilisation refresh scripts (`refresh_salesforce_hours.py`, `refresh_personal_utilisation.py`) query Salesforce directly through the `sf` CLI, no other repo needed. Install it (`brew install sf`) and authenticate once (`sf org login web --alias prod --instance-url https://zendesk.my.salesforce.com`): a browser window opens for the Okta sign-in, and the session is cached afterwards, so the scripts run headless and only fail if the cached session expires (the fix is the same login command). tam-ops (`~/repos/tam-ops`) is no longer required for anything in this setup; it remains optional only for the ad-hoc Gong call lookups in DRAX_CONFIG capability 14. The Snowflake adoption lookups also run on their own CLI if wanted (`brew install snowflake-cli`, then `snow connection add -n zendesk --account ZENDESK-GLOBAL --user <email> --warehouse PUBLIC_ZENDESK_L --authenticator externalbrowser --client-store-temporary-credential`; first query opens a browser sign-in, cached after that).
 
-### 7. Optional: Asana
+### 8. Optional: Asana
 
 If the adopter uses Asana the way Drax expects, walk them through creating `.asana-config.json` with their token and board ID. If not, skip. Either way is fine.
 
-### 8. Optional: scheduled daily brief
+### 9. Optional: scheduled daily brief
 
 Offer the choice:
 - **Auto**: install the launchd job (copy the plist template to `~/Library/LaunchAgents/`, `launchctl load`). The brief runs at 8:45am if the laptop is awake then; if asleep, it skips and they run `/daily-brief` manually.
 - **Manual**: nothing to install. Run `/daily-brief` whenever they want.
 
-### 9. Close
+### 10. Close
 
 Summarise what is set up and what was skipped. Tell them: when your first account lands, run `/scaffold-account`.
 
@@ -136,6 +149,8 @@ If the adopter already has a Claude setup and chose borrow:
 4. **Offer the name swap within just the borrowed files.** If they want it, run `personalise.py` with `--targets` limited to the borrowed files (or do the swap inline if the script does not yet support targeting). Use the same no-original-values display rule.
 
 5. **Flag what they need to point at their own setup**: the Slack posting channel, the `slack-channels.md` file, any MCP a borrowed skill needs. Link to the before-you-start page for each.
+
+6. **If they borrowed daily-brief or anything that counts business days**, run the working-region and holiday step from the full setup flow (detect region, confirm, sync from COMET, spot-check) into their own copy of `public_holidays.json`. The holiday list travels with the scripts, the region does not: it is per person.
 
 ## Notes
 

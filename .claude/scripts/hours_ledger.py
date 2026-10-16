@@ -64,12 +64,12 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from email_age import nsw_holidays  # noqa: E402
+from email_age import region_holidays  # noqa: E402
 from sf_milestone import current_milestone as _sf_current_milestone  # noqa: E402
 
-# One NSW holiday list, owned by email_age.py/public_holidays.json. The
-# forecast counts true working days, so Labour Day stops counting as work.
-NSW_HOLIDAYS = nsw_holidays()
+# One region holiday list, owned by email_age.py/public_holidays.json. The
+# forecast counts true working days, so a public holiday stops counting as work.
+HOLIDAYS = region_holidays()
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -717,7 +717,7 @@ def month_bounds(month):
 def weekdays_in(first, last):
     d, out = first, []
     while d <= last:
-        if d.weekday() < 5 and d not in NSW_HOLIDAYS:
+        if d.weekday() < 5 and d not in HOLIDAYS:
             out.append(d)
         d += dt.timedelta(days=1)
     return out

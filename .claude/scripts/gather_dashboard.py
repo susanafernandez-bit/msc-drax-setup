@@ -57,10 +57,10 @@ from brief_utilisation import (  # noqa: E402
 )
 import hours_ledger as HL  # noqa: E402  day_rows: the one billable classifier
 from sf_milestone import current_milestone as _sf_current_milestone  # noqa: E402
-from email_age import nsw_holidays  # noqa: E402  one NSW holiday list, one owner
+from email_age import region_holidays  # noqa: E402  one region holiday list, one owner
 
 WORKDAY_HOURS = 7.5
-NSW_HOLIDAYS = nsw_holidays()
+HOLIDAYS = region_holidays()
 INTERNAL_CATEGORIES = ("admin", "internal", "training", "customer-travel")
 
 CONFIG = json.loads((SCRIPT_DIR / "dashboard_config.json").read_text(encoding="utf-8"))
@@ -587,7 +587,7 @@ def month_working_days(month):
         last = dt.date(first.year, first.month + 1, 1) - dt.timedelta(days=1)
     return [first + dt.timedelta(days=i) for i in range((last - first).days + 1)
             if (first + dt.timedelta(days=i)).weekday() < 5
-            and (first + dt.timedelta(days=i)) not in NSW_HOLIDAYS]
+            and (first + dt.timedelta(days=i)) not in HOLIDAYS]
 
 
 def prev_month_str(month):
@@ -662,7 +662,7 @@ def capacity_block(month, today, util_rows, window_weeks, cal_path, ledger_cfg):
             "booked": booked, "booked_by_code": per_code,
             "free": free, "committed_pct": committed,
             "holidays": [f"{name} {d.strftime('%-d %b')}"
-                         for d, name in sorted(NSW_HOLIDAYS.items())
+                         for d, name in sorted(HOLIDAYS.items())
                          if d.isoformat()[:7] == month]}
 
 

@@ -15,7 +15,7 @@ conflated two different questions:
                    time. The client's clock is not business days, so this is never
                    suppressed.
   business_days  = how overdue this is on Lexie. Only working hours count, so
-                   weekends, NSW public holidays and after-hours arrivals do not
+                   weekends, the region's public holidays and after-hours arrivals do not
                    inflate it. THE BAND COLOUR IS BUILT ON THIS ONE.
 
 Bands (unchanged from the original rule, only the clock changed):
@@ -66,11 +66,11 @@ def load_config(path=CONFIG):
     return holidays, start, end
 
 
-def nsw_holidays(path=CONFIG):
-    """The NSW public holiday date set alone, for the other weekday counters
-    (hours_ledger.py forecast, verify_brief.py). One holiday list, one owner:
-    this file and public_holidays.json. The December add-next-year ritual
-    stays here with it."""
+def region_holidays(path=CONFIG):
+    """The configured region's public holiday date set alone, for the other
+    weekday counters (hours_ledger.py forecast, verify_brief.py). One holiday
+    list, one owner: this file and public_holidays.json. The December
+    refresh-and-spot-check ritual stays here with it."""
     holidays, _, _ = load_config(path)
     return holidays
 

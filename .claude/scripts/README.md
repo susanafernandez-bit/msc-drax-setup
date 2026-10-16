@@ -218,7 +218,7 @@ Shared rendering engine for the final styled configuration-review .docx, the doc
 ## Brief Automation
 
 ### email_age.py
-Calculates email age in business days (excludes weekends + NSW holidays).
+Calculates email age in business days (excludes weekends + the region's public holidays).
 
 **Usage:**
 ```bash
@@ -423,11 +423,40 @@ Moves finished tasks from profiles to COMPLETED.md archive.
 ## Configuration Files
 
 ### public_holidays.json
-NSW public holidays for business day calculations.
+Public holidays for the adopter's confirmed working region, for business day calculations. Personal file (gitignored); the template ships. Set up by the setup wizard's working-region step.
 
-**Used by:** email_age.py
+**Used by:** email_age.py (via `region_holidays()`, the single accessor), which hours_ledger.py, verify_brief.py and gather_dashboard.py import.
 
-**Maintenance:** Add next year's holidays each December.
+**Maintenance:** Each December, refresh from COMET via holiday_sync.py and spot-check against the region's official list before accepting it.
+
+---
+
+### holiday_sync.py
+Regenerates public_holidays.json for the adopter's region from a raw COMET events export (fetched in-session via the calendar MCP, query "Holiday", in ~6-month windows: the fetch caps at 250 events). Filters all-day events by country and region names in the title, e.g. "Australia Holiday (Queensland only): King's Birthday".
+
+**Usage:**
+```bash
+python3 holiday_sync.py --raw comet_raw.json --region NSW
+python3 holiday_sync.py --regions
+```
+
+**Called by:** setup wizard step 6, the December refresh.
+
+**Reusable:** Yes, any region in its registry.
+
+---
+
+### detect_region.py
+Detects the working region from the Mac's timezone for the setup wizard's confirm step. Prints JSON, writes nothing. The laptop is a guess, not a fact: the wizard shows the result and the adopter confirms or overrides.
+
+**Usage:**
+```bash
+python3 detect_region.py
+```
+
+**Called by:** setup wizard step 6.
+
+**Reusable:** Yes.
 
 ---
 

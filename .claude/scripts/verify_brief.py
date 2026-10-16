@@ -26,12 +26,12 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from email_age import nsw_holidays  # noqa: E402
+from email_age import region_holidays  # noqa: E402
 
-# One NSW holiday list, owned by email_age.py/public_holidays.json. The
+# One region holiday list, owned by email_age.py/public_holidays.json. The
 # brief's hours figures are holiday-aware (hours_ledger.py forecast), so the
 # verifier counts the same working days and never disagrees with a correct figure.
-NSW_HOLIDAYS = nsw_holidays()
+HOLIDAYS = region_holidays()
 
 REPO = Path(__file__).resolve().parents[2]
 BRIEF = REPO / "Claude | Admin" / "DAILY_BRIEF.md"
@@ -109,7 +109,7 @@ def weekday_count(year, month, upto_day=None):
     )
     n = 0
     while d.day <= last and d.month == month:
-        if d.weekday() < 5 and d not in NSW_HOLIDAYS:
+        if d.weekday() < 5 and d not in HOLIDAYS:
             n += 1
         try:
             d += timedelta(days=1)
