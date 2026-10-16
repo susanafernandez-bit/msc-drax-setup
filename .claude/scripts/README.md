@@ -1,4 +1,4 @@
-# Scripts Catalog
+# Scripts Catalogue
 
 Utility scripts supporting Drax capabilities. Grouped by purpose.
 

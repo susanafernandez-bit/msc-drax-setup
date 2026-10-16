@@ -72,7 +72,7 @@ Two conditions must both hold: the title contains the meeting name **and** it na
 
 **OVERLAP RESOLUTION — count each clock-minute once (do this BEFORE rounding).** The calendar routinely double-books (a `C |` focus block under a live meeting, or two client events at once). Do NOT sum overlapping events — that over-bills the client. For any wall-clock span covered by more than one *surviving* billable event, count it ONCE, precedence: (1) a client `C |` event over a non-billable block; (2) an accepted meeting over a focus/admin block; (3) the more specific/client-named event. Since this report is the actual figure billed against the client's 28h budget, getting the overlap right matters more here than in the daily-brief estimate.
 
-### 3. Categorize Hours
+### 3. Categorise Hours
 
 For each calendar entry:
 
@@ -80,7 +80,7 @@ For each calendar entry:
 - ❌ Not billable if it has a "T |", "A |", "IM |", "IP |", or "P |" prefix — categorise as Training / Admin / Internal / Internal Project / Personal even if a client name is in the title.
 - ✅ Billable only if NO non-billable prefix AND ("C | " prefix OR "EAC | " prefix OR account name in title). Organiser is irrelevant. An `EAC | ` block is billable but capless: report it on its own line, never inside the 28-hour table.
 
-**Then categorize billable entries:**
+**Then categorise billable entries:**
 - **Config**: Configuration work, project admin, testing, preparation, focus time (with "C | " prefix)
 - **Sync**: Client meetings, check-ins, syncs, handovers (with "C | " prefix or account name)
 
