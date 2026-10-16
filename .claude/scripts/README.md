@@ -59,7 +59,7 @@ python3 fetch_zendesk_config.py
 python3 fetch_zendesk_config.py --list                       # show endpoints
 python3 fetch_zendesk_config.py --only triggers,macros       # subset
 python3 fetch_zendesk_config.py --skip agents                # leave one out
-# Prompts for email, API token, subdomain, or reads from .env if it exists
+# Prompts for OAuth client ID, secret, subdomain, or reads from .env if it exists
 ```
 
 **Covers 36 endpoints across three groups.** Ticketing (29): triggers, trigger categories, automations, ticket forms, ticket fields, custom statuses, SLA policies, group SLA policies, views, macros, workspaces, groups, group memberships, custom roles, apps, webhooks, targets, schedules, user fields, organisation fields, dynamic content, support addresses, brands, locales, sharing agreements, deletion schedules, tags, account settings, agents. Routing (4): queues, queue definitions, capacity rules, unified agent statuses. Help Center (3): articles, sections, categories. `--only` and `--skip` accept endpoint names or group names (`--skip helpcenter` keeps a config-only pull lean, `--only helpcenter` pulls just the KB layer).
@@ -76,9 +76,11 @@ python3 fetch_zendesk_config.py --skip agents                # leave one out
 
 **Outputs:** `zendesk_config_<subdomain>/<name>.json` in the folder you run it from, with correct operator data (fixes the Chrome extension negation bug).
 
-**Reusable:** Yes, any Zendesk instance with a valid API token.
+**Reusable:** Yes, any Zendesk instance you can create an OAuth client on.
 
-**Security:** Uses .env for credentials, never commits to git. Delete .env and revoke the token when done. `agents.json` holds staff names and emails, everything else is configuration only. Use `--skip agents` where personal data is not needed.
+**Authentication:** a confidential OAuth client with the `read` scope, created per review in Admin Center > Apps and integrations > APIs > OAuth clients. The script exchanges its ID and secret for a 1-hour access token and sends it as a Bearer header. (API tokens were removed from this script in October 2026 ahead of Zendesk's phased API token removal: new token creation stopped 27 October 2026 and all tokens stop working 30 April 2027.)
+
+**Security:** Uses .env for credentials, never commits to git. Delete .env and delete the OAuth client when done, so the client secret cannot be reused. `agents.json` holds staff names and emails, everything else is configuration only. Use `--skip agents` where personal data is not needed.
 
 **Pairs with:** `zendesk_config_summary.py`, which reads the output. Use that rather than opening the JSON files.
 
@@ -164,18 +166,18 @@ python3 fetch_zendesk_tickets.py --only skips --days 14        # recent ticket s
 
 **Traps encoded:** the incremental cursor endpoint paginates on `end_of_stream`/`after_url`, not `has_more`/`links.next`; `count_many` accepts at most 20 view IDs per call; **a null view count is not a zero**, it is unknown, so report confirmed zeros separately from the nulls.
 
-**Reusable:** Yes, any instance with a valid API token.
+**Reusable:** Yes, any instance you can create an OAuth client on. Authentication is the same confidential OAuth client as `fetch_zendesk_config.py` (see its entry); API tokens were removed in October 2026.
 
 ---
 
 ### fetch_zendesk_ticket_events.py
 Pulls the Incremental Ticket Event Export (every field change on every ticket) and extracts group moves with their previous values, resolving group IDs to names from a config pull where one is present. Answers how tickets actually move between groups, which the config pull cannot.
 
-Heavier than the ticket pull, so it is a separate script with a `--max-pages` cap (default 30, `--max-pages 1` for a quick diagnostic). Time-based pagination. GET only. Prompts for credentials or reads .env.
+Heavier than the ticket pull, so it is a separate script with a `--max-pages` cap (default 30, `--max-pages 1` for a quick diagnostic). Time-based pagination. GET only. Prompts for credentials or reads .env. Authentication is the same confidential OAuth client as `fetch_zendesk_config.py` (see its entry); API tokens were removed in October 2026.
 
 **Trap encoded:** group changes are found by a `group_id` key on child events (with `event_type` "Change" or "Create"), not by a field name, and the response has no top-level changes array.
 
-**Reusable:** Yes, any instance with a valid API token.
+**Reusable:** Yes, any instance you can create an OAuth client on.
 
 ---
 

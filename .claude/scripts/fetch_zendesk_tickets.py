@@ -3,7 +3,10 @@
 Fetch Zendesk ticket data via API for account-review analysis.
 
 Prompts for credentials or reads from .env in the current folder (same format
-as fetch_zendesk_config.py: ZENDESK_EMAIL, ZENDESK_TOKEN, ZENDESK_SUBDOMAIN).
+as fetch_zendesk_config.py: ZENDESK_CLIENT_ID, ZENDESK_CLIENT_SECRET,
+ZENDESK_SUBDOMAIN, a confidential OAuth client with the 'read' scope).
+Authenticates with a short-lived OAuth access token (Bearer header). API
+tokens are being removed by Zendesk: creation stops 27 October 2026.
 GET only, so it cannot change anything in an instance.
 
 Three pulls, all scoped to a time window (default 1 day):
@@ -21,7 +24,8 @@ Usage:
     python3 fetch_zendesk_tickets.py --only skips,search --days 1
 
 Output: ./ticket_data_<subdomain>/<name>.json
-Security: delete .env and revoke the API token when the analysis is complete.
+Security: delete .env and delete the OAuth client in Admin Center when the
+analysis is complete.
 """
 
 import argparse
@@ -45,34 +49,65 @@ def load_env():
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
                 env[k.strip()] = v.strip()
-        required = ["ZENDESK_EMAIL", "ZENDESK_TOKEN", "ZENDESK_SUBDOMAIN"]
+        required = ["ZENDESK_CLIENT_ID", "ZENDESK_CLIENT_SECRET", "ZENDESK_SUBDOMAIN"]
         if all(k in env for k in required):
             print("✓ Credentials loaded from .env")
-            return env["ZENDESK_EMAIL"], env["ZENDESK_TOKEN"], env["ZENDESK_SUBDOMAIN"]
+            return env["ZENDESK_CLIENT_ID"], env["ZENDESK_CLIENT_SECRET"], env["ZENDESK_SUBDOMAIN"]
         print(".env found but incomplete. Enter credentials:\n")
 
     print("No .env found. Enter credentials:\n")
-    email = input("Zendesk email (e.g. name@amaysim.com.au): ").strip()
-    token = input("API token: ").strip()
+    print("Create a confidential OAuth client first:")
+    print("Admin Center > Apps and integrations > APIs > OAuth clients")
+    print("Allowed scopes: read\n")
+    client_id = input("OAuth client ID: ").strip()
+    client_secret = input("Client secret: ").strip()
     subdomain = input("Subdomain (e.g. 'amaysimaustralia'): ").strip()
 
     save = input("\nSave credentials to .env for future runs? (y/n): ").strip().lower()
     if save == "y":
         env_file.write_text(
-            f"ZENDESK_EMAIL={email}\nZENDESK_TOKEN={token}\nZENDESK_SUBDOMAIN={subdomain}\n"
+            f"ZENDESK_CLIENT_ID={client_id}\nZENDESK_CLIENT_SECRET={client_secret}\n"
+            f"ZENDESK_SUBDOMAIN={subdomain}\n"
         )
         print("✓ Credentials saved to .env")
-    return email, token, subdomain
+    return client_id, client_secret, subdomain
 
 
-def get_json(url, auth, params=None, retries=0):
+def get_access_token(subdomain, client_id, client_secret):
+    """Exchange the OAuth client's ID and secret for a short-lived access token."""
+    url = f"https://{subdomain}.zendesk.com/oauth/tokens"
+    data = {
+        "grant_type": "client_credentials",
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "scope": "read",
+        "expires_in": 3600,
+    }
     try:
-        r = requests.get(url, auth=auth, params=params, timeout=120)
+        response = requests.post(url, data=data, timeout=60)
+    except requests.exceptions.RequestException as exc:
+        sys.exit(f"✗ Could not reach {url}: {exc}")
+
+    if response.status_code == 400:
+        sys.exit("✗ Token request rejected (400). Check the client ID and secret, and "
+                 "that the OAuth client allows the 'read' scope.")
+    if response.status_code != 200:
+        sys.exit(f"✗ Token request failed ({response.status_code}): {response.text[:200]}")
+
+    access_token = response.json().get("access_token")
+    if not access_token:
+        sys.exit(f"✗ No access token in the response: {response.text[:200]}")
+    return access_token
+
+
+def get_json(url, headers, params=None, retries=0):
+    try:
+        r = requests.get(url, headers=headers, params=params, timeout=120)
     except requests.exceptions.RequestException as exc:
         print(f"  ✗ {exc}")
         return None
     if r.status_code == 401:
-        sys.exit("✗ Authentication failed. Check the email and API token.")
+        sys.exit("✗ Authentication failed. Check the OAuth client ID, secret and subdomain.")
     if r.status_code == 429:
         if retries >= 3:
             print("  ✗ Rate limited three times. Skipping.")
@@ -80,7 +115,7 @@ def get_json(url, auth, params=None, retries=0):
         wait = int(r.headers.get("Retry-After", 60))
         print(f"  … rate limited, waiting {wait}s")
         time.sleep(wait)
-        return get_json(url, auth, params, retries + 1)
+        return get_json(url, headers, params, retries + 1)
     if r.status_code in (403, 404):
         print(f"  – not available ({r.status_code}), skipped")
         return None
@@ -90,7 +125,7 @@ def get_json(url, auth, params=None, retries=0):
     return r.json()
 
 
-def pull_incremental(auth, subdomain, start_time, out_dir, max_pages=15):
+def pull_incremental(headers, subdomain, start_time, out_dir, max_pages=15):
     """Cursor-based incremental ticket export with metric_sets sideloaded."""
     url = f"https://{subdomain}.zendesk.com/api/v2/incremental/tickets/cursor.json"
     next_params = {"start_time": start_time, "include": "metric_sets"}
@@ -100,7 +135,7 @@ def pull_incremental(auth, subdomain, start_time, out_dir, max_pages=15):
     capped = False
 
     while url and page <= max_pages:
-        data = get_json(url, auth, next_params)
+        data = get_json(url, headers, next_params)
         if data is None:
             break
         tickets = data.get("tickets", [])
@@ -178,7 +213,7 @@ def pull_incremental(auth, subdomain, start_time, out_dir, max_pages=15):
         print("  no metric_sets sideloaded")
 
 
-def pull_skips(auth, subdomain, start_time, out_dir, max_pages=5):
+def pull_skips(headers, subdomain, start_time, out_dir, max_pages=5):
     """Recent ticket skips, filtered to the window client-side."""
     url = f"https://{subdomain}.zendesk.com/api/v2/skips"
     all_skips = []
@@ -186,7 +221,7 @@ def pull_skips(auth, subdomain, start_time, out_dir, max_pages=5):
 
     while url and page <= max_pages:
         params = {"page[size]": 100, "sort_order": "desc"} if page == 1 else None
-        data = get_json(url, auth, params)
+        data = get_json(url, headers, params)
         if data is None:
             break
         skips = data.get("skips", [])
@@ -222,13 +257,13 @@ def pull_skips(auth, subdomain, start_time, out_dir, max_pages=5):
               "Play/Guided mode, so skips cannot detect cherry-picking here.")
 
 
-def pull_search(auth, subdomain, start_time, out_dir):
+def pull_search(headers, subdomain, start_time, out_dir):
     """Tickets created in the window: total count plus first page for breakdown."""
     since = datetime.fromtimestamp(start_time, tz=timezone.utc).strftime("%Y-%m-%d")
     url = f"https://{subdomain}.zendesk.com/api/v2/search.json"
     query = f"type:ticket created>{since}"
     params = {"query": query, "per_page": 100}
-    data = get_json(url, auth, params)
+    data = get_json(url, headers, params)
     if data is None:
         return
     total = data.get("count", 0)
@@ -248,7 +283,7 @@ def pull_search(auth, subdomain, start_time, out_dir):
             print(f"    group {gid}: {n}")
 
 
-def pull_views_count(auth, subdomain, out_dir):
+def pull_views_count(headers, subdomain, out_dir):
     """Ticket counts per active view, via views/count_many. Loads active view
     IDs from the config pull's views.json. Shows which active views hold no
     tickets (dead views)."""
@@ -270,7 +305,7 @@ def pull_views_count(auth, subdomain, out_dir):
         batch = ids[i:i + 20]
         url = f"https://{subdomain}.zendesk.com/api/v2/views/count_many.json"
         params = {"ids": ",".join(str(x) for x in batch)}
-        data = get_json(url, auth, params)
+        data = get_json(url, headers, params)
         if data is None:
             continue
         results.extend(data.get("view_counts", []))
@@ -311,8 +346,9 @@ def main():
     ap.add_argument("--max-pages", type=int, default=0, help="page cap for incremental (0 = use script default 15)")
     args = ap.parse_args()
 
-    email, token, subdomain = load_env()
-    auth = (f"{email}/token", token)
+    client_id, client_secret, subdomain = load_env()
+    access_token = get_access_token(subdomain, client_id, client_secret)
+    headers = {"Authorization": f"Bearer {access_token}"}
 
     modes = [m.strip() for m in args.only.split(",")] if args.only else ["incremental", "skips", "search"]
 
@@ -329,13 +365,13 @@ def main():
         print(f"=== {mode} ===")
         if mode == "incremental":
             mp = args.max_pages if args.max_pages > 0 else 15
-            pull_incremental(auth, subdomain, start_time, out_dir, max_pages=mp)
+            pull_incremental(headers, subdomain, start_time, out_dir, max_pages=mp)
         elif mode == "skips":
-            pull_skips(auth, subdomain, start_time, out_dir)
+            pull_skips(headers, subdomain, start_time, out_dir)
         elif mode == "search":
-            pull_search(auth, subdomain, start_time, out_dir)
+            pull_search(headers, subdomain, start_time, out_dir)
         elif mode == "views":
-            pull_views_count(auth, subdomain, out_dir)
+            pull_views_count(headers, subdomain, out_dir)
         else:
             print(f"  unknown mode: {mode}")
         print()

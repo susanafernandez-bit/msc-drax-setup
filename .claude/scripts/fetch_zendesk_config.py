@@ -56,6 +56,16 @@ Updated: 6 October 2026
           endpoint is cursor-based with page[before]/page[after]; the
           standard page[size]=100 cursor path covers it. Untested against a
           live instance until the first TNGD pull.
+Updated: 16 October 2026
+        - Authentication moved from API token to OAuth. Zendesk is phasing out
+          API tokens: new token creation stops 27 October 2026 and all tokens
+          stop working 30 April 2027 (Help Centre article 10782665392538).
+          The script now exchanges a confidential OAuth client's ID and secret
+          for a short-lived access token (grant_type=client_credentials,
+          scope 'read', 1-hour expiry) and sends it as a Bearer header. The
+          OAuth client is created once per review in Admin Center >
+          Apps and integrations > APIs > OAuth clients and deleted when the
+          analysis is complete.
 
 Usage:
     python3 fetch_zendesk_config.py
@@ -72,7 +82,8 @@ Usage:
 Security:
     - GET requests only. This script cannot change anything in the instance.
     - Credentials can be saved to .env for reuse. .env belongs in .gitignore.
-    - Delete .env and revoke the API token when the analysis is complete.
+    - Delete .env and delete the OAuth client in Admin Center when the
+      analysis is complete, so the client secret can't be reused.
     - agents.json holds staff names and email addresses (personal data).
       Everything else is configuration only. Use --skip agents if not needed.
 """
@@ -182,16 +193,16 @@ def load_env():
                 key, value = line.split("=", 1)
                 env[key] = value
 
-    required = ["ZENDESK_EMAIL", "ZENDESK_TOKEN", "ZENDESK_SUBDOMAIN"]
+    required = ["ZENDESK_CLIENT_ID", "ZENDESK_CLIENT_SECRET", "ZENDESK_SUBDOMAIN"]
     if all(key in env for key in required):
         return env
     return None
 
 
-def save_env(email, token, subdomain):
+def save_env(client_id, client_secret, subdomain):
     """Save credentials to .env file."""
-    env_content = f"""ZENDESK_EMAIL={email}
-ZENDESK_TOKEN={token}
+    env_content = f"""ZENDESK_CLIENT_ID={client_id}
+ZENDESK_CLIENT_SECRET={client_secret}
 ZENDESK_SUBDOMAIN={subdomain}
 """
     with open(".env", "w") as f:
@@ -212,24 +223,54 @@ def check_gitignore():
 
 
 def get_credentials():
-    """Get credentials from .env or prompt user."""
+    """Get OAuth client credentials from .env or prompt user."""
     env = load_env()
 
     if env:
         print("✓ Credentials loaded from .env")
-        return env["ZENDESK_EMAIL"], env["ZENDESK_TOKEN"], env["ZENDESK_SUBDOMAIN"]
+        return env["ZENDESK_CLIENT_ID"], env["ZENDESK_CLIENT_SECRET"], env["ZENDESK_SUBDOMAIN"]
 
     print("No .env file found. Enter credentials:\n")
-    email = input("Zendesk email: ").strip()
-    token = input("API token: ").strip()
+    print("Create a confidential OAuth client first:")
+    print("Admin Center > Apps and integrations > APIs > OAuth clients")
+    print("Allowed scopes: read\n")
+    client_id = input("OAuth client ID: ").strip()
+    client_secret = input("Client secret: ").strip()
     subdomain = input("Subdomain (e.g., 'zipmoneyau'): ").strip()
 
     save = input("\nSave credentials to .env for future runs? (y/n): ").strip().lower()
     if save == "y":
-        save_env(email, token, subdomain)
+        save_env(client_id, client_secret, subdomain)
         check_gitignore()
 
-    return email, token, subdomain
+    return client_id, client_secret, subdomain
+
+
+def get_access_token(subdomain, client_id, client_secret):
+    """Exchange the OAuth client's ID and secret for a short-lived access token."""
+    url = f"https://{subdomain}.zendesk.com/oauth/tokens"
+    data = {
+        "grant_type": "client_credentials",
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "scope": "read",
+        "expires_in": 3600,
+    }
+    try:
+        response = requests.post(url, data=data, timeout=60)
+    except requests.exceptions.RequestException as exc:
+        sys.exit(f"✗ Could not reach {url}: {exc}")
+
+    if response.status_code == 400:
+        sys.exit("✗ Token request rejected (400). Check the client ID and secret, and "
+                 "that the OAuth client allows the 'read' scope.")
+    if response.status_code != 200:
+        sys.exit(f"✗ Token request failed ({response.status_code}): {response.text[:200]}")
+
+    access_token = response.json().get("access_token")
+    if not access_token:
+        sys.exit(f"✗ No access token in the response: {response.text[:200]}")
+    return access_token
 
 
 def next_url(data):
@@ -270,18 +311,18 @@ def find_key(data, expected):
     return None, False
 
 
-def fetch_object(endpoint, key, auth, subdomain, params=None):
+def fetch_object(endpoint, key, headers, subdomain, params=None):
     """Fetch a single-object endpoint (account settings). Returns a dict or None."""
     url = f"https://{subdomain}.zendesk.com{endpoint}"
 
     try:
-        response = requests.get(url, auth=auth, params=params, timeout=60)
+        response = requests.get(url, headers=headers, params=params, timeout=60)
     except requests.exceptions.RequestException as exc:
         print(f"  ✗ {exc}")
         return None
 
     if response.status_code == 401:
-        print("\n✗ Authentication failed. Check your email and API token.")
+        print("\n✗ Authentication failed. Check the OAuth client ID, secret and subdomain.")
         sys.exit(1)
 
     if response.status_code in (403, 404):
@@ -301,7 +342,7 @@ def fetch_object(endpoint, key, auth, subdomain, params=None):
     return data
 
 
-def fetch(endpoint, key, auth, subdomain, params=None, label=""):
+def fetch(endpoint, key, headers, subdomain, params=None, label=""):
     """
     Fetch every page from an endpoint. Returns a list, or None if the endpoint
     is unavailable on this instance (403/404) so the run can continue.
@@ -315,7 +356,7 @@ def fetch(endpoint, key, auth, subdomain, params=None, label=""):
         try:
             response = requests.get(
                 url,
-                auth=auth,
+                headers=headers,
                 params=params if page == 1 else None,
                 timeout=60,
             )
@@ -327,7 +368,7 @@ def fetch(endpoint, key, auth, subdomain, params=None, label=""):
             return None
 
         if response.status_code == 401:
-            print("\n✗ Authentication failed. Check your email and API token.")
+            print("\n✗ Authentication failed. Check the OAuth client ID, secret and subdomain.")
             sys.exit(1)
 
         if response.status_code == 429:
@@ -443,8 +484,9 @@ def main():
 
     print("\n=== Zendesk Configuration Fetch ===\n")
 
-    email, token, subdomain = get_credentials()
-    auth = (f"{email}/token", token)
+    client_id, client_secret, subdomain = get_credentials()
+    access_token = get_access_token(subdomain, client_id, client_secret)
+    headers = {"Authorization": f"Bearer {access_token}"}
 
     print(f"\nFetching {len(selected)} endpoint(s) from {subdomain}.zendesk.com")
     if args.brand_id:
@@ -457,9 +499,9 @@ def main():
     for name, endpoint, key, params, shape, _note in selected:
         print(f"{name}...")
         if shape == "object":
-            payload = fetch_object(endpoint, key, auth, subdomain, params)
+            payload = fetch_object(endpoint, key, headers, subdomain, params)
         else:
-            payload = fetch(endpoint, key, auth, subdomain, params, name)
+            payload = fetch(endpoint, key, headers, subdomain, params, name)
 
         if payload is None:
             skipped.append(name)
@@ -491,7 +533,8 @@ def main():
 
     print("\n⚠️  SECURITY REMINDER:")
     print("  1. Delete .env when the analysis is complete")
-    print("  2. Revoke the API token in Zendesk Admin Center")
+    print("  2. Delete the OAuth client in Admin Center > Apps and integrations >")
+    print("     APIs > OAuth clients, so the client secret can't be reused")
     print("  3. agents.json holds staff names and emails. Everything else is")
     print("     configuration only, no customer data.")
     print()
