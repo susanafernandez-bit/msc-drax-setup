@@ -10,7 +10,12 @@
     "",
     "Matching is case-insensitive and on WORD BOUNDARIES, so short aliases like RS",
     "do not match inside another word. Aliases are the riskiest entries here: prefer",
-    "the longer form where one exists."
+    "the longer form where one exists.",
+    "",
+    "OPTIONAL per-account field: not_mine_note. The note for an account you handed",
+    "over, e.g. 'handed to [name], [date]'. check_profile_dates.py reads it: a wrong",
+    "date on a handed-over account is still a wrong date, but it is reported as a",
+    "note, never a fault. Leave the field off an account you still own."
   ],
   "_domains_comment": [
     "ATTENDEE DOMAINS. The customer's own email domain, used ONLY when the title",

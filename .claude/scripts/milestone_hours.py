@@ -23,7 +23,7 @@ AND IT COUNTS EVERYONE, NOT JUST LEXIE
     `hours_ledger.py` is built from Lexie's own calendar, which is correct for a
     timesheet and wrong for a cap. A Configuration Specialist or TA can be
     sourced to an account without her knowing, and their hours draw on the same
-    28. On GYG's Month 21, Diego Sepulveda's 8.00h was 37% of the milestone and
+    28. On GYG's Month 21, a Configuration Specialist's 8.00h was 37% of the milestone and
     invisible to the calendar-derived figure. Where the two disagree, THIS is the
     number that goes to a customer or an accounts team, and the ledger is the
     internal cross-check.

@@ -30,12 +30,14 @@ Exit codes:
   2  structural problem (no profiles found)
 """
 
+import json
 import re
 import sys
 from datetime import date
 from pathlib import Path
 
 BOB = Path("Claude | BoB")
+CONFIG_PATH = Path(".claude") / "scripts" / "hours_ledger_config.json"
 
 MARKER = re.compile(r"_Last major profile update:\s*(.+?)(?:\.)?_", re.IGNORECASE)
 # Added 14 August 2026 with the ad hoc help centre sweep. The brief's Step 2c
@@ -67,13 +69,22 @@ MONTHS = {
     )
 }
 
-# Accounts that are not Lexie's. Still checked, because a wrong date on a
-# handed-over account is still a wrong date, but reported as a note not a fault.
-NOT_HERS = {
-    "eh": "handed to Steven Levy 23 July 2026",
-    "ag": "with CJ, confirmed permanent 14 August 2026",
-    "tic": "handed to Clik Rogan, transfer 6 August 2026",
-}
+# Accounts that are not the consultant's. Still checked, because a wrong date
+# on a handed-over account is still a wrong date, but reported as a note not a
+# fault. The notes live in the gitignored ledger config (per-account
+# `not_mine_note`), never hardcoded here: handovers are personal facts and this
+# file ships.
+def load_not_mine():
+    try:
+        with open(CONFIG_PATH, encoding="utf-8") as fh:
+            cfg = json.load(fh)
+    except OSError:
+        return {}
+    return {
+        a["code"].lower(): a["not_mine_note"]
+        for a in cfg.get("accounts", [])
+        if a.get("not_mine_note")
+    }
 
 
 def parse_dates(text):
@@ -124,11 +135,12 @@ def main():
         return 2
 
     faults, notes, announce_missing = [], [], []
+    not_mine = load_not_mine()
 
     for path in profiles:
         code = path.name.split("-")[0].lower()
         text = path.read_text(encoding="utf-8")
-        label = NOT_HERS.get(code)
+        label = not_mine.get(code)
 
         # The announcements stamp is checked FIRST, before any `continue` below
         # can skip it. Only an active account needs one: a handed-over profile is

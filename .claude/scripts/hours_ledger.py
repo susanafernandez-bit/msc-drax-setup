@@ -315,9 +315,10 @@ def classify(ev, cfg):
     #     marked "maybe". Lexie books meetings for other people to attend, so an
     #     event she created and did not join is a normal case, not an oddity.
     #     This was a real bug (found 10 Aug 2026): 'C | The Iconic x Zendesk WIPs'
-    #     (6 Aug, 0.5h) was organised by her, marked tentative, and existed so Clik
-    #     could meet the client — she was not in it. It billed 0.5h to TIC in the
-    #     month the account moved to Clik. A 'C |' prefix + attendees + tentative is
+    #     (6 Aug, 0.5h) was organised by her, marked tentative, and existed so a
+    #     colleague could meet the client — she was not in it. It billed 0.5h to TIC
+    #     in the month the account moved to another consultant. A 'C |' prefix +
+    #     attendees + tentative is
     #     the signature: she set it up and did not attend.
     if status == "tentative":
         res["reason"] = "tentative RSVP (\"maybe\") — not attended"
@@ -995,7 +996,7 @@ def cmd_read(args, cfg):
         print("  engagement, not per month, and is tracked in the engagement profile.")
     print()
     print("  Basis: Lexie's calendar-derived time only. NOT the client-facing figure,")
-    print("  which is all resources except Clik Rogan, by Milestone, from Salesforce.")
+    print("  which is all resources, by Milestone, from Salesforce.")
     return 0
 
 
