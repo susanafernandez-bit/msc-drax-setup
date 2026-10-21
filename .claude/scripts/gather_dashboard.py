@@ -207,6 +207,12 @@ def parse_sf(acct):
     path = files[-1]
     as_at = re.search(r"as_at_(.+)$", path.stem).group(1)
     months, ends, resources = {}, {}, {}
+    # Prior-term months are kept aside (not skipped) for the prev-month
+    # fallback in current_and_prev: a renewal's first weeks are often still
+    # logged to the old project (a renewal, Sep 2026), and the new term has no closed
+    # milestone yet, so without the fallback the Capacity card's Prev column
+    # shows nothing for the month that just closed.
+    prior_months, prior_ends = {}, {}
     with open(path, encoding="utf-8-sig") as f:
         sf_rows = list(csv.DictReader(f))
     # Identify current term's project via shared helper so months/ends/resources
@@ -219,7 +225,16 @@ def parse_sf(acct):
             if not re.fullmatch(r"Month \d+", ms):
                 continue  # Assist Core only: excludes Month N - TAM and AI Expert Phase
             if current_project and (r.get("Project") or "").strip() != current_project:
-                continue  # skip prior-term rows
+                n = int(ms.split()[1])
+                try:
+                    h = float(r["Total Hours"] or 0)
+                except ValueError:
+                    h = 0.0
+                prior_months[n] = prior_months.get(n, 0.0) + h
+                end = (r.get("Milestone End") or "").strip()
+                if end:
+                    prior_ends[n] = end
+                continue
             n = int(ms.split()[1])
             try:
                 h = float(r["Total Hours"] or 0)
@@ -236,22 +251,41 @@ def parse_sf(acct):
     out.update({"as_at": as_at,
                 "months": {str(k): round(v, 2) for k, v in sorted(months.items())},
                 "milestone_ends": ends,
-                "resources": {str(k): v for k, v in sorted(resources.items())}})
+                "resources": {str(k): v for k, v in sorted(resources.items())},
+                "prior_months": {str(k): round(v, 2) for k, v in sorted(prior_months.items())},
+                "prior_ends": prior_ends})
     return out
 
 
 def current_and_prev(sf, today):
     """Open milestone = the one whose end date is still ahead (QRS's numbering
     restarts each term, so highest number is wrong). Prev = the closed
-    milestone with the latest end date. None means no open milestone."""
+    milestone with the latest end date. None means no open milestone.
+
+    Renewal fallback: when the current term has no closed milestone yet (its
+    first month is still open), the month that just closed sits on the prior
+    term's project, so prev falls back to the prior term's latest-closed
+    milestone. Prior numbers that collide with a live current-term month are
+    excluded: the render reads prev hours out of "months", which holds the
+    current term's figure, so a collision would label the new term's hours as
+    the previous month. (a renewal, Sep 2026: September logged to the old
+    project, so the Capacity card's Prev column was empty.)"""
     def end(n):
         e = sf["milestone_ends"].get(n) or sf["milestone_ends"].get(str(n))
+        return dt.date.fromisoformat(e) if e else None
+
+    def prior_end(n):
+        e = sf.get("prior_ends", {}).get(n) or sf.get("prior_ends", {}).get(str(n))
         return dt.date.fromisoformat(e) if e else None
     nums = [int(n) for n in sf["months"]]
     open_ms = [n for n in nums if end(n) and end(n) >= today]
     cur = max(open_ms, key=lambda n: (end(n), n)) if open_ms else None
     closed = [n for n in nums if n != cur]
     prev = max(closed, key=lambda n: (end(n) or dt.date.min, n)) if closed else None
+    if prev is None:
+        pnums = [int(n) for n in sf.get("prior_months", {}) if int(n) not in nums]
+        prev = (max(pnums, key=lambda n: (prior_end(n) or dt.date.min, n))
+                if pnums else None)
     return cur, prev
 
 
@@ -850,6 +884,13 @@ def main():
         entry["cap"] = hl_cap_by_code.get(acct["code"], hl_global_cap)
         entry["sf"] = parse_sf(acct)
         cur, prev = current_and_prev(entry["sf"], today)
+        if prev is not None and str(prev) in entry["sf"].get("prior_months", {}):
+            # Prev sits on the prior term's project: surface its figure in the
+            # months/ends the render reads, so the Prev column shows the closed
+            # month. Current-month figures stay scoped to the current term.
+            entry["sf"]["months"][str(prev)] = entry["sf"]["prior_months"][str(prev)]
+            if str(prev) in entry["sf"].get("prior_ends", {}):
+                entry["sf"]["milestone_ends"][str(prev)] = entry["sf"]["prior_ends"][str(prev)]
         entry["sf_current"] = cur
         entry["sf_prev"] = prev
         entry["sf_resources"] = (entry["sf"].get("resources", {}).get(str(cur))
