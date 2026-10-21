@@ -837,7 +837,7 @@ def main():
             continue
         # Read rows, not project names, so EAC-box rows can be excluded: the
         # customer can carry both a closed EAC project and the project Lexie
-        # bills against now (TNG), and the closed box's hours belong on the
+        # bills against now (UVW), and the closed box's hours belong on the
         # EAC tab, never on the resource card.
         weeks = {}
         for r in util_rows:
@@ -917,7 +917,7 @@ def main():
             c["profile_path"] = str((ROOT / c["profile_path"]).resolve())
     for c in eac.get("closed", []):
         # EAC box hours only: rows the classifier tags "eac". Matching on the
-        # customer name alone sweeps in their other projects (TNG's resource
+        # customer name alone sweeps in their other projects (UVW's resource
         # engagement doubled the closed card to 11h when the CSV refreshed,
         # 12 Oct), because an EAC customer can carry non-EAC Certinia projects.
         if c.get("util_matches") and util_rows:

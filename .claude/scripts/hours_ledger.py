@@ -427,7 +427,7 @@ def classify(ev, cfg):
         # A billable prefix with no recognisable account. Never guessed at, and never
         # silently dropped either: this is exactly how an alias goes missing from the
         # config. Extended to every billable prefix on 17 Aug 2026, when 'EAC' was
-        # added: before that an 'EAC | TNG' block fell through to "no account name or
+        # added: before that an 'EAC | UVW' block fell through to "no account name or
         # alias in title" and left the weekly total without even a warning, which is
         # the silent-drop failure this branch exists to prevent.
         res["reason"] = ("%s-prefixed but no account matched — CHECK THE ALIAS TABLE"
