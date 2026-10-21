@@ -137,10 +137,33 @@ def _fix_links(body: str) -> str:
     )
 
 
+def _split_lists(md_text: str) -> str:
+    # The brief writes "**Label**" directly over its bullet blocks with no
+    # blank line between, and python-markdown then treats label plus every
+    # bullet as one paragraph. Insert the blank line it needs, render-side
+    # only, so the master md keeps its compact shape. A bullet inside a
+    # blockquote (the health line) gets a bare ">" so the quote stays one
+    # block.
+    bullet = re.compile(r"^(?:> )?- ")
+    prev_bullet = re.compile(r"^(?:> )?\s*- ")
+    lines = md_text.split("\n")
+    out: list[str] = []
+    for line in lines:
+        if (
+            bullet.match(line)
+            and out
+            and out[-1].strip()
+            and not prev_bullet.match(out[-1])
+        ):
+            out.append(">" if line.startswith(">") else "")
+        out.append(line)
+    return "\n".join(out)
+
+
 def render(md_text: str) -> str:
     m = re.search(r"^#\s+(.+)$", md_text, re.MULTILINE)
     title = html.escape(m.group(1).strip()) if m else "Daily Brief"
-    body = markdown.markdown(md_text, extensions=["tables"])
+    body = markdown.markdown(_split_lists(md_text), extensions=["tables"])
     body = _fix_links(body)
     return PAGE.format(title=title, css=CSS, body=body)
 
