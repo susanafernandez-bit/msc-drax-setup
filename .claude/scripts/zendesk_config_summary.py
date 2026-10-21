@@ -471,7 +471,7 @@ def summarise_article(r, secs, detail, width=VALUE_WIDTH):
     """One compact line per Help Center article. Body HTML is never printed.
 
     The visibility flag is on the base line rather than detail because the most
-    common review question is which articles end users can see, and on PBE
+    common review question is which articles end users can see, and on QRS
     that is the exact issue: internal articles became customer-visible.
     """
     bits = [str(r.get("id", "?"))]

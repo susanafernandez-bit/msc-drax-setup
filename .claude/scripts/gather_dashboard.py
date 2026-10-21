@@ -15,7 +15,7 @@ Sources, per the 7-9 Oct 2026 design (agent-roadmap.md):
   - Certinia personal utilisation CSV: Lexie's hours per project per week,
     plus the rolling 4-week billable % (reuses brief_utilisation's rule)
   - hours ledger store: Lexie's calendar month-to-date per account, and for
-    instance-split accounts (GYG) the per-instance split from the stored
+    instance-split accounts (ABC) the per-instance split from the stored
     row titles, current and previous month
   - the month's calendar (/tmp/brief_calendar.json, present after a brief
     run): the booked line for the capacity card, ALL billable bookings
@@ -241,7 +241,7 @@ def parse_sf(acct):
 
 
 def current_and_prev(sf, today):
-    """Open milestone = the one whose end date is still ahead (PBE's numbering
+    """Open milestone = the one whose end date is still ahead (QRS's numbering
     restarts each term, so highest number is wrong). Prev = the closed
     milestone with the latest end date. None means no open milestone."""
     def end(n):
@@ -267,12 +267,12 @@ def milestone_history(acct, today):
 
     Grouped by (Project, Milestone), never the milestone label alone, because
     a renewal opens a new Salesforce project and the numbering restarts at
-    Month 1 (PBE holds two terms in one export, ZM renewed in September):
+    Month 1 (QRS holds two terms in one export, JKL renewed in September):
     label-only grouping merges the terms' like-numbered months and a numeric
     sort puts the new term before the dead one it replaced. Terms are ordered
     by their first logged week, milestones within a term by number.
 
-    Interior zero months are filled (COT's Month 9, ZM's Month 7), a filled
+    Interior zero months are filled (XYZ's Month 9, JKL's Month 7), a filled
     bar's end dated one month back from the milestone that follows it. A paid
     month with nothing logged is the one signal the chart must not skip, and
     without the fill the next bar's inferred start spans two months. Nothing
@@ -376,7 +376,7 @@ def ledger_mtd(acct, month):
 def parse_deliverables():
     """Health-notes and monthly-pack cells from DELIVERABLES.md tables.
     Columns are mapped from each table's header row, not by position, because
-    the two tables carry different extra columns (Due, TIC, Submitted)."""
+    the two tables carry different extra columns (Due, DEF, Submitted)."""
     text = DELIVERABLES.read_text(encoding="utf-8").splitlines()
     tables = {"health_notes": {}, "packs": {}}
     current, colmap = None, None
@@ -493,8 +493,8 @@ ASANA_ID_RE = re.compile(r"\b([A-Z]{2,4}ID-\d+)\b")
 
 def asana_account_boards():
     """Per-account board list from the Asana config, in config order (which
-    holds the natural instance order for GYG). A label belongs to an account
-    when it is the code (COT) or code-prefixed (GYG-PX)."""
+    holds the natural instance order for ABC). A label belongs to an account
+    when it is the code (XYZ) or code-prefixed (ABC-PX)."""
     cfg_path = Path.home() / ".claude" / "asana-config.json"
     if not cfg_path.exists():
         return {}
@@ -510,7 +510,7 @@ def asana_account_boards():
 def asana_boards():
     """Read every configured board and return {item_id: card info}.
     The profile's Live now marker carries the card ID per workstream
-    (e.g. '[Asana GYGID-29]'), so this is a lookup by ID, never by name."""
+    (e.g. '[Asana ABCID-29]'), so this is a lookup by ID, never by name."""
     cfg_path = Path.home() / ".claude" / "asana-config.json"
     if not cfg_path.exists():
         return {}, ["asana-config.json not found; Asana lines will not show"]
@@ -681,7 +681,7 @@ def ledger_store_rows(acct, month):
 
 def instance_split(acct, month, markers):
     """Per-instance split for accounts whose instances are listed in the
-    config (GYG). Instance rows carry Lexie's own time only (the stored row
+    config (ABC). Instance rows carry Lexie's own time only (the stored row
     titles name the instance on every multi-instance booking), current and
     previous month; the pool row (rendered from the account-level figures)
     carries the all-resources figure and the projection. Marker segments are

@@ -28,7 +28,7 @@ payload.json schema:
     {"key":"ABC","label":"Client - Example A (2026)"},
     {"key":"DEF","label":"Client - Example B (2026)"}
   ],
-  "sum_hours": {"Mon|TIC": 10.5, "Tue|Admin": 3.0, ...}, # merged-block hours per day|catkey
+  "sum_hours": {"Mon|DEF": 10.5, "Tue|Admin": 3.0, ...}, # merged-block hours per day|catkey
   "desc_map":  {"Tue|Admin": ["Email / Slack ...", ...], ...},   # detail lines per day|catkey
   "detail_rows": {                                       # resolved sequential timeline per day
     "Mon": [["05:30", 1.0, "C", "Example A", "Go Live Prod Set Up"], ...],

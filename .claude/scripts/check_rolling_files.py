@@ -33,9 +33,9 @@ def entry_dates(path):
 
 
 def account_label(latest_path):
-    # ".../05 CB | GYG/CB_GYG | Profile/Slack Summaries/_LATEST.md" -> "GYG"
+    # ".../05 CB | ABC/CB_ABC | Profile/Slack Summaries/_LATEST.md" -> "ABC"
     profile_dir = os.path.basename(os.path.dirname(os.path.dirname(latest_path)))
-    code = profile_dir.split("|")[0].strip()      # "CB_GYG"
+    code = profile_dir.split("|")[0].strip()      # "CB_ABC"
     return code.replace("CB_", "") or profile_dir
 
 

@@ -232,7 +232,7 @@ python3 email_age.py
 ---
 
 ### harvest_tasks.py
-Pulls open actions from five sources: account profiles, ADMIN_TASKS.md, INT_Kevin Profile.md, DELIVERABLES.md, and open EAC engagement profiles.
+Pulls open actions from five sources: account profiles, ADMIN_TASKS.md, the internal manager profile, DELIVERABLES.md, and open EAC engagement profiles.
 
 **Usage:**
 ```bash

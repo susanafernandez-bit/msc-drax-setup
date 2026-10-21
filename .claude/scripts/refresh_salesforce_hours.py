@@ -46,7 +46,7 @@ LEDGER_CONFIG = SCRIPT_DIR / "hours_ledger_config.json"
 # --- Assist Core milestone filter -------------------------------------------
 # Milestones named "Month 10", "Month 11" etc. are Assist Core. "Month 10 - TAM"
 # is the separate TAM project, and "Phase ..." is AI Expert. Both must be excluded
-# or the cap figure is wrong (GYG would read 53h not 29h with AI Expert folded in).
+# or the cap figure is wrong (ABC would read 53h not 29h with AI Expert folded in).
 MONTH_RE = re.compile(r"^Month\s+(\d+)$")
 
 # --- account -> Salesforce Account ID --------------------------------------
@@ -262,7 +262,7 @@ def main():
         # cap-bearing figure, not a calendar-month filter on start dates.
         # Sort by milestone NUMBER, never the string: "Month 10" sorts before
         # "Month 9" alphabetically, which mispicks the fallback. That fallback
-        # is not a corner case: ZM's renewal project does not exist yet, so
+        # is not a corner case: JKL's renewal project does not exist yet, so
         # October time logs into Month 10 whose target date has already passed
         # (set 7 Oct 2026, Lexie confirmed Month 10 is the live milestone).
         def ms_num(t):

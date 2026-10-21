@@ -402,7 +402,7 @@ class ConfigReviewDoc:
 
     def cover(self, code, title, subtitle):
         """A dark full-width cover panel. code is the short uppercase account
-        code (e.g. 'AMY'), title is the large white line, subtitle is the muted
+        code (e.g. 'ABC'), title is the large white line, subtitle is the muted
         line beneath (usually the date or a one-line framing)."""
         t = self.doc.add_table(rows=1, cols=1)
         _setup_table(t, [CONTENT_W], borders="none")

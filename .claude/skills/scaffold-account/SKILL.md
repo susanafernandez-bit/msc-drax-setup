@@ -10,14 +10,14 @@ Add a new client account to Drax in one run. This wraps `.claude/scripts/scaffol
 
 ## When to use this
 
-- A new account has landed in the portfolio (Kevin assigned it, a handover is under way)
+- A new account has landed in the portfolio (the manager assigned it, a handover is under way)
 - You need the folder tree, starter profile and summary skill in place before the first WIP
 
 Do not use this for an account that already has a folder in `Claude | BoB/`. The script refuses to overwrite, and the manual edits list assumes a fresh add.
 
 ## What it automates versus what stays manual
 
-The script handles Phase 1 (folders + starter files), the Slack summary skill copy, and the `hours_ledger_config.json` append. The remaining edits across the shared files (daily-brief, CLAUDE.md, DELIVERABLES.md, the other skills) need the account's real details and some judgement, so the script prints those as a checklist and they are done by hand. The full proven-on-PBE list lives in the `adding-an-account-to-drax` memory.
+The script handles Phase 1 (folders + starter files), the Slack summary skill copy, and the `hours_ledger_config.json` append. The remaining edits across the shared files (daily-brief, CLAUDE.md, DELIVERABLES.md, the other skills) need the account's real details and some judgement, so the script prints those as a checklist and they are done by hand. The full proven-on-QRS list lives in the `adding-an-account-to-drax` memory.
 
 ## Your task
 

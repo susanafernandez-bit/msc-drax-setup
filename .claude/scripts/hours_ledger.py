@@ -3,7 +3,7 @@
 Hours ledger: the stored, append-only record of Lexie's billable time per account.
 
 WHY THIS EXISTS
-On 29 July 2026 five daily-brief runs over the SAME closed days returned TIC July
+On 29 July 2026 five daily-brief runs over the SAME closed days returned DEF July
 month-to-date as 59.25h, ~60.75h, 62.75h, 62.75h and 54.50h. An 8.25h spread on days
 that had already finished. That figure feeds the 3 August EBR right-size case, so a
 number that moves cannot carry the argument.
@@ -38,11 +38,11 @@ markdown is generated FROM the store by `render`, never the reverse.
 COMMANDS
     append  <events.json> --month YYYY-MM [--through YYYY-MM-DD] [--force] [--dry-run]
             Classify events and store any date not already held.
-    render  --month YYYY-MM [--code TIC]
+    render  --month YYYY-MM [--code DEF]
             Write the markdown ledger(s) from the store.
-    read    --month YYYY-MM [--code TIC] [--through YYYY-MM-DD] [--json]
+    read    --month YYYY-MM [--code DEF] [--through YYYY-MM-DD] [--json]
             Print stored totals. This is what the daily brief calls instead of recomputing.
-    verify  <events.json> --month YYYY-MM [--code TIC]
+    verify  <events.json> --month YYYY-MM [--code DEF]
             Recompute from the calendar and DIFF against the store without writing.
             Use to prove a change to the rules did not silently move a closed month.
 
@@ -193,7 +193,7 @@ def event_times(ev):
 
 
 def split_prefix(title):
-    """'C | TIC OCR' -> ('C', 'TIC OCR'). No prefix -> (None, title)."""
+    """'C | DEF OCR' -> ('C', 'DEF OCR'). No prefix -> (None, title)."""
     t = (title or "").strip()
     if "|" not in t:
         return None, t
@@ -292,7 +292,7 @@ def classify(ev, cfg):
     #     'C |' prefix overrides it, on the same principle that the prefix beats the
     #     account name: the prefix is Lexie's own statement of what the block is.
     #     Unprefixed, it still excludes — a bare protective block is not client work.
-    #     This was a real bug: 'C | ZM WIP Prep (Do Not Book)' (29 Jul, 0.5h) was
+    #     This was a real bug: 'C | JKL WIP Prep (Do Not Book)' (29 Jul, 0.5h) was
     #     dropped as if it were a lunch marker, and the reconciliation then blamed an
     #     uncalendared block for a difference the classifier had caused. Fixed 3 Aug 2026.
     if prefix not in cfg["_billable_prefixes"]:
@@ -682,7 +682,7 @@ def title_mentions(acct, title):
 
     Used only to decide which EXCLUDED events belong on which account's ledger. An
     exclusion is worth showing where it could plausibly have been billed to that
-    account: `T | TIC OCR` belongs on TIC's ledger as a visible decision, whereas
+    account: `T | DEF OCR` belongs on DEF's ledger as a visible decision, whereas
     `Home` belongs on nobody's. Without this filter every ledger listed every other
     account's exclusions, which made the table noise instead of an audit trail.
     """
@@ -1128,7 +1128,7 @@ def load_salesforce_mtd(cfg, code):
         return None
     # Current milestone via shared helper (sf_milestone.py). Uses Project
     # column as authoritative term key so renewals with no Month 1 logged
-    # (ZM's September 2026 case) are handled correctly. Passes the full rows
+    # (JKL's September 2026 case) are handled correctly. Passes the full rows
     # list (not month_rows) so the helper sees Milestone End dates on rows
     # that may not yet have timecard entries.
     current, current_project = _sf_current_milestone(rows, today)
@@ -1566,7 +1566,7 @@ def cmd_render(args, cfg):
         L.append("")
         # This paragraph is the ledger describing its own rule, so it has to match
         # classify() exactly. It said "an ACTIVE project alias" from the start while no
-        # such filter existed, which is part of why the TIC `OCR` collision went unseen
+        # such filter existed, which is part of why the DEF `OCR` collision went unseen
         # for a fortnight. Corrected 17 Aug 2026: active accounts are now genuinely
         # tried first, but an inactive account still matches when no live one does, and
         # that nuance belongs in the sentence rather than in a claim the code cannot keep.
@@ -1665,7 +1665,7 @@ def main():
     f.add_argument("--through")
     f.add_argument("--code")
     f.add_argument("--extra",
-                   help="what-if hours to add, CODE=NH (e.g. GYG=4), comma-separated")
+                   help="what-if hours to add, CODE=NH (e.g. ABC=4), comma-separated")
     f.add_argument("--json", action="store_true")
 
     args = p.parse_args()

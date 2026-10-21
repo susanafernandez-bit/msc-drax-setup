@@ -14,16 +14,16 @@ WHAT THIS ANSWERS
 
 THE THING IT GETS RIGHT THAT NOTHING ELSE DOES: THE MONTH IS A MILESTONE
     Salesforce bills an Assist Core subscription in Milestones ("Month 21"), and
-    a Milestone is NOT the calendar month. GYG's Month 20 ran 5 July to 1 August
+    a Milestone is NOT the calendar month. ABC's Month 20 ran 5 July to 1 August
     and Month 21 opened on 2 August. So a calendar-month view starts in the wrong
     place, and two milestones can legitimately contain the same week.
-    On 19 August 2026 that mattered by 8.25 hours on GYG.
+    On 19 August 2026 that mattered by 8.25 hours on ABC.
 
 AND IT COUNTS EVERYONE, NOT JUST LEXIE
     `hours_ledger.py` is built from Lexie's own calendar, which is correct for a
     timesheet and wrong for a cap. A Configuration Specialist or TA can be
     sourced to an account without her knowing, and their hours draw on the same
-    28. On GYG's Month 21, a Configuration Specialist's 8.00h was 37% of the milestone and
+    28. On ABC's Month 21, a Configuration Specialist's 8.00h was 37% of the milestone and
     invisible to the calendar-derived figure. Where the two disagree, THIS is the
     number that goes to a customer or an accounts team, and the ledger is the
     internal cross-check.
@@ -43,9 +43,9 @@ WHAT IT DOES NOT DO, AND WILL NOT GUESS AT
 SOURCES, DECLARED ONCE
     Accounts, folders and the 28.0 cap all come from `hours_ledger_config.json`,
     the same file `hours_ledger.py` reads. Do not add a second account table
-    here. Two copies of that table drifting is what cost 7.75h on the July TIC
-    ledger. `active: false` in that file is what keeps handed-over accounts (TIC,
-    AG, EH) out of the default sweep while `--code TIC` still reads them.
+    here. Two copies of that table drifting is what cost 7.75h on the July DEF
+    ledger. `active: false` in that file is what keeps handed-over accounts (DEF,
+    GHI, RST) out of the default sweep while `--code DEF` still reads them.
 
     EAC engagements are excluded on purpose, not by accident. Expert Access has
     its own Salesforce project and its hours never touch a package cap, so
@@ -54,9 +54,9 @@ SOURCES, DECLARED ONCE
 
 USAGE
     python3 .claude/scripts/milestone_hours.py                 # all live accounts
-    python3 .claude/scripts/milestone_hours.py --code GYG      # one account
-    python3 .claude/scripts/milestone_hours.py --code GYG --closed 5
-    python3 .claude/scripts/milestone_hours.py --code GYG --file /path/to.csv
+    python3 .claude/scripts/milestone_hours.py --code ABC      # one account
+    python3 .claude/scripts/milestone_hours.py --code ABC --closed 5
+    python3 .claude/scripts/milestone_hours.py --code ABC --file /path/to.csv
 """
 
 import argparse
@@ -142,7 +142,7 @@ def parse_date(s):
 
 
 def read_export(path):
-    """Read by HEADER NAME, never by position. GYG's export has no
+    """Read by HEADER NAME, never by position. ABC's export has no
     'Saturday Hours'/'Sunday Hours' columns while every other account's does, so
     positional reads break on one account out of four."""
     with open(path, newline="", encoding="utf-8-sig") as f:
@@ -179,18 +179,18 @@ def assign_terms(rows):
     """Split the export into contract TERMS, because one export can hold two.
 
     A renewal opens a NEW Salesforce project and the milestone numbering starts
-    again at Month 1. PBE's 14 August 2026 export holds both: the old term's
+    again at Month 1. QRS's 14 August 2026 export holds both: the old term's
     Month 2 to Month 13 running to 18 July, then a new Month 1 opening 26 July
     after the renewal signed. Grouping on the label alone therefore did two wrong
     things at once. It summed the two terms' Month 1 into one figure, and because
     milestones sort numerically it called the dead Month 13 the current one and
-    reported PBE at 2.50h when the live milestone held 4.75h and a different
-    resource. See `pbe-salesforce-project-name`: a customer can have two projects.
+    reported QRS at 2.50h when the live milestone held 4.75h and a different
+    resource. A customer can have two Salesforce projects.
 
     The Project column is authoritative where it exists: one project is one
     contract term, ordered by each project's earliest logged week. The
     Month 1 heuristic below is the fallback for exports with no Project column,
-    and it is not sufficient on its own: on ZM's 12 October 2026 export the
+    and it is not sufficient on its own: on JKL's 12 October 2026 export the
     renewal project's Month 1 had NO logged time (September hours still went to
     the old project's Month 10), so no Month 1 ever appeared and the restart
     never fired. The script then called the old term's closing Month 10 the
@@ -376,9 +376,9 @@ def report(account, cap, closed_count, override=None):
     # "first time logged", not "open since". The export shows which weeks have
     # time in them, and nothing about when a milestone actually started or ended.
     # A quiet month with time in its final week only therefore looks like a
-    # one-week milestone: ZM's Month 8 and COT's Month 10 both read that way on
+    # one-week milestone: JKL's Month 8 and XYZ's Month 10 both read that way on
     # 19 August 2026 when both in fact ran the full 5 July to 1 August, the same
-    # four weeks as GYG's Month 20. Milestones are aligned to a calendar shared
+    # four weeks as ABC's Month 20. Milestones are aligned to a calendar shared
     # across accounts rather than to each customer's own anniversary, which is
     # what makes that cross-check possible and a logged span misleading.
     current = ms[-1]
@@ -422,7 +422,7 @@ def report(account, cap, closed_count, override=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Milestone hours against the monthly Assist package cap.")
-    ap.add_argument("--code", help="One account code (GYG, ZM, COT, PBE). Default: all live accounts.")
+    ap.add_argument("--code", help="One account code (ABC, JKL, XYZ, QRS). Default: all live accounts.")
     ap.add_argument("--closed", type=int, default=3, help="How many closed milestones to show (default 3).")
     ap.add_argument("--file", help="Read this export instead of the newest one. Needs --code.")
     args = ap.parse_args()

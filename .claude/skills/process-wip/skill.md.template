@@ -21,9 +21,9 @@ Then save the notes, update the account profile, and post the Slack update. **Ac
 ## Usage
 
 User will invoke with:
-- `/process-wip TIC` (finds latest transcript)
-- `/process-wip TIC 2026-07-09` (specific date)
-- "Process TIC WIP" (natural language)
+- `/process-wip DEF` (finds latest transcript)
+- `/process-wip DEF 2026-07-09` (specific date)
+- "Process DEF WIP" (natural language)
 
 ## Client Codes
 
@@ -70,7 +70,7 @@ This skill uses the `transcript-scanner` agent to do the reading, so the full tr
 **Spawn the scanner.** Call the `transcript-scanner` agent with:
 - The file path to the transcript (from Step 1)
 - Context type: `client-wip`
-- Account code (e.g. GYG)
+- Account code (e.g. ABC)
 - Extraction focus: session sentiment (how the session felt), decisions, risks (commercial), active workstreams with approach/scope/status/problem/next, emerging work (identified but not yet active), action items with owners, hours/milestone context, anything that changes the account shape, and configuration/product mechanics detail for Technical Notes (returned as a Technical detail section)
 
 Wait for its structured output.
@@ -220,7 +220,7 @@ Every section earns its lines or it is omitted. A WIP note that says everything 
 
 **And the failure the two rules above replace**: a reset WIP drafted with the streamlining rules followed on the content but with 8 action items where one owner had a single piece of work, and Technical Notes as six prose paragraphs, most of it standing Assist scope already in the profile. The structure was right and the discipline was not, which is why the rules now name Next Steps and Technical Notes explicitly rather than leaving them to inference.
 
-**Attendees is one bullet per organisation, first names only, no roles or titles.** Same format as the Slack `attendees` field, so there is one shape to maintain rather than two. Where two people in the same meeting share a first name, disambiguate with the surname initial (`Paul C`, `Paul E`) and use that same short form everywhere in the notes. Where two people in the same meeting share a first name, this is the only readable fix.
+**Attendees is one bullet per organisation, first names only, no roles or titles.** Same format as the Slack `attendees` field, so there is one shape to maintain rather than two. Where two people in the same meeting share a first name, disambiguate with the surname initial (`Priya C`, `Priya E`) and use that same short form everywhere in the notes. Where two people in the same meeting share a first name, this is the only readable fix.
 
 **No footnote under Attendees.** Session length, room-label conflation and transcript quality are not attendee information. Leave them out entirely.
 
@@ -245,7 +245,7 @@ Generate both layers as **content only** for the fields below. All formatting (e
 ##### Main post fields
 
 - **date**: `[Date]` (e.g. `24 September 2026`, no day name). The template renders the first line as `📅 {date} | Assist WIP Update`, so the date and the static "Assist WIP Update" label share the first line. The client name is not in the title
-- **attendees**: one bullet per organisation, first names only, no roles: `•  [Org]: name, name\n•  Zendesk: name`. Where two attendees share a first name, add the surname initial to both (`Paul C`, `Paul E`)
+- **attendees**: one bullet per organisation, first names only, no roles: `•  [Org]: name, name\n•  Zendesk: name`. Where two attendees share a first name, add the surname initial to both (`Priya C`, `Priya E`)
 - **status**: the status marker (🟢/🟡/🔴) plus a one-line reason. See the Status markers section below
 - **highlights**: the key points that landed across all workstreams, one line each. Uncapped, curated judgement call. Renders under the 📝 header
 - **next_steps**: Zendesk-side actions only (yours and other Zendesk owners'), owner-first. Customer-side actions live in the thread under each workstream's Next Steps, not here. Renders under the ➡️ header
@@ -474,7 +474,7 @@ Find: `## 11. Next Actions & Follow-ups`
 - **Someone else's work** stays in Section 11 as a `Watch:` row carrying a date. It does **not** become a `Waiting on:` line and it does **not** leave the section.
 - **Pure awareness**, meaning nothing is owed by anyone and no work of the user's is attached, is not a checkbox at all. It goes under `**Parked and low priority**:` as a plain bullet, or as a dated Watch bullet in the `## Assist Engagement` section (step D below).
 
-**⚠️ The first of those two bullets reverses the design of 8 August 2026, on the user's call of 19 August.** The old rule sent every non-user item out of Section 11 into a `Waiting on:` line. It was written up in `agent-roadmap.md` and it was not implemented. **The reason it was reversed is that a `Waiting on:` line carries no date, so it never ages and nothing ever raises it.** That is precisely how four GYG rows sat under a heading reading `IMMEDIATE (This Week)` from 30 July to 18 August without being noticed. A `Watch:` row with a date is read by `harvest_tasks.py`, ages like any other row, and gets reframed into an ask the user owns. Do not reinstate the old rule from the roadmap file.
+**⚠️ The first of those two bullets reverses the design of 8 August 2026, on the user's call of 19 August.** The old rule sent every non-user item out of Section 11 into a `Waiting on:` line. It was written up in `agent-roadmap.md` and it was not implemented. **The reason it was reversed is that a `Waiting on:` line carries no date, so it never ages and nothing ever raises it.** That is precisely how four ABC rows sat under a heading reading `IMMEDIATE (This Week)` from 30 July to 18 August without being noticed. A `Watch:` row with a date is read by `harvest_tasks.py`, ages like any other row, and gets reframed into an ask the user owns. Do not reinstate the old rule from the roadmap file.
 
 **Why this rule exists.** Measured on 8 August 2026, **24 of 97 open rows named someone other than the user**, so they were checkboxes with no way to close: they cannot be ticked, they never age out, and they make the section longer without making it more useful. Every one of them was recording something real, which is why they go somewhere rather than being dropped.
 
@@ -620,7 +620,7 @@ The seven labelled lines just under the Assist Health line: **Live now:**, **Eme
 
 - **Move the as-at date on six of the seven, every WIP.** Live now, Emerging, Top risk, Renewal, Zendesk team and Key contacts: a WIP is a fresh read of the account, so all six are known-true as at the meeting date. **Entitlements is the exception**: its as-at moves only when the entitlements were actually re-confirmed this WIP (a Salesforce panel read, or entitlement news heard in the session); a WIP does not re-read the panel, so the stamp usually stays and the confirmed date inside the line is the evidence. Date format `D Month YYYY`, no leading zero (e.g. `14 October 2026`).
 - **Change content only where the WIP changed it.** Live now follows the notes' Active Workstreams. Emerging follows work the account will pick up: heard this WIP as queued, agreed for later, or parked with a restart expected. Top risk comes from the Engagement rating and its watch-items. Renewal from anything heard about the term. Entitlements only when entitlements actually changed (a renewal landing, a purchase, a panel re-read); the Section 4 table stays the detail. Zendesk team and Key contacts from attendee and named-person changes. Where nothing moved, the content stays and only the date moves. Never invent a change to fill a marker.
-- **Live now and Emerging are semicolon-separated segments, a few words each**, one per workstream. Live now holds the active work; Emerging holds the queued work. A segment moves between them when work starts (Emerging to Live now) or parks (Live now to Emerging); a segment leaves both only when the workstream closes or moves to watch. **Watch items never sit in either marker**: watch is owned by others and lives in the task rows and the Watch bullets. Where the workstream has an Asana card, the segment carries its tag, e.g. `[Asana COTID-14]`, in whichever marker holds it. This tag is what the dashboard matches to the board, so it matters more than the wording. Carry across tags already in the profile; Step 8 adds the tag for any card created this WIP.
+- **Live now and Emerging are semicolon-separated segments, a few words each**, one per workstream. Live now holds the active work; Emerging holds the queued work. A segment moves between them when work starts (Emerging to Live now) or parks (Live now to Emerging); a segment leaves both only when the workstream closes or moves to watch. **Watch items never sit in either marker**: watch is owned by others and lives in the task rows and the Watch bullets. Where the workstream has an Asana card, the segment carries its tag, e.g. `[Asana XYZID-14]`, in whichever marker holds it. This tag is what the dashboard matches to the board, so it matters more than the wording. Carry across tags already in the profile; Step 8 adds the tag for any card created this WIP.
 - **Emerging is judgement, not Asana status** (set 9 October 2026). The question is whether the account will pick the work up, not what column its card sits in, and the user can move any line at the WIP itself. Goal phrase per segment, dated by the marker's as-at. Cap at about six segments; past that the overflow lives in Section 5 rather than the marker.
 - **Entitlements is one compact line plus its confirmation date** (set 9 October 2026). Empty means unknown, not available, same as the Section 4 table.
 - **Reconcile before saving.** Whatever the Engagement section, Section 5, Section 4 and the contacts sections now say, the markers agree with. A marker contradicting the prose under it is worse than a stale one, because the dashboard shows the marker.
@@ -656,7 +656,7 @@ After posting the main post, confirm: "✅ Main post sent to [YOUR_CHANNEL]"
 
 ### Step 8: Create Asana Cards
 
-**Only run this step where the account is mapped in `~/.claude/asana-config.json` under `projects`.** The wired list moves with the portfolio, so check the config file rather than trusting any list written here. For GYG, pick the label from which instance the WIP covers, since GYG WIPs are per instance. Where the account is not mapped, skip this step entirely and leave the manual Asana pointer in Step 9.
+**Only run this step where the account is mapped in `~/.claude/asana-config.json` under `projects`.** The wired list moves with the portfolio, so check the config file rather than trusting any list written here. For ABC, pick the label from which instance the WIP covers, since ABC WIPs are per instance. Where the account is not mapped, skip this step entirely and leave the manual Asana pointer in Step 9.
 
 **Guardrail: never delete an Asana card.** The script has no delete command. Do not call the Asana DELETE endpoint by any means (inline Python, curl, or otherwise) without the user's explicit permission. Deletion is irreversible in Asana and the board is client-facing. If a card was created in error, leave it and tell the user.
 
@@ -664,7 +664,7 @@ After posting the main post, confirm: "✅ Main post sent to [YOUR_CHANNEL]"
 ```
 python3 .claude/scripts/asana_create.py list <CODE>
 ```
-This prints every card on the board with its item ID (e.g. COTID-14), GID and name. The item ID is the stable cross-system reference. Do not match on card name alone, because a renamed card silently stops matching.
+This prints every card on the board with its item ID (e.g. XYZID-14), GID and name. The item ID is the stable cross-system reference. Do not match on card name alone, because a renamed card silently stops matching.
 
 **Filter to Assist deliverables only.** From the action items in the notes, the only candidates for Asana are the user's own Assist delivery work: configuration, research, build and testing that the user owes. Customer-side Zendesk work (the customer's bot fixes, marketing's KB work, anything the customer owns) does not become a card or comment, even when it is hands-on Zendesk config. Comms and admin (send an email, send or accept an invite, follow-ups, scheduling, timecard approvals) never become cards either. Customer-side and comms items stay in the notes. Set 24 September 2026: the board tracks Assist's deliverables, not the customer's side of the work.
 
@@ -681,9 +681,9 @@ This prints every card on the board with its item ID (e.g. COTID-14), GID and na
 ```
 Proposed Asana actions for <CODE>:
 
-  1. [NEW CARD]  "QA Scorecard Translation"  (would get next COTID)
+  1. [NEW CARD]  "QA Scorecard Translation"  (would get next XYZID)
   2. [COMMENT]   [CODE]ID-14  "[Account] initiative name"  ← "Build the [feature] in sandbox · [Consultant] · due 26 Sep"
-  3. [SKIP]      "Confirm the next QA session with Paul C"  (next step of COTID-15 QA implementation, card already covers it)
+  3. [SKIP]      "Confirm the next QA session with Priya C"  (next step of XYZID-15 QA implementation, card already covers it)
 
 Approve, edit, or skip?
 ```
@@ -696,10 +696,10 @@ python3 .claude/scripts/asana_create.py create <CODE> --name "Initiative name" -
 ```
 The script auto-assigns the next item ID and sets Status to New Request. For each comment:
 ```
-python3 .claude/scripts/asana_create.py comment <CODE> --item-id COTID-14 --text $'DD MMM YYYY | WIP Entry:\n•  Action item text · Owner · Due date'
+python3 .claude/scripts/asana_create.py comment <CODE> --item-id XYZID-14 --text $'DD MMM YYYY | WIP Entry:\n•  Action item text · Owner · Due date'
 ```
 
-**Comment format (set 18 September 2026).** Every comment from this step is prefixed with `DD MMM YYYY | WIP Entry: ` (e.g. `18 Sep 2026 | WIP Entry: ...`). The script posts `--text` verbatim with no prefix, so the prefix is included in the text passed, not built into the script. **The script also passes `--text` verbatim, including `\n`: double-quoted shell arguments leave `\n` as literal backslash-n, which posts as one line. Quote the text with `$'...'` so `\n` becomes a real newline (set 30 September 2026, after a one-line comment landed on COTID-14 and COTID-15 and both had to be edited in place).** Write every entry as a bulleted list under the prefix header, one point per line, using `•  ` (Unicode bullet + two spaces) with `\n` between items, including a single-point entry (set 30 September 2026: one full-line entry reads as a wall of text; a single point becomes one bullet). Example of a multi-point comment:
+**Comment format (set 18 September 2026).** Every comment from this step is prefixed with `DD MMM YYYY | WIP Entry: ` (e.g. `18 Sep 2026 | WIP Entry: ...`). The script posts `--text` verbatim with no prefix, so the prefix is included in the text passed, not built into the script. **The script also passes `--text` verbatim, including `\n`: double-quoted shell arguments leave `\n` as literal backslash-n, which posts as one line. Quote the text with `$'...'` so `\n` becomes a real newline (set 30 September 2026, after a one-line comment landed on XYZID-14 and XYZID-15 and both had to be edited in place).** Write every entry as a bulleted list under the prefix header, one point per line, using `•  ` (Unicode bullet + two spaces) with `\n` between items, including a single-point entry (set 30 September 2026: one full-line entry reads as a wall of text; a single point becomes one bullet). Example of a multi-point comment:
 ```
 python3 .claude/scripts/asana_create.py comment <CODE> --item-id [CODE]ID-[N] --text $'18 Sep 2026 | WIP Entry:\n•  [Action item] · [Owner]\n•  [Detail point]\n•  Open test: [what needs verifying]'
 ```
@@ -708,7 +708,7 @@ python3 .claude/scripts/asana_create.py comment <CODE> --item-id [CODE]ID-[N] --
 
 **Write the card tags back into the profile.** One more small edit to the profile file after executing. It is expected: Step 6 ran before the cards existed.
 
-- **New card:** the workstream's Live now or Emerging segment (whichever holds the work) gains `[Asana <ITEMID>]`, and its Section 5 heading gains ` — Asana: <ITEMID> (<board label>)` at the end (e.g. `### QA Scorecard Translation — Asana: COTID-14 (COT board)`). The marker tag is the one the dashboard matches on; the heading tag is the human cross-reference.
+- **New card:** the workstream's Live now or Emerging segment (whichever holds the work) gains `[Asana <ITEMID>]`, and its Section 5 heading gains ` — Asana: <ITEMID> (<board label>)` at the end (e.g. `### QA Scorecard Translation — Asana: XYZID-14 (XYZ board)`). The marker tag is the one the dashboard matches on; the heading tag is the human cross-reference.
 - **Comment on an existing card:** both tags should already be there from when the card was created. Check both places and add where missing.
 - Where the card's workstream has no marker segment yet, add the segment in the same edit, per the format in Step 6-G: Live now for work starting now, Emerging for work queued.
 
@@ -801,11 +801,11 @@ Before showing outputs for approval, verify:
 ## Example Invocations
 
 ```
-User: "Process TIC WIP"
-You: [Find latest TIC transcript, process it]
+User: "Process DEF WIP"
+You: [Find latest DEF transcript, process it]
 
-User: "/process-wip TIC"
-You: [Find latest TIC transcript, process it]
+User: "/process-wip DEF"
+You: [Find latest DEF transcript, process it]
 
 User: "Process [Client] WIP from July 9"
 You: [Find [CODE] transcript from 2026-07-09, process it]

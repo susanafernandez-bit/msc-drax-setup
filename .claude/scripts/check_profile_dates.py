@@ -5,12 +5,12 @@ The daily brief's Step 2c reads `_Last major profile update: [date]_` from the
 bottom of each profile to decide whether an account is stale. Two ways that
 silently returns a wrong answer, both found live on 4 August 2026:
 
-  1. The line is absent entirely (PBE, added that morning). Nothing to read, so
+  1. The line is absent entirely (QRS, added that morning). Nothing to read, so
      the brief either reports the account stale forever or infers a date from
      somewhere else.
   2. The line is present but is NOT the newest date in the footer, because a
      later `_Updated [date]_` line was added above it without moving the marker
-     (ZM read 29 July while the footer's newest entry was 30 July).
+     (JKL read 29 July while the footer's newest entry was 30 July).
 
 Both fail quietly: the brief still prints a date, it is just the wrong one.
 This check reports and stops. It never edits a profile.
@@ -113,13 +113,13 @@ def stamp_dates(text):
             continue
         # Strip the italic underscores BEFORE the word test. `_` is a word
         # character to `re`, so `\bupdated` never matches `_Updated` at the start
-        # of a line, and every stamp written in ZM's style was silently skipped.
-        # Caught on the second test run: ZM's real 30 July fault stopped being
+        # of a line, and every stamp written in JKL's style was silently skipped.
+        # Caught on the second test run: JKL's real 30 July fault stopped being
         # reported the moment the false-positive fix went in.
         inner = line.strip("_").strip()
         if not STAMP_WORDS.search(inner):
             continue
-        # A date in the future is a deadline quoted in the stamp's prose (COT's
+        # A date in the future is a deadline quoted in the stamp's prose (XYZ's
         # 9 September 2026 stamp mentions a possible 1 June 2027 Flow Builder
         # deadline extension), not the date the update happened. Counted, it
         # makes the account look stale against a date that has not arrived yet,
@@ -177,7 +177,7 @@ def main():
         # Compare only against other UPDATE STAMPS, never against every date in
         # the file or even in the footer. Profiles carry meeting dates, due dates
         # and deadlines in prose, and a "next WIP 25 December" line sitting in the
-        # footer read as an update stamp on the first test run and reported GYG as
+        # footer read as an update stamp on the first test run and reported ABC as
         # 150 days stale. So a candidate line has to look like a stamp: wrapped in
         # italics and saying it is an update or a rebuild.
         newest = max(stamp_dates(text), default=marker_date)

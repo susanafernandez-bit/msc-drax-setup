@@ -9,7 +9,7 @@ need account context or judgement.
 Use --dry-run to see every action without writing anything. This is the
 way to test against a throwaway account first.
 
-Proven-on-PBE checklist: see memory 'adding-an-account-to-drax'. This
+Proven-on-QRS checklist: see memory 'adding-an-account-to-drax'. This
 script automates Phase 1 and the clean appends; the rest stay manual.
 """
 
@@ -395,7 +395,7 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
 def main():
     ap = argparse.ArgumentParser(description="Scaffold a new Assist account into Drax.")
     ap.add_argument("--dry-run", action="store_true", help="Print every action, write nothing.")
-    ap.add_argument("--code", help="Account code (e.g. AMY). Skips the prompt.")
+    ap.add_argument("--code", help="Account code (e.g. ABC). Skips the prompt.")
     ap.add_argument("--name", help="Account name (e.g. Acme). Skips the prompt.")
     ap.add_argument("--folder-num", help="Folder number (e.g. 08). Skips the prompt.")
     ap.add_argument("--channel-name", help="Slack channel name without # (e.g. cx-acme).")
@@ -406,7 +406,7 @@ def main():
     args = ap.parse_args()
 
     print("=== Drax account scaffold ===\n")
-    code = (args.code or ask("Account code (uppercase, e.g. AMY)")).upper()
+    code = (args.code or ask("Account code (uppercase, e.g. ABC)")).upper()
     name = args.name or ask("Account name (e.g. Acme)")
     folder_num = args.folder_num or ask("Folder number (e.g. 08)")
     channel_name = args.channel_name or ask("Slack channel name without # (e.g. cx-acme)")

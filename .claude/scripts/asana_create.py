@@ -10,11 +10,11 @@ Subcommands:
   list <label>                          Print cards on a board with their item ID, GID, name, state
   create <label> --name "..." [--notes "..."]
                                         Create a new card, auto-assigning the next sequential item ID
-  comment <label> --item-id COTID-14 --text "..."
+  comment <label> --item-id XYZID-14 --text "..."
                                         Add a comment to the card matching that item ID
 
-<label> is a key in ~/.claude/asana-config.json -> projects (e.g. COT, TEST).
-The item-ID field (e.g. COTID) is configured per project under id_fields, and is
+<label> is a key in ~/.claude/asana-config.json -> projects (e.g. XYZ, TEST).
+The item-ID field (e.g. XYZID) is configured per project under id_fields, and is
 the stable cross-system reference: card-name matching is avoided because a renamed
 card silently stops matching. The confirmation step happens in chat before this
 script is called. Never prints the token."""
@@ -93,10 +93,10 @@ def fetch_tasks(token, proj, id_field, status_field_gid=None):
 def sibling_project_gids(label, id_field):
     """Return project GIDs of every board sharing this label's id_field field_gid,
     including this label's own. The custom-ID field is shared across boards (e.g. all
-    five GYG boards share GYGID), so an item ID is unique across the whole set and a
-    card may live on a sibling board, not the one named by the label. COTID and GYGID
-    are different fields, so a COT search stays within COT and a GYG search stays
-    within the five GYG boards."""
+    five ABC boards share ABCID), so an item ID is unique across the whole set and a
+    card may live on a sibling board, not the one named by the label. XYZID and ABCID
+    are different fields, so an XYZ search stays within XYZ and an ABC search stays
+    within the five ABC boards."""
     if not id_field:
         return None
     with open(CONFIG_PATH) as f:
@@ -201,7 +201,7 @@ def main():
 
     pm = sub.add_parser("comment", help="Add a comment to a card by item ID")
     pm.add_argument("label")
-    pm.add_argument("--item-id", required=True, help="e.g. COTID-14")
+    pm.add_argument("--item-id", required=True, help="e.g. XYZID-14")
     pm.add_argument("--text", required=True)
     pm.set_defaults(func=cmd_comment)
 

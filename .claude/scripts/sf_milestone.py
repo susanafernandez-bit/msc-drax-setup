@@ -14,7 +14,7 @@ highest-numbered milestone when no Milestone End dates are present.
 Terms are identified by the Project column (authoritative: one project = one
 contract term; the term with the latest earliest-logged-week is current).
 Falls back to the Month 1 restart heuristic for exports without a Project
-column. The heuristic is not sufficient alone: ZM's 12 October 2026 export
+column. The heuristic is not sufficient alone: JKL's 12 October 2026 export
 had no Month 1 in the new term (September hours still logged to the old
 project), so the restart never fired and the old term's Month 10 was called
 current at 18.00h when the live milestone was 4.50h.

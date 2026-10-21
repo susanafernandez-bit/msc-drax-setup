@@ -296,7 +296,7 @@ def workstreams_card(acct, snap):
 
 
 def split_top(text):
-    """Split a marker value on ' · ' outside parentheses, so GYG's per-instance
+    """Split a marker value on ' · ' outside parentheses, so ABC's per-instance
     seat counts in brackets do not shatter into chips."""
     out, buf, depth, s, i = [], "", 0, text or "", 0
     while i < len(s):
@@ -595,7 +595,7 @@ def capacity_card(acct, month_label, prev_label, snap):
     Lexie's review): Streams narrowed to a fixed width (was 40%, it squished
     the tail columns) and Hours split into SF · month (all resources, own
     as-at) and Yours (calendar), the same two-fact split as the overview.
-    GYG breaks into instance rows plus a pool row; instance rows carry
+    ABC breaks into instance rows plus a pool row; instance rows carry
     Lexie's own time only with '—' in SF (Salesforce bills the account, not
     the instance), the pool row carries the all-resources figure and the
     projection."""
@@ -769,7 +769,7 @@ ASANA_BASE = "https://app.asana.com/0/"
 
 def asana_board_buttons(acct, snap):
     """Single-board accounts get one Open Asana button. Multi-board accounts
-    (GYG) get one collapsible Asana boards dropdown listing every board with
+    (ABC) get one collapsible Asana boards dropdown listing every board with
     its open-card count, so parked boards are reachable and visible at a
     glance without filling the header."""
     boards = acct.get("asana_boards", [])
@@ -1167,8 +1167,8 @@ def your_capacity_card(snap):
 
 def account_capacity_table(snap, month_label, prev_label):
     """Account capacity on the Capacity tab: Streams | Hours · month |
-    Prev · month | Projected at month end, one row per account (GYG at pool
-    level; the instance rows live on the GYG tab)."""
+    Prev · month | Projected at month end, one row per account (ABC at pool
+    level; the instance rows live on the ABC tab)."""
     rows = []
     for a in snap["accounts"]:
         streams, _ = streams_cell(a)
