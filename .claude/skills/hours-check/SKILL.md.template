@@ -59,7 +59,7 @@ Parse the JSON. The `clients` array has one entry with: `mine` (you's time, cale
 
 ### 5. Present the answer
 
-One block, two lines at most. Use the colour emojis from the JSON. Format:
+One block, two lines at most. Read `.claude/PROSE_RULES.md` before writing it; it is the single definition of how the prose reads, chat output included. Use the colour emojis from the JSON. Format:
 
 **Normal case:**
 ```

@@ -48,8 +48,10 @@ Four standing rules live in `CLAUDE.md` under "Preferences for AI assistance" an
 
 ## Where this is wired
 
-`daily-brief` (Step 3), `process-wip` (Step 3), `process-eac`, `process-internal`, and the per-account summary skills. Dormant summary skills for accounts that have left the portfolio are deliberately not wired.
+`daily-brief` (Step 3), `process-wip` (Step 3), `process-eac`, `process-internal`, `session-recap`, the per-account summary skills (scaffolded from `_template-account-summary`, which carries the pointer), `account-review` (Phase 3), `draft-recommendation` (Step 4), `z3n` (Response Format, table-first presentation), `draft-email` (Step 2), `check-mail` (Output Format), `hours-report` (Output Format), `meeting-prep` (Step 3), `hours-check` (Step 5) and `harvest` (Step 5). Dormant summary skills for accounts that have left the portfolio are deliberately not wired; `menu`, `scaffold-account` and `weekly-timesheet` write no prose and carry no pointer.
 
-**Adding a surface is one pointer line in that skill, next to where it writes.** Not a copy of the rules, and not buried mid-file: a pointer surrounded by prose loses to the prose around it. `draft-email` is the obvious next candidate and is not wired yet.
+**Adding a surface is one pointer line in that skill, next to where it writes.** Not a copy of the rules, and not buried mid-file: a pointer surrounded by prose loses to the prose around it.
+
+**Every skill created from 21 October 2026 onwards carries the pointer line as a build step, next to where it writes, and never restates the rules from this file.** `drax-health` check 9 greps the skills folder for the pointer, so a skill that lands without it is caught mechanically rather than by whoever remembers.
 
 **Only the daily brief is mechanically tested** (`verify_brief.py` check 14, covering the banned phrases and two of the caps). Every other surface is held by judgement plus your review step. Whether that is enough is an open question for the prose-trim roadmap.

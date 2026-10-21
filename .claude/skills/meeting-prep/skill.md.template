@@ -80,6 +80,7 @@ The lesson this step exists for: a prep built only from session activity reporte
 
 **Formatting rules for every brief, client and internal (added 16 September 2026):**
 
+- **Read `.claude/PROSE_RULES.md` before writing the brief.** It is the single definition of how the prose reads. The bold-lead exception below is this surface's one format note, named here per the exception rule in that file.
 - **Bold the lead phrase of each bullet**, then put the detail as a sub-bullet underneath. This is a deliberately approved exception to the general no-nested-bullets rule in `CLAUDE.md` (Preferences for AI assistance), named here so it does not get re-derived as a fault. The exception exists because a prep is scanned mid-meeting, not read, and a bold lead with indented detail is faster to parse than a flat paragraph.
 - Example:
   - **QA scorecard mockup demoed 15 Sep**

@@ -77,6 +77,15 @@ The daily brief's Step 2c decides whether an account is stale by reading `_Last 
 - Handed-over accounts are checked but reported as notes rather than faults, since none is the current consultant's account.
 - **When a new account is added, this is the check that catches the missing line.** One new account had every other piece of wiring on day one and not this, which is why it is a script rather than a line in the add-an-account checklist.
 
+### 9. Every prose-writing skill references PROSE_RULES.md
+Any skill that writes output you or a client reads must point at `.claude/PROSE_RULES.md`, never restate its rules. A skill created without the pointer is a skill that quietly exempts itself, which is the failure that file exists for.
+
+- Check: `grep -L "PROSE_RULES" .claude/skills/*/skill.md` from the workspace root. Every live prose-writing skill should be absent from the output.
+- Allowed in the output, because they write no prose for you or a client: `menu`, `scaffold-account`, `weekly-timesheet` (CSV).
+- Dormant summary skills for accounts that have left the portfolio appear in the output and are reported as a note, not a fault; `_template-account-summary` carries the pointer, so any future account skill starts wired.
+- 🔴 a live prose-writing skill in the output: name the skill; the fix is one pointer line next to where it writes.
+- Added 21 October 2026, the day the wiring was completed across the live skills.
+
 ## Report format
 
 ```
@@ -95,6 +104,7 @@ Overall: [🟢 Healthy / 🟡 Attention / 🔴 Action needed]
 | Output files fresh | [🟢/🟡/🔴] | [last modified] |
 | Channel registry | [🟢/🟡/🔴] | [N of N IDs resolved] |
 | Profile staleness markers | [🟢/🔴] | [N of N profiles readable] |
+| Prose-rule wiring | [🟢/🔴] | [N of N live prose-writing skills carry the pointer] |
 
 **Action needed:** [only the 🔴/🟡 items, with the exact fix for each. If all 🟢, say "Nothing — Drax is healthy."]
 ```

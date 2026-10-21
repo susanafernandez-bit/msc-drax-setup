@@ -113,6 +113,8 @@ Why this is written so firmly: a fall-through to Can Skip keeps swallowing impor
 
 ## Output Format (Option C - Mixed)
 
+Read `.claude/PROSE_RULES.md` before writing the triage. It is the single definition of how the prose reads, and it applies to the chat response and the saved file alike.
+
 ```markdown
 📬 Inbox Triage ([count] unread emails checked in _00 UNREAD)
 

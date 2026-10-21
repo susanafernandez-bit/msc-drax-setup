@@ -35,6 +35,8 @@ If drafting from WIP notes, produce a **client-facing recap**: warm, practical, 
 
 ## Step 2: Apply you's writing style
 
+Read `.claude/PROSE_RULES.md` before drafting. It is the single definition of how the prose reads, and it applies to email like every other surface. The bullets below carry only what is specific to email; none of them restates the rules.
+
 - Australian English spelling
 - Simple, professional, warm, grounded. Complete, polished sentences.
 - **No em-dashes or hyphens joining clauses** (per Claude.md) — use commas, full stops, brackets, or colons. Genuinely hyphenated words (follow-up, go-live) are fine.

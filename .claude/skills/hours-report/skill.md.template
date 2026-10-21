@@ -182,6 +182,8 @@ After generating the report, tell you:
 
 ## Output Format
 
+Read `.claude/PROSE_RULES.md` before generating the report. It is the single definition of how the prose reads, for the weekly and monthly formats alike.
+
 **Weekly Report Structure:**
 ```markdown
 # [Account Name] - Weekly Hours Report
