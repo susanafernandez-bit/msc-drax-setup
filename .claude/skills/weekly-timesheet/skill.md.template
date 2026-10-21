@@ -170,7 +170,20 @@ Format filename: `Timesheet_DDMmmYYYY-DDMmmYYYY.xlsx` (e.g. `Timesheet_19Jul2026
 
 Write **only the `.xlsx`** — do not also emit a CSV.
 
-### 7. Report Back
+### 7. Certinia Timecard Draft (preview, then write on approval)
+
+After the workbook is saved, offer the Certinia draft write. The script is `.claude/scripts/certinia_timecard.py`. It reads the workbook, resolves projects and milestones from Certinia at write time, and builds one card per project. It reads everything personal (resource ID, internal project names, non-account engagements, extra label aliases) from the `certinia_timecard` section of `.claude/scripts/hours_ledger_config.json`, so that section must be filled in first.
+
+**The approval gate is absolute: nothing touches Certinia until the user says yes to the preview.**
+
+1. Run the preview: `python3 .claude/scripts/certinia_timecard.py --file <workbook path>`. Show the full preview output in chat: per project, the resolved Certinia project, milestone, hours per day, and the merged per-day notes.
+2. The user approves or corrects. A correction to hours or notes means fixing the calendar or the workbook and re-running the preview — never editing the script's output by hand.
+3. First run of a week: write one card first (`--write --only "<row label>"`, recommended: an internal project row), have the user compare it in Certinia against what they would have entered by hand, then write the rest (`--write`).
+4. Status written is always `Saved`. The user opens Certinia, eyeballs, and clicks Submit.
+
+The script refuses on its own: existing card Submitted/Approved, notes over 255 chars (never silently truncated), unresolvable project or milestone. Surface any flags from the preview output to the user before the write.
+
+### 8. Report Back
 
 Tell you:
 - Week range covered
