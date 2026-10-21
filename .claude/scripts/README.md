@@ -50,6 +50,18 @@ swift read_pdf.swift file.pdf
 
 ---
 
+### read_pdf_attrs.swift
+Same PDF text extraction as read_pdf.swift, plus per-run colour and font information, so visually highlighted or selected elements are distinguishable from plain labels. Outputs runs sorted by reading order.
+
+**Usage:**
+```bash
+swift read_pdf_attrs.swift file.pdf [firstPage] [lastPage]
+```
+
+**Reusable:** Yes, any PDF.
+
+---
+
 ### fetch_zendesk_config.py
 Fetches an instance's configuration via the Zendesk API, one JSON file per object type. GET requests only, so it cannot change anything in the instance.
 
@@ -314,6 +326,15 @@ python3 check_profile_dates.py
 
 ---
 
+### run-daily-brief.sh
+Runs the daily-brief skill headlessly for launchd, the unattended morning run. Sets explicit paths for launchd's bare environment, writes the exit code to `~/.claude/logs/` (the only evidence a scheduled run actually ran), and carries the model fallback chain: attempt 1 takes the CLI default, and a second attempt fires only on the Bedrock model-availability error, never on any other failure. The scheduled job calls this wrapper, not the skill directly.
+
+**Called by:** the launchd job (com.drax.daily-brief.plist), weekday mornings.
+
+**Reusable:** Yes, part of the daily-brief borrow.
+
+---
+
 ## Hours & Ledgers
 
 ### hours_ledger.py
@@ -417,7 +438,7 @@ from zdeck import Deck, CORAL, HAIR, INK, LIME_BRIGHT, MID, PAPER, SLATE
 
 **Why it exists:** This Mac has no LibreOffice and Keynote isn't installed, so there's no way to convert .pptx to .png for preview. zdeck renders to both python-pptx and HTML (which Chrome screenshots) simultaneously, preventing drift between the two.
 
-**IMPORTANT:** When asked to create or update a presentation deck, always find and update the existing `_build.py` script. Never recreate from scratch with raw python-pptx.
+**IMPORTANT:** When asked to create or update a presentation deck, always find and update the existing `_build.py` script. Never recreate from scratch with raw python-pptx. The per-account build scripts are deliberately local-only, not in the repo; you write your own per deck.
 
 **Reusable:** Yes, highly reusable for any Zendesk-branded deck.
 
@@ -558,6 +579,53 @@ Session-start hook: prints the date anchor block (today, yesterday, the week, ke
 **Called by:** the session-start hook, every conversation.
 
 **Reusable:** Yes.
+
+---
+
+### detect_fresh_clone.py
+Session-start check: is this a fresh clone that needs setup? Prints an instruction for Claude to act on when CLAUDE.md is missing (the template ships as CLAUDE.md.template, not CLAUDE.md), and prints nothing once setup is complete, so the wizard never re-triggers.
+
+**Called by:** the session-start hook, every conversation.
+
+**Reusable:** Yes.
+
+---
+
+### post-to-slack.sh
+Posts a message to a Slack channel via a Workflow Builder webhook. The single locked route for anything in this setup that posts to Slack: skills post through this script, never through the Slack API directly. Point it at your own webhook before use.
+
+**Usage:**
+```bash
+./post-to-slack.sh "message text"
+./post-to-slack.sh --blocks '<json array>'
+./post-to-slack.sh --fields '<json object>'
+```
+
+**Reusable:** Yes, any channel your webhook posts to.
+
+---
+
+### set_default_app.swift
+Sets the default application for a file type (UTI) on macOS, the same thing as Finder's "Get Info > Open with > Change All".
+
+**Usage:**
+```bash
+swift set_default_app.swift <UTI> <bundle-id>
+```
+
+**Reusable:** Yes.
+
+---
+
+### asana_test.py
+One-off test: confirms the Asana token works by creating a single throwaway task in your personal TEST board and reporting it back. Deletes nothing. Reads `~/.claude/asana-config.json`.
+
+**Usage:**
+```bash
+python3 asana_test.py
+```
+
+**Reusable:** Yes, run it whenever the Asana connection needs confirming.
 
 ---
 
