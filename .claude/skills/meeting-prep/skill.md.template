@@ -202,11 +202,13 @@ The lesson this step exists for: a prep built only from session activity reporte
 
   **Use the EAC brief format** below rather than the standard one, and gather from Step 2b.
 
-- **Internal or non-client meeting** (1:1 with your manager or anyone who can impact you, team sync, enablement, etc.): save to `Claude | Admin/Admin | Internal Meetings/INT_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
-  Internal meetings follow the same three-part structure as client accounts, using the `INT_` prefix:
-  - `INT_Meeting Prep/` — prep briefs (this skill's output)
-  - `INT_Processed Notes/` — cleaned-up notes after the meeting
-  - `INT_Source Notes/` — raw notes and recordings
+- **Internal or non-client meeting** (1:1 with your manager or anyone who can impact you, team sync, enablement, etc.): classify the scope first, same test as `process-internal`'s scope routing (does the meeting exist because of exactly one account, and would every decision in it be at home in that account's profile?).
+  - **Single-account internal meeting** (an account team sync, a TAM x Assist sync on one account, a build session): save to the account's own prep folder, `Claude | BoB/[NN] CB | [CLIENT]/CB_[CODE] | Meeting Notes/[CODE]_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
+  - **Multi-account or no-account internal meeting**: save to `Claude | Admin/Admin | Internal Meetings/INT_Meeting Prep/YYYY-MM-DD_[Meeting-Name]_Prep.md`
+    Internal meetings follow the same three-part structure as client accounts, using the `INT_` prefix:
+    - `INT_Meeting Prep/` — prep briefs (this skill's output)
+    - `INT_Processed Notes/` — cleaned-up notes after the meeting
+    - `INT_Source Notes/` — raw notes and recordings
 
 ## Technical Notes
 

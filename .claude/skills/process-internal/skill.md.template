@@ -1,6 +1,6 @@
 ---
 name: process-internal
-description: Process an internal (non-client) meeting transcript into clean notes, action items, and things you needs to be aware of. Updates the relevant context profile (per person or per forum).
+description: Process an internal (non-client) meeting transcript into clean notes, action items, and things you needs to be aware of. Single-account sessions save into that account's folder and update the account profile (plus the Asana card where a tracked initiative moved); multi-account and personal sessions save into the internal folder with the context profile, account facts still updating the right account profiles. No Slack post ever.
 user-invocable: true
 ---
 
@@ -8,7 +8,16 @@ user-invocable: true
 
 You are helping a Managed Services Consultant at Zendesk process transcripts from **internal** meetings: 1:1s with their manager, the APAC MSC team meeting, and ad-hoc sessions with anyone who can impact their work.
 
-These are NOT client meetings. There is no accounts-team Slack post and no Assist Engagement rating. The goal is clean notes, action items, a short "what you need to be aware of" list, and keeping a running profile of the recurring context.
+These are NOT client meetings. There is no accounts-team Slack post and no Assist Engagement rating, on either scope path below. The goal is clean notes, action items, a short "what you need to be aware of" list, and keeping the right profile current.
+
+## Scope routing: account-scoped vs shared (set 21 October 2026)
+
+**Every internal session is classified by scope before anything else.** The test is two questions: does the meeting exist because of exactly one account, and would every decision in it be at home in that account's profile? Two yes answers make it account-scoped.
+
+- **Single-account** (an account team sync, a TAM x Assist sync on one account, a build session): the transcript and the processed notes save into that account's folder, and Step 7 updates that account's profile rather than a context profile. Where a tracked Asana initiative moved, comment on its card (`asana_create.py comment`, behind a chat confirmation, same guardrail as `process-wip` Step 8).
+- **Multi-account or no-account** (manager 1:1s, the APAC MSC team meeting, a session covering two accounts): the transcript and the processed notes save into `Admin | Internal Meetings` as below, Step 7 updates the context profile, and account-specific facts also update the account profile each fact belongs to rather than being flagged only.
+
+No client was present on either path, so there is never a Slack post and never an Assist Engagement rating.
 
 ## When to use `harvest` instead
 
@@ -39,11 +48,11 @@ User will invoke with:
 
 If you asks for the **consultant standup** here, say that `harvest` is the better fit and why, then let her choose. She may still want notes for a particular session, and that is her call.
 
-you saves the transcript into `INT_Source Notes/` herself before invoking, the same way she does with client WIPs.
+The transcript is usually already in `INT_Source Notes/` (fetched from Drive by a previous run, or saved by hand). Where it is not, Step 1's Drive fallback chain fetches it.
 
 ## Folder Structure
 
-Base path: `[your base path]/Claude | Admin/Admin | Internal Meetings`
+Base path (multi-account and no-account sessions only; single-account sessions use the account's own folder, per scope routing above): `[your base path]/Claude | Admin/Admin | Internal Meetings`
 
 ```
 Admin | Internal Meetings/
@@ -55,7 +64,7 @@ Admin | Internal Meetings/
 
 ## Profiles: one per recurring context
 
-Profile the thing that has **continuity**, not the format of the meeting.
+Profile the thing that has **continuity**, not the format of the meeting. A single account's internal syncs do not create a context profile: the account profile is the target (scope routing above).
 
 - A 1:1 with a person (e.g. your manager) → profile keyed to that **person**: `INT_[Context] Profile.md`
 - A recurring **forum** where decisions land on you (e.g. the APAC MSC team meeting) → profile keyed to the **forum**
@@ -69,10 +78,22 @@ Do NOT keep one giant shared profile, and do NOT create a "me profile". Match th
 
 ### Step 1: Identify context and find transcript
 
-1. Resolve the argument to a context (e.g. "manager" → manager 1:1, "team" → APAC MSC team meeting).
-2. Look in `INT_Source Notes/` for the transcript.
-3. If a date was given, find the file starting `YYYY-MM-DD_*`. Otherwise take the most recent relevant file.
-4. Confirm with you: "Found transcript: [filename]. Process this one?"
+1. Resolve the argument to a context (e.g. "manager" → manager 1:1, "team" → APAC MSC team meeting, "[account] team sync" → account-scoped, that account).
+2. Classify the scope (account-scoped vs multi-account/no-account, per scope routing above). It decides where the transcript is found, where the notes save (Step 6) and which profile updates (Step 7).
+3. Look in `INT_Source Notes/` for the transcript, or the account's `[CODE]_Source Notes/` folder for an account-scoped session.
+4. If a date was given, find the file starting `YYYY-MM-DD_*`. Otherwise take the most recent relevant file.
+5. If nothing is in the source notes folder, fetch the transcript from Google Drive using the fallback chain below.
+6. Confirm: "Found transcript: [filename]. Process this one?"
+
+**The Drive fallback chain.** Google Meet transcripts live in Drive as "Notes by Gemini" documents rather than local files, and they are not saved by hand. Run this chain before reporting that no transcript exists:
+
+1. Search Drive with `gdrive_search` for the meeting's name (e.g. "Consultant Standup", the APAC MSC team meeting's title), sorted by recently modified. One search covers the Google Meets folder, the Meeting Scribe folder and anything shared with the user, so no folder paths are hard-coded.
+2. Take the newest result that is a Google Doc with the meeting's name ("Notes by Gemini"), not a shortcut, chat file or recording, and cross-check the date in the title against the meeting being processed.
+3. Read it with `gdrive_get_document`. A large doc returns an outline; call again with `section` set to the transcript heading and take the content from that.
+4. Save the transcript content into `INT_Source Notes/` (or the account's `[CODE]_Source Notes/` folder for an account-scoped session) as a dated `.txt`, matching the naming style the destination folder already uses. If a `.txt` for that date already exists, use it and save no second copy.
+5. If there is no notes doc but a recording exists, find the matching `.mp4` in the local Drive folder (`.../My Drive/Google Meets/`), transcribe it with `.claude/scripts/transcribe_audio.py`, and save the `.txt` into the source notes folder the same way. If the local file cannot be found, say so rather than transcribing a guess.
+
+**The saved copy is structural, not just tidy.** The `transcript-scanner` agent reads local file paths only and has no Drive access, so the skill fetches from Drive and hands the scanner the local file, and nothing downstream changes.
 
 ### Step 2: Read the transcript
 
@@ -234,10 +255,14 @@ Then ask: **"Approve? (yes/edit/cancel)"**
 
 ### Step 6: Save notes
 
-Filename: `YYYY-MM-DD_[Context]_Notes.md` (e.g. `2026-07-15_Manager_Notes.md`, `2026-07-15_Consultant-Standup_Notes.md`)
-Save to `INT_Processed Notes/`. Confirm: "✅ Notes saved: [filename]".
+Filename: `YYYY-MM-DD_[Context]_Notes.md` (e.g. `2026-07-15_Manager_Notes.md`, `2026-10-21_[CODE]_Internal-Account-Team-Sync_Notes.md`)
+Save to `INT_Processed Notes/`, or the account's `[CODE]_Processed Notes/` folder for an account-scoped session. Confirm: "✅ Notes saved: [filename]".
 
 ### Step 7: Update the context profile
+
+**Account-scoped sessions: this step targets the account profile instead.** Update the account profile (the ATTENTION REQUIRED block or the matching section, following that profile's own conventions) rather than any `INT_[Context] Profile.md`, and do not create a context profile for a single account's syncs. Where a tracked Asana initiative moved, comment on its card with `asana_create.py comment`, behind a chat confirmation. The account profile is the single source of truth, so its update conventions win over this step's template sections.
+
+The rest of this step applies to multi-account and no-account sessions, and account-specific facts from those sessions go into the account profile each fact belongs to rather than being flagged only (set 21 October 2026).
 
 Skip this step for ad-hoc meetings unless you asks.
 
@@ -280,7 +305,7 @@ Save, then confirm: "✅ Profile updated: INT_[Context] Profile.md" (or "Profile
 ═══════════════════════════════════════════
 ```
 
-If any "Relevant to you" item concerns one of you's clients, remind her she can route it into that client's profile or WIP.
+If any "Relevant to you" item concerns an account whose profile was not updated this run (an account named in passing on a no-account session), remind her she can route it into that account's profile or WIP.
 
 ## Profile Template (new context)
 
@@ -316,7 +341,7 @@ _Last updated: [date] (from [meeting-date] session)_
 - Never invent content, capture what the transcript actually says. Flag inferences as inferences, and ask you about ambiguous details at review rather than guessing. Do not search Slack or email to fill gaps.
 - This is internal, so there is NO accounts-team Slack post and NO Assist Engagement rating.
 - **No section restates another.** Decisions & Directions marks what changed, Key Points carry anything else that changes something, Action Items carry the owners, Relevant to You carries only what has no owner. `Summary` is optional and off by default. Length follows the session, so leave a section short or omit it rather than padding it (5 August 2026, tightened 12 August 2026).
-- Never auto-write internal-meeting content into a client account profile. Flag it for you instead.
+- Account profiles are updated directly from internal sessions on both scope paths, the account-scoped path making the account profile the primary target (set 21 October 2026, superseding the earlier flag-only rule). The firewall is narrower now, not gone: the `transcript-scanner` agent still never writes into a client profile, and candid internal reads stay factual and unattributed to a named colleague's error.
 
 ## Error Handling
 
