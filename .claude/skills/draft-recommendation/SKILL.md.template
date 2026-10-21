@@ -72,17 +72,19 @@ Wrap z3n's design assessment output in the six-section client-facing format:
 [One paragraph: when, gated on what.]
 ```
 
-**Section sizing.** Only include a section if it carries something the previous section did not. If a section would restate the one above, drop it. A one-paragraph answer is correct when the question is one paragraph.
+**Section sizing.** Only include a section if it carries something the previous section did not. If a section would restate the one above, drop it. No prose restating what a table already shows: the lead line carries the position, the table carries the facts. A one-paragraph answer is correct when the question is one paragraph.
 
-## Step 4: Apply you's writing style
+## Step 4: Apply the writing rules
 
-Read `.claude/PROSE_RULES.md` and apply it throughout. The rules that matter most here:
-- Australian English spelling
-- Simple, professional, warm, grounded. Complete, polished sentences.
-- No em-dashes or hyphens joining clauses. Use commas, full stops, brackets, or colons. Genuinely hyphenated words (follow-up, go-live) are fine.
-- No corporate buzzwords or filler.
-- Lead with the plain-language answer, detail underneath.
-- **No metaphors and no stock idioms.** Say what the thing does with a plain verb.
+Any prose drafted for the customer follows `.claude/PROSE_RULES.md`, without exception. Do not restate its rules here.
+
+The account-review drafting rules bind this doc too:
+
+- **Never present a guess in the same tone as a verified fact.** A z3n finding that is not verified is written as to-confirm in the doc, never as settled.
+- **Zendesk terminology checked against z3n at the point of writing**, every section that names a product feature. z3n is invoked once for the design (Step 2); the restatement into client language is where terminology drifts.
+- **Recommendations are positions, not configuration steps.** Build detail sits in the Technical Architect scoping doc, pointed at, not folded in.
+
+**Deep links to objects in the customer's instance** (a trigger, a schedule, a group the doc names as existing) follow the z3n knowledge file `knowledge/guides/admin-centre-deep-links.md`: URL shapes are per-instance and only verified shapes get linked, with the object named in the text carrying the link. Never restate the URL shapes here.
 
 ## Step 5: Draft and confirm
 
