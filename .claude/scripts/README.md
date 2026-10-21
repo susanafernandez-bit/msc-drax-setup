@@ -344,6 +344,65 @@ python3 milestone_hours.py export.xlsx
 
 ---
 
+### sf_milestone.py
+Shared Salesforce milestone helper: which milestone is current, per account. The single source of truth for milestone picking, used by hours_ledger.py and gather_dashboard.py.
+
+**Reusable:** Partially, Salesforce/Certinia milestone structure specific.
+
+---
+
+### refresh_salesforce_hours.py
+Refreshes the all-resources Salesforce hours exports from the live connection: submitted timecards per active account, matched by Salesforce Account ID (stable across renewals), filtered to Assist Core / Custom Assist so sibling services never fold into the package-hours figure.
+
+**Usage:**
+```bash
+python3 refresh_salesforce_hours.py
+```
+
+**Config:** `hours_ledger_config.json` (accounts, Salesforce IDs)
+
+**Called by:** the weekly data refresh (Monday cadence); hours-report and the dashboard read the exports.
+
+**Reusable:** Yes, with your accounts in the config.
+
+---
+
+### refresh_personal_utilisation.py
+Queries Certinia timecards for the one resource across all projects and writes the utilisation CSV (billable hours and % for the rolling window).
+
+**Called by:** the weekly data refresh; brief_utilisation.py reads the CSV.
+
+**Reusable:** Yes, with your resource ID in the config.
+
+---
+
+### brief_utilisation.py
+Emits the daily-brief utilisation line from the latest utilisation CSV: rolling 4-week billable %, leave-excluded, against the floor. Prints the blockquote line only when below floor, so the brief carries the figure only when it needs action.
+
+**Called by:** daily-brief, Step 1b-iii.
+
+**Reusable:** Yes, reads whatever refresh_personal_utilisation.py wrote.
+
+---
+
+### certinia_timecard.py
+Writes Saved-draft Certinia timecards from the weekly timesheet workbook. Preview by default; nothing touches Certinia until `--write` and the user approves. Refuses on its own: existing card Submitted/Approved, notes over 255 chars (never silently truncated), unresolvable project or milestone. Everything personal (resource ID, sf org alias, internal project names, non-account engagements, extra label aliases) lives in the `certinia_timecard` section of `hours_ledger_config.json`, never in the script.
+
+**Usage:**
+```bash
+python3 certinia_timecard.py --file Timesheet_...xlsx        # preview
+python3 certinia_timecard.py --write --only "Admin (2026)"   # one card first
+python3 certinia_timecard.py --write                        # all cards
+```
+
+**Called by:** weekly-timesheet skill, Step 7.
+
+**Reusable:** Yes, once the config section carries your own values.
+
+**Added:** 19 October 2026; config-driven and shipped to the repo 21 October 2026.
+
+---
+
 ## Presentation Decks
 
 ### zdeck.py
@@ -361,6 +420,33 @@ from zdeck import Deck, CORAL, HAIR, INK, LIME_BRIGHT, MID, PAPER, SLATE
 **IMPORTANT:** When asked to create or update a presentation deck, always find and update the existing `_build.py` script. Never recreate from scratch with raw python-pptx.
 
 **Reusable:** Yes, highly reusable for any Zendesk-branded deck.
+
+---
+
+## Portfolio Dashboard
+
+### gather_dashboard.py
+Gathers the portfolio dashboard snapshot into a JSON store: calendar hours per account, Salesforce milestone hours, Asana boards, the profile markers, and deliverables. Best-effort by design: a gather failure is a health-line bullet in the brief, not a failed morning.
+
+**Config:** `hours_ledger_config.json`, plus your own `dashboard_config.json` local registry.
+
+**Called by:** the end of every daily-brief run, or on demand for a rebuild.
+
+**Reusable:** Yes, with your accounts and dashboard registry.
+
+---
+
+### render_dashboard.py
+Renders the one-page HTML portfolio dashboard from the gathered store, styled by `dashboard_style.css`. Hours against the cap with pace and projection, instance splits for multi-instance accounts, Top risk, workstreams, tasks, deliverables, and the week's capacity.
+
+**Usage:**
+```bash
+python3 render_dashboard.py
+```
+
+**Called by:** the end of every daily-brief run, or on demand.
+
+**Reusable:** Yes, pairs with gather_dashboard.py.
 
 ---
 
@@ -420,6 +506,61 @@ Moves finished tasks from profiles to COMPLETED.md archive.
 
 ---
 
+### asana_create.py
+Creates Asana cards and posts dated comments on them, for the WIP flow's Asana step. No delete subcommand by design, and never call the Asana delete endpoint by any other means: deletion is irreversible and the board is client-facing.
+
+**Usage:**
+```bash
+python3 asana_create.py card <label> --name "..." [--assignee ...]
+python3 asana_create.py comment <label> --item-id <ID>-14 --text "..."
+```
+
+**Config:** `~/.claude/asana-config.json` (projects, ID fields)
+
+**Called by:** process-wip skill; gather_dashboard.py reads card tags.
+
+**Reusable:** Yes, with your Asana config.
+
+---
+
+### scaffold_account.py
+Phase 1 of adding a new account: the folder tree, the starter profile, the per-account summary skill from the shipped template, and the ledger config append. Prints the manual edits that need judgement as a checklist.
+
+**Usage:**
+```bash
+python3 scaffold_account.py            # prompts for the details
+python3 scaffold_account.py --code ABC --name "Acme" ...
+```
+
+**Called by:** scaffold-account skill.
+
+**Reusable:** Yes, account-agnostic by design.
+
+---
+
+### personalise.py
+The adoption swap: replaces the original consultant's six values (name, email, channels, home path, project path) across the shipped files so the setup reads as the adopter's. The original consultant never runs it.
+
+**Usage:**
+```bash
+python3 personalise.py
+```
+
+**Called by:** setup wizard (full-setup mode).
+
+**Reusable:** Yes, that is its whole purpose.
+
+---
+
+### date_anchor.py
+Session-start hook: prints the date anchor block (today, yesterday, the week, key upcoming dates) so every session starts from facts rather than weekday arithmetic.
+
+**Called by:** the session-start hook, every conversation.
+
+**Reusable:** Yes.
+
+---
+
 ## Configuration Files
 
 ### public_holidays.json
@@ -461,9 +602,9 @@ python3 detect_region.py
 ---
 
 ### hours_ledger_config.json
-Configuration for hours_ledger.py (accounts, Salesforce projects, calendar rules).
+Configuration for hours_ledger.py (accounts, Salesforce projects, calendar rules) and, under `certinia_timecard`, everything the timecard script needs (resource ID, sf org alias, internal project names, non-account engagements, extra label aliases).
 
-**Maintenance:** Update when accounts are added/removed from portfolio.
+**Maintenance:** Update when accounts are added/removed from portfolio. The shipped template carries placeholder values; fill in your own.
 
 ---
 

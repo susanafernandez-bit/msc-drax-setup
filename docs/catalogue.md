@@ -23,7 +23,7 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 | process-internal | Internal meeting transcript to notes and action items | the transcript-scanner agent |
 | process-eac | Expert Access session to customer-facing session notes | nothing outside itself, but the engagement folder structure |
 | session-recap | Post a customer-facing recap from processed WIP notes | the post-to-slack script, a Slack webhook configured |
-| weekly-timesheet | Timesheet CSV from the calendar for weekly submission | the scripts folder (calendar matching) |
+| weekly-timesheet | Two-tab timesheet workbook (xlsx) from the calendar for weekly submission, plus the Certinia timecard draft write: preview, approval gate, then Saved-draft cards | the scripts folder (calendar matching); the timecard step needs the Salesforce CLI and the certinia_timecard section of hours_ledger_config.json |
 | hours-report | Hours consumption report per account | the scripts folder, hours_ledger_config.json with your accounts |
 | scaffold-account | Add a new Assist account: folder tree, starter profile, per-account summary skill, ledger entry | the scripts folder (scaffold_account.py), hours_ledger_config.json |
 | harvest | Pull reusable product knowledge out of a source into the z3n knowledge base | the z3n knowledge base folder |
@@ -50,7 +50,7 @@ The `[code]-summary` skills (e.g. `acme-summary`) are per-account Slack summaris
 
 ## Scripts
 
-The scripts folder holds the engine: hours calculations, email aging, calendar matching, the brief build and its self-checks, PDF reading, slide building, Salesforce hours refresh (all-resources hours per account, plus your own utilisation, both querying through the Salesforce CLI), Asana card creation, and the configuration account review set: a Zendesk config and ticket pull, a compact config summariser with SLA logic audits, a workbook template builder with its populate script, and a branded .docx review document engine. The account review set needs a Zendesk API token for the instance under review and works standalone of the rest of the folder. If you borrow daily-brief, the dashboard or hours-report, you need most of this folder. If you borrow only standalone skills, you don't.
+The scripts folder holds the engine: hours calculations, email aging, calendar matching, the brief build and its self-checks, PDF reading, slide building, Salesforce hours refresh (all-resources hours per account, plus your own utilisation, both querying through the Salesforce CLI), the Certinia timecard draft write from the weekly workbook, Asana card creation, account scaffolding and the adoption personalise swap, and the configuration account review set: a Zendesk config and ticket pull, a compact config summariser with SLA logic audits, a workbook template builder with its populate script, and a branded .docx review document engine. The account review set needs a Zendesk API token for the instance under review and works standalone of the rest of the folder. If you borrow daily-brief, the dashboard or hours-report, you need most of this folder. If you borrow only standalone skills, you don't.
 
 ## The portfolio dashboard
 
