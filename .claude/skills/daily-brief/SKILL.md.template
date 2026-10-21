@@ -165,6 +165,8 @@ Pull today's calendar so the consultant can see how many real meetings they have
 
 Run `scaffold_brief.py` with the flags today needs, then fill in the bracketed blanks.
 
+**How the prose reads is a rule set of its own, and it is a fill-the-blank rule rather than background.** Read `.claude/PROSE_RULES.md` before filling any blank that takes a sentence. It is the single definition of the rules and the banned phrase list. Do not paraphrase it back into this file: a second copy here is one the next edit would leave stale.
+
 ```bash
 python3 .claude/scripts/scaffold_brief.py --hours expanded [--health-note] [--packs] [--utilisation ...]
 ```

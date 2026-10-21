@@ -52,6 +52,6 @@ Four standing rules live in `CLAUDE.md` under "Preferences for AI assistance" an
 
 **Adding a surface is one pointer line in that skill, next to where it writes.** Not a copy of the rules, and not buried mid-file: a pointer surrounded by prose loses to the prose around it.
 
-**Every skill created from 21 October 2026 onwards carries the pointer line as a build step, next to where it writes, and never restates the rules from this file.** `drax-health` check 9 greps the skills folder for the pointer, so a skill that lands without it is caught mechanically rather than by whoever remembers.
+**Every skill created from 21 October 2026 onwards carries the pointer line as a build step, next to where it writes, and never restates the rules from this file.** `drax-health` check 9 greps the live skills and the shipped templates for the pointer, so a skill or template that lands without it is caught mechanically rather than by whoever remembers.
 
 **Only the daily brief is mechanically tested** (`verify_brief.py` check 14, covering the banned phrases and two of the caps). Every other surface is held by judgement plus your review step. Whether that is enough is an open question for the prose-trim roadmap.

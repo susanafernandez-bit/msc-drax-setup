@@ -81,10 +81,11 @@ The daily brief's Step 2c decides whether an account is stale by reading `_Last 
 Any skill that writes output you or a client reads must point at `.claude/PROSE_RULES.md`, never restate its rules. A skill created without the pointer is a skill that quietly exempts itself, which is the failure that file exists for.
 
 - Check: `grep -L "PROSE_RULES" .claude/skills/*/skill.md` from the workspace root. Every live prose-writing skill should be absent from the output.
-- Allowed in the output, because they write no prose for you or a client: `menu`, `scaffold-account`, `weekly-timesheet` (CSV).
+- Check the shipped templates too: `grep -L "PROSE_RULES" .claude/skills/*/*.template`. Expected in the output, because they are not output prose: `menu`, `weekly-timesheet` (CSV) and `process-wip`'s `USAGE.md` (a usage doc). 🔴 any other template in the output: the fix is the one pointer line at the step the live file carries it.
+- Allowed in the live grep, because they write no prose for you or a client: `menu`, `scaffold-account`, `weekly-timesheet` (CSV).
 - Dormant summary skills for accounts that have left the portfolio appear in the output and are reported as a note, not a fault; `_template-account-summary` carries the pointer, so any future account skill starts wired.
 - 🔴 a live prose-writing skill in the output: name the skill; the fix is one pointer line next to where it writes.
-- Added 21 October 2026, the day the wiring was completed across the live skills.
+- Added 21 October 2026, the day the wiring was completed across the live skills, and extended to the templates the same day.
 
 ## Report format
 
@@ -104,7 +105,7 @@ Overall: [🟢 Healthy / 🟡 Attention / 🔴 Action needed]
 | Output files fresh | [🟢/🟡/🔴] | [last modified] |
 | Channel registry | [🟢/🟡/🔴] | [N of N IDs resolved] |
 | Profile staleness markers | [🟢/🔴] | [N of N profiles readable] |
-| Prose-rule wiring | [🟢/🔴] | [N of N live prose-writing skills carry the pointer] |
+| Prose-rule wiring | [🟢/🔴] | [N of N live skills and shipped templates carry the pointer] |
 
 **Action needed:** [only the 🔴/🟡 items, with the exact fix for each. If all 🟢, say "Nothing — Drax is healthy."]
 ```
