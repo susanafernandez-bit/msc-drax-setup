@@ -8,19 +8,19 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 
 | Skill | What it does |
 |---|---|
-| meeting-prep | Pre-meeting brief from the account profile and transcript |
+| meeting-prep | Pre-meeting brief from the account profile and transcript, for client meetings and internal ones |
 | draft-email | Create an email draft in Apple Mail from a WIP recap or a prompt |
 | draft-recommendation | Client-facing recommendation doc from a problem and the account profile |
 | hours-check | A pull tool: where does the month land against the account's Assist package cap if I commit to this work |
 | menu | Show all available skills and pick one to run |
-| drax-health | Self-check for silent failures: MCP auth, scheduled brief, Slack token, output freshness |
+| drax-health | Self-check for silent failures: MCP auth, the scheduled brief job, Slack token expiry, output freshness, channel registry, profile staleness markers, and the prose-rule wiring across live skills and shipped templates |
 
 ## Skills that need a little
 
 | Skill | What it does | Needs |
 |---|---|---|
 | process-wip | WIP transcript to notes, Slack post, action items, profile update, dashboard markers and Asana card tags | the slack-scanner agent, the post-to-slack script, a Slack webhook configured, Asana (asana_create.py + your Asana config) for the card tags |
-| process-internal | Internal meeting transcript to notes and action items | the transcript-scanner agent |
+| process-internal | Internal meeting transcript to notes and action items. Account-scoped sessions (one account, every decision at home in its profile) save into that account's folder and update its profile; multi-account and personal sessions save to the internal folder | the transcript-scanner agent |
 | process-eac | Expert Access session to customer-facing session notes | nothing outside itself, but the engagement folder structure |
 | session-recap | Post a customer-facing recap from processed WIP notes | the post-to-slack script, a Slack webhook configured |
 | weekly-timesheet | Two-tab timesheet workbook (xlsx) from the calendar for weekly submission, plus the Certinia timecard draft write: preview, approval gate, then Saved-draft cards | the scripts folder (calendar matching); the timecard step needs the Salesforce CLI and the certinia_timecard section of hours_ledger_config.json |
@@ -33,12 +33,16 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 | Skill | What it does | Needs |
 |---|---|---|
 | daily-brief | Morning dashboard: email triage, Slack monitoring, calendar, hours, product radar, staleness flags, task list, portfolio dashboard rebuild | the scripts folder (about 40 scripts), Slack, Google Calendar, Apple Mail, the product-radar-scanner agent for the radar leg. The automatic 8:45am run needs the scheduled job. This is closer to half the setup than a single skill |
-| z3n | Zendesk configuration advice, reads the help centre and developer docs | the z2-help-center MCP. The knowledge base is deliberately not shared: one starter example ships with the repo, and you build your own from your account work with /harvest |
+| z3n | Zendesk configuration advice, design assessments and build checks, account-aware when you name an account. Reads the Help Centre (via the z2 MCP), the developer docs, the Zendesk community, practitioner newsletters, your internal Confluence, #ask Slack channels, and its own knowledge base of confirmed limits and tested workarounds | the z2-help-center MCP. #ask channels need the Slack MCP and Confluence needs the Atlassian MCP; both are optional, and it answers with fewer sources rather than failing without them. The knowledge base is deliberately not shared: one starter example ships with the repo, and you build your own from your account work with /harvest |
 | check-mail | Triage unread email by priority and flag items needing response | Apple Mail set up with your Zendesk account |
 
 ## Per-account skills (build your own)
 
 The `[code]-summary` skills (e.g. `acme-summary`) are per-account Slack summarisers, one per account. They are not in the repo. You create your own with `/scaffold-account` when an account lands, from the `_template-account-summary` template.
+
+## Adoption skills
+
+`setup` and `personalise` are part of the pickup flow rather than pieces you borrow. `/setup` is the wizard itself, full or borrow mode, and it reads this catalogue. `/personalise` swaps the original consultant's name, email and channels for yours. They ship with the repo and you get them by definition when you pick anything up, which is why they are not in the tables above.
 
 ## Agents
 

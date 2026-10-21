@@ -16,9 +16,9 @@ This is not a product. It is one consultant's working setup, shared so other MSC
 
 | Area | What |
 |------|------|
-| `.claude/skills/` | The skills that do the work: daily-brief, process-wip, process-eac, process-internal, session-recap, meeting-prep, harvest, hours-check, hours-report, weekly-timesheet, draft-email, draft-recommendation, drax-health, menu, z3n, check-mail |
+| `.claude/skills/` | The skills that do the work: daily-brief, process-wip, process-eac, process-internal, session-recap, meeting-prep, harvest, hours-check, hours-report, weekly-timesheet, draft-email, draft-recommendation, drax-health, menu, z3n, check-mail, scaffold-account (add an account when one lands), plus the adoption skills setup and personalise |
 | `.claude/agents/` | Subagents: slack-scanner, transcript-scanner, product-radar-scanner |
-| `.claude/scripts/` | The engine: hours, email aging, calendar matching, brief build and self-check, PDF reading, slide building, Salesforce hours refresh, Asana |
+| `.claude/scripts/` | The engine: hours, email aging, calendar matching, brief build and self-check, PDF reading, slide building, Salesforce hours refresh, Asana, the portfolio dashboard, the Certinia timecard draft write, and the configuration account review set |
 | `.claude/DRAX_CONFIG.md` | The capability index. Read it to know what exists |
 | `CLAUDE.md` | The working instructions (yours, once you fill in the template) |
 
