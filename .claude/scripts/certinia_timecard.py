@@ -47,14 +47,17 @@ TIMESHEET_DIRS = sorted((SCRIPTS_DIR.parents[1] / "Claude | Admin")
                         .glob("* | Timesheet Entries"))
 LEDGER_CONFIG = SCRIPTS_DIR / "hours_ledger_config.json"
 
-# Everything personal lives in the gitignored ledger config, never here: the
-# resource ID, the sf org alias, the internal project names, engagements that
-# are not owned accounts, and the label-to-code alias map (built from the
-# config's own account table). An adopter's config carries their own values.
+# Everything personal lives in the gitignored configs, never here: the
+# Salesforce resource ID in .claude/.consultant under sf_contact_id (the same
+# home every other Salesforce query reads), and in the ledger config's
+# certinia_timecard section the sf org alias, the internal project names,
+# engagements that are not owned accounts, and the label-to-code alias map
+# (built from the config's own account table). An adopter's configs carry
+# their own values.
 _LEDGER_CFG = json.loads(LEDGER_CONFIG.read_text(encoding="utf-8"))
 _TC = _LEDGER_CFG.get("certinia_timecard", {})
-
-RESOURCE_ID = _TC.get("resource_id", "")
+RESOURCE_ID = json.loads((SCRIPTS_DIR.parent / ".consultant")
+                         .read_text(encoding="utf-8")).get("sf_contact_id", "")
 TARGET_ORG = _TC.get("sf_org_alias", "prod")
 INTERNAL_PROJECT_MAP = _TC.get("internal_projects", {})
 INTERNAL_PROJECTS = list(INTERNAL_PROJECT_MAP.values())
@@ -626,6 +629,10 @@ def main():
         if not files:
             sys.exit("❌ no Timesheet_*.xlsx found")
         path = files[-1]
+
+    if not RESOURCE_ID:
+        sys.exit("❌ no sf_contact_id in .claude/.consultant; the wizard's "
+                 "consultant step writes it")
 
     week_sunday, summary, events = parse_workbook(path)
     cards, flags = build_cards(week_sunday, summary, events)

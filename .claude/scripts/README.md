@@ -386,7 +386,7 @@ Emits the daily-brief utilisation line from the latest utilisation CSV: rolling 
 ---
 
 ### certinia_timecard.py
-Writes Saved-draft Certinia timecards from the weekly timesheet workbook. Preview by default; nothing touches Certinia until `--write` and the user approves. Refuses on its own: existing card Submitted/Approved, notes over 255 chars (never silently truncated), unresolvable project or milestone. Everything personal (resource ID, sf org alias, internal project names, non-account engagements, extra label aliases) lives in the `certinia_timecard` section of `hours_ledger_config.json`, never in the script.
+Writes Saved-draft Certinia timecards from the weekly timesheet workbook. Preview by default; nothing touches Certinia until `--write` and the user approves. Refuses on its own: existing card Submitted/Approved, notes over 255 chars (never silently truncated), unresolvable project or milestone. Everything personal lives in the gitignored configs, never in the script: the Salesforce resource ID in `.claude/.consultant` under `sf_contact_id` (the home every other Salesforce query reads), and the rest in the `certinia_timecard` section of `hours_ledger_config.json`.
 
 **Usage:**
 ```bash
@@ -602,7 +602,7 @@ python3 detect_region.py
 ---
 
 ### hours_ledger_config.json
-Configuration for hours_ledger.py (accounts, Salesforce projects, calendar rules) and, under `certinia_timecard`, everything the timecard script needs (resource ID, sf org alias, internal project names, non-account engagements, extra label aliases).
+Configuration for hours_ledger.py (accounts, Salesforce projects, calendar rules) and, under `certinia_timecard`, most of what the timecard script needs (sf org alias, internal project names, non-account engagements, extra label aliases; the Salesforce resource ID lives in `.claude/.consultant` under `sf_contact_id`).
 
 **Maintenance:** Update when accounts are added/removed from portfolio. The shipped template carries placeholder values; fill in your own.
 

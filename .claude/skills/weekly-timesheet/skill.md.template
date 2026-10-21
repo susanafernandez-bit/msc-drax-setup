@@ -172,7 +172,7 @@ Write **only the `.xlsx`** — do not also emit a CSV.
 
 ### 7. Certinia Timecard Draft (preview, then write on approval)
 
-After the workbook is saved, offer the Certinia draft write. The script is `.claude/scripts/certinia_timecard.py`. It reads the workbook, resolves projects and milestones from Certinia at write time, and builds one card per project. It reads everything personal (resource ID, internal project names, non-account engagements, extra label aliases) from the `certinia_timecard` section of `.claude/scripts/hours_ledger_config.json`, so that section must be filled in first.
+After the workbook is saved, offer the Certinia draft write. The script is `.claude/scripts/certinia_timecard.py`. It reads the workbook, resolves projects and milestones from Certinia at write time, and builds one card per project. It reads everything personal from the gitignored configs, never from itself: the Salesforce resource ID from `sf_contact_id` in `.claude/.consultant`, and the sf org alias, internal project names, non-account engagements and extra label aliases from the `certinia_timecard` section of `.claude/scripts/hours_ledger_config.json`. Both are wizard steps, so both are filled in before this skill runs.
 
 **The approval gate is absolute: nothing touches Certinia until the user says yes to the preview.**
 

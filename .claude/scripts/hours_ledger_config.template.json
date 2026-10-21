@@ -139,9 +139,11 @@
   "certinia_timecard": {
     "_comment": [
       "Timecard draft write (certinia_timecard.py). Fill these with your own",
+      "values; nothing personal ships in the script itself. The Salesforce",
+      "resource ID is not here: it lives in .claude/.consultant under",
+      "sf_contact_id, the same home every other Salesforce query reads.",
+      "sf_org_alias: the sf CLI alias you query with (default 'prod').",
       "values; nothing personal ships in the script itself.",
-      "resource_id: your Salesforce user ID (the resource the timecards belong to).",
-      "sf_org_alias: the sf CLI alias you query with.",
       "internal_projects: your internal Certinia project names, keyed by the",
       "timesheet workbook's category code (A/IM/IP/T).",
       "extra_engagements: work billed to a Certinia project that is not one of",
@@ -151,7 +153,6 @@
       "client_aliases_extra: timesheet label variants not covered by each",
       "account's names/aliases lists (former client names, odd spellings)."
     ],
-    "resource_id": "",
     "sf_org_alias": "prod",
     "internal_projects": {
       "A": "Admin (2026)",
