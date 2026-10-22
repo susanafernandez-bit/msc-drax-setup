@@ -34,7 +34,7 @@ CLAUDE.md
 # The BoB tree is personal (accounts, profiles, registers); the account-review
 # rulebook and doc template are generic methodology and ship (no account data).
 Claude | BoB/*
-!Claude | BoB/ACCOUNT-REVIEW-METHOD.md
+!Claude | BoB/ACCOUNT-REVIEW-METHOD.md.template
 !Claude | BoB/TEMPLATE_Configuration-Review.md
 Claude | Admin/
 Claude | EAC/
