@@ -82,6 +82,7 @@ Copy each `.template` file to its real filename:
 - `.claude/skills/session-recap/SKILL.md.template` → `.claude/skills/session-recap/SKILL.md` (generic recap procedure; the live one is gitignored)
 - `.claude/skills/meeting-prep/skill.md.template` → `.claude/skills/meeting-prep/skill.md` (generic prep procedure; the live one is gitignored)
 - `.claude/skills/z3n/skill.md.template` → `.claude/skills/z3n/skill.md` (generic Zendesk consulting procedure; the live one is gitignored so your portfolio and account paths stay private)
+- `.claude/skills/account-review/skill.md.template` → `.claude/skills/account-review/skill.md` (generic account-review procedure; the live one is gitignored)
 - `.claude/skills/harvest/skill.md.template` → `.claude/skills/harvest/skill.md` (generic harvest procedure; the live one is gitignored)
 - `.claude/skills/hours-report/skill.md.template` → `.claude/skills/hours-report/skill.md` (generic hours-report procedure; the live one is gitignored so your account list stays private)
 - `.claude/skills/hours-check/SKILL.md.template` → `.claude/skills/hours-check/SKILL.md` (generic hours-check procedure; the live one is gitignored)
