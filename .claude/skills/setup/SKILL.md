@@ -96,6 +96,7 @@ Copy each `.template` file to its real filename:
 - `.claude/agents/product-radar-scanner.md.template` → `.claude/agents/product-radar-scanner.md` (the product-radar reader; the daily brief's radar step depends on it)
 - `hours_ledger_config.template.json` → `hours_ledger_config.json`
 - `public_holidays.json.template` → `public_holidays.json` (region holiday list; filled by the next step)
+- `dashboard_config.json.template` → `dashboard_config.json` (the portfolio dashboard's account registry; they fill in their own accounts, one entry per account, the placeholder entries show each field)
 - `slack-webhook-config.template.json` → `slack-webhook-config.json`
 - `settings.template.json` → `settings.local.json`
 

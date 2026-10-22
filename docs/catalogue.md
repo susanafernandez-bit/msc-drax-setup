@@ -59,7 +59,7 @@ The scripts folder holds the engine: hours calculations, email aging, calendar m
 
 ## The portfolio dashboard
 
-`gather_dashboard.py` + `render_dashboard.py` + `dashboard_style.css` build a one-page HTML view of the whole book: hours against the cap with pace and projection, Top risk, workstreams, tasks, ARR and Assist term off Salesforce, deliverables, and your own capacity for the week. Needs: the scripts folder, the Salesforce CLI with your account IDs in hours_ledger_config.json, account profiles carrying the seven dashboard markers (process-wip keeps them fresh), Asana for the card links, and your own `dashboard_config.json` registry, which is not yet templated in the repo, so ask the person who shared this with you for the shape.
+`gather_dashboard.py` + `render_dashboard.py` + `dashboard_style.css` build a one-page HTML view of the whole book: hours against the cap with pace and projection, Top risk, workstreams, tasks, ARR and Assist term off Salesforce, deliverables, and your own capacity for the week. Needs: the scripts folder, the Salesforce CLI with your account IDs in hours_ledger_config.json, account profiles carrying the seven dashboard markers (process-wip keeps them fresh), Asana for the card links, and your own `dashboard_config.json` registry, which the setup step materialises from its template: fill in your accounts, one entry per account, with the placeholder entries showing each field.
 
 ## After you borrow
 
