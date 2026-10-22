@@ -227,6 +227,22 @@ Shared rendering engine for the final styled configuration-review .docx, the doc
 
 ---
 
+### build_config_review.py
+The generic configuration-review HTML/PDF builder, the shipped template an account's `build_review.py` is copied from. Convert the settled markdown draft to the styled HTML (title page, table of contents from the heading anchors, section-reference links, the print CSS with the Chrome-headless page-break rules), and with `--pdf` run `html_to_pdf.sh` for the final PDF. The Supporting documents block in the Overview is injected at the HTML step from the two Drive-link variables (`WORKBOOK_URL`, `REPORTS_URL`), only once both are set; the markdown never carries it.
+
+Set the account constants at the top (display name, account code, month, the customer folder once it exists), and never rebuild the CSS: it is the shipped structure from the production reviews. Needs Python `markdown` with the `toc` extension.
+
+**Usage:**
+```bash
+cp .claude/scripts/build_config_review.py <review folder>/build_review.py   # then set the constants
+python3 build_review.py           # HTML only
+python3 build_review.py --pdf     # HTML + PDF
+```
+
+**Reusable:** Yes, the template; the copied per-review script stays local with the account's constants.
+
+---
+
 ## Brief Automation
 
 ### email_age.py
