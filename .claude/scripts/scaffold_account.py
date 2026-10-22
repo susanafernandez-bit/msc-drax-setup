@@ -116,6 +116,13 @@ _First session pending. Replace this block after the first WIP: one icon, one wh
 
 ## 3. Specific Preferences & Rules
 
+**Z2 ticket search keys** (fill in at the handover; the lookup method is in the scaffold's manual checklist):
+
+- Production org: [not yet known] (numeric ID, plus the `subdomain.zendesk.com-accountID` name)
+- Secondary orgs the account's tickets sit under, if any: [not yet known]
+- Primary admin requester: [not yet known] (name or email)
+- Search method: run `organization:<org id> <keyword>` and `requester:<admin email or domain> <keyword>` in parallel. Tickets do not always sit under the production org, and the requester-domain search is what finds those
+
 * **Terminology:** [not yet known]
 * **Timezone:** [not yet known]
 * **How they contact Assist:** [not yet known]
@@ -392,6 +399,11 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
         rows.append(("Salesforce project name",
                      f"Confirm the legal-entity project string for {code} is '{entity}'. "
                      f"A customer can have two projects; never derive from a pattern."))
+    rows.append(("Account profile Section 3 (Z2 ticket search keys)",
+                 "Look up the client's Zendesk (Z2) org record and fill in the block. Search organizations by name; "
+                 "where several same-named records come back (most usually deleted or merged, and nothing marks the live one), "
+                 "take a ticket known to belong to the client, read its organization_id, and confirm by matching the org's "
+                 "Salesforce Account ID field against the Salesforce account ID. Record the primary admin requester too."))
     return rows
 
 
