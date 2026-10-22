@@ -1,0 +1,82 @@
+# Deliverables Ledger
+
+> The measured deliverables from CLAUDE.md ("What I'm accountable for"). The daily brief reads this file to decide whether to raise something, so **a deliverable is only done when it is ticked here**.
+>
+> **Why a ledger and not inference**: these land in systems Drax cannot see, such as the account management spreadsheet, the learning system and Asana. A drafted file on this filesystem proves a draft exists, not that anything was submitted. The tick is the only reliable signal.
+>
+> **How to use it**: put the date in the cell when you submit. The brief goes quiet on anything with a date, and keeps raising anything without one past its due date.
+>
+> **Maintained by**: you, by hand. The `daily-brief` skill only reads it.
+
+---
+
+## Account health notes
+
+Due the **first Friday after month end**, every account. Required for any account that is not green. Written in `Health Notes/YYYY-QN.md`, then submitted into your team's account management system.
+
+| Month | Due | [CODE] | [CODE] | Submitted |
+|---|---|---|---|---|
+| [Month YYYY] | [Fri date] | [date ticked, or n/a] | | |
+
+- Mark a month `n/a` when you did not hold the account: an empty cell is read as outstanding and raised every morning.
+- A new account joins from its first full month, and its first entry is a baseline, since there is no previous cell to write against.
+- Keep the column of an account you handed over for the month you held it, and mark the months after `n/a`. Deleting the column would make the outstanding obligation invisible.
+
+## Value Playback (Assist Business Review) and the monthly pack
+
+**Run this monthly and roll up.** The monthly pack is the unit of work, and the quarterly Value Playback is assembled from three of them. Never plan from a "2x annually" compliance floor, which under-calls the work by half.
+
+| Horizon | What it actually is |
+|---|---|
+| Monthly | The unit of work: activity report plus hours consumption for the CSM's monthly account meeting |
+| Quarterly | The Value Playback, assembled from three monthly packs |
+| Half-year | A counter on the scorecard that looks after itself |
+
+### Monthly pack tracker
+
+**Due**: whichever is earlier, the account's monthly review or the first Friday after month end.
+
+| Month covered | [CODE] | [CODE] | Due (no review booked) |
+|---|---|---|---|
+| [Month YYYY] | [delivered date / not built / n/a] | | [Fri date] |
+
+**The deliverable is yours, the meeting slot is the CSM's.** Waiting for a CSM to book something is how an account reaches zero recorded playbacks. The reminder fires on the month whether or not a review is scheduled, and where none is booked, asking the CSM for a slot is the next action, not building a deck for nobody.
+
+**Drax never auto-creates a pack or a slide.** The brief raises that a pack is due and nothing more. Generating one happens only when asked, and the preview is reviewed before anything is finalised.
+
+### Format
+
+[Fill in your chosen format and the build scripts it reuses. If you have none yet, agree the format on one account before building for the book.]
+
+## Hours consumption
+
+Monthly. Present the consumption chart to the customer only at **60% utilisation or above**. Below that, the action is to work with the account team on engagement rather than just reporting the number.
+
+| Month | [CODE] | [CODE] |
+|---|---|---|
+| [Month YYYY] | | |
+
+## Asana Assist Initiatives Board
+
+Weekly upkeep, monthly reprioritisation. The record of all Assist work delivered, feeds the Value Playback directly, and gives the customer visibility.
+
+| Week beginning | Upkeep done | Monthly reprioritisation |
+|---|---|---|
+
+## Assigned AI training
+
+Monthly, 100% completion.
+
+| Month | Done |
+|---|---|
+
+## QPR prep and development goals
+
+Quarterly, 100%.
+
+| Quarter | Prep done | Goals set |
+|---|---|---|
+
+---
+
+*Last updated: [date and one line on what changed].*

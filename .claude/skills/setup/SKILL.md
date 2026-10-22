@@ -68,6 +68,9 @@ Do not offer a skip. These are four small files with no account or system change
 
 Copy each `.template` file to its real filename:
 - `CLAUDE.md.template` → `CLAUDE.md`
+- `Claude | Admin/slack-channels.md.template` → `Claude | Admin/slack-channels.md` (the channel registry; the daily brief and every summary skill read it. One row per monitored channel. `/scaffold-account` prints the row to add for each new account)
+- `Claude | Admin/DELIVERABLES.md.template` → `Claude | Admin/DELIVERABLES.md` (the deliverables ledger; the brief raises anything without a date in it. One column per account)
+- `Claude | Admin/client-interests.md.template` → `Claude | Admin/client-interests.md` (the product radar's interest map. One row per account)
 - `PROSE_RULES.md.template` → `PROSE_RULES.md` (generic rules; keep as-is or tailor)
 - `DRAX_CONFIG.md.template` → `DRAX_CONFIG.md` (generic capability index; keep as-is or tailor)
 - `.consultant.template` → `.consultant` (fill in your email, Certinia resource name and Salesforce Contact ID)

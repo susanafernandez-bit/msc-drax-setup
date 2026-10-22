@@ -370,11 +370,11 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
         (".claude/scripts/hours_ledger_config.json",
          f"Fill in salesforce_account_id for {code} (find it with: sf data query --query \"SELECT Id, Name FROM Account WHERE Name LIKE '%<partial>%'\" --target-org prod). "
          f"profile_path is already set."),
-        ("First account only: the Claude | Admin/ registry files",
-         "slack-channels.md, DELIVERABLES.md, client-interests.md, bob.md, Health Notes/ and the "
-         "agent roadmap (if kept) have no shipped templates. On a fresh clone create each at its "
-         "first row rather than expecting it to exist. The registry-driven skills "
-         "(daily-brief, the summary skills) fail without slack-channels.md."),
+        ("First account only: files without shipped templates",
+         "The setup wizard materialises slack-channels.md, DELIVERABLES.md and client-interests.md "
+         "from their templates, so those exist from day one. Health Notes/ and the agent roadmap "
+         "(if kept) have no templates: create the quarter file at its first entry and the roadmap "
+         "at its first build rather than expecting either to exist."),
         ("Claude | Admin/slack-channels.md",
          f"Add one row: channel #{channel_name} (ID {channel_id}), type client, "
          f"output path {folder}/CB_{code} | Profile/Slack Summaries"),
@@ -415,7 +415,6 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
          f"new-account caveat paragraph stating which entitlements are confirmed and which "
          f"are not, so feature answers never assume an unpurchased product."),
         (".claude/DRAX_CONFIG.md (2 spots)", f"Add {code} where accounts are listed."),
-        ("Claude | Admin/bob.md", f"Add {code} if it holds an account list."),
         (".claude/agent-roadmap.md, if kept (count sweep)",
          "Sweep prose for hard-coded portfolio counts ('four accounts', skill lists). Nothing "
          "checks it. The roadmap does not ship, so a fresh clone has no file to sweep."),

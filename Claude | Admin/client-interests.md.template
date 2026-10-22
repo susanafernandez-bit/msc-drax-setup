@@ -1,0 +1,27 @@
+# Client Interest Map
+
+> Used by the daily brief's **Product Update Radar** to match Zendesk/product announcements to the clients who care.
+> Seeded from the account profiles when an account is added. **Keep this current**: when a client's roadmap shifts (new project, project closed), update their row so matching stays accurate. Matching is keyword-based against the "Themes" column plus the free-text notes.
+> An account leaving the portfolio gets its row removed, which stops the radar matching it: an update matched to an account you no longer hold reads as work for you.
+
+---
+
+## Match themes by client
+
+| Client | Themes / keywords | Why it matters (context for framing) |
+|--------|-------------------|--------------------------------------|
+| **[Client name] ([CODE])** | [Purchased and actively worked-on first, then being evaluated, then relevant-but-gated. A theme is something a product announcement can land on: a live workstream, a product they own, a migration in flight, a named roadmap item] | [The account's position in one dense block: the strategic driver, commercial gates (what is purchased versus not), the hard external deadlines, who the decision-maker is, and anything that changes how an update should be framed rather than merely relayed] |
+
+---
+
+## Matching rules (for the brief)
+
+- **Sources watched**: [fill in your product update sender addresses. Extend if new update senders appear.]
+- **One update can match multiple clients**: list all that apply, most-relevant first.
+- **Rank relevance**: 🔥 High = update maps to a client's *active* workstream or named roadmap item; 📌 Medium = maps to a theme they're evaluating or watching; ⚪ Low = tangential.
+- **Always suggest a move**: share with client / read for own prep / note only. Frame "why" using the context column so it's ready to action.
+- **No match** = don't force one. If an update matches no client, leave it in the normal FYI bucket.
+
+---
+
+*Seeded [date] from account profiles. Refresh rows when roadmaps change.*

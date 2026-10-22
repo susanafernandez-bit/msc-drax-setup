@@ -36,7 +36,14 @@ CLAUDE.md
 Claude | BoB/*
 !Claude | BoB/ACCOUNT-REVIEW-METHOD.md.template
 !Claude | BoB/TEMPLATE_Configuration-Review.md
-Claude | Admin/
+# The Admin tree is personal (briefs, ledgers with real client columns, notes);
+# the three registry templates are generic and ship. Star, not trailing slash,
+# so the ! exceptions below can work: git cannot re-include a file under an
+# excluded directory.
+Claude | Admin/*
+!Claude | Admin/slack-channels.md.template
+!Claude | Admin/DELIVERABLES.md.template
+!Claude | Admin/client-interests.md.template
 Claude | EAC/
 Claude | About-Me/
 
