@@ -20,6 +20,7 @@ This is not a product. It is one consultant's working setup, shared so other MSC
 | `.claude/agents/` | Subagents: slack-scanner, transcript-scanner, product-radar-scanner |
 | `.claude/scripts/` | The engine: hours, email aging, calendar matching, brief build and self-check, PDF reading, slide building, Salesforce hours refresh, Asana, the portfolio dashboard, the Certinia timecard draft write, and the configuration account review set |
 | `.claude/DRAX_CONFIG.md` | The capability index. Read it to know what exists |
+| `Claude \| Admin/` | The three registries the skills read, shipped as templates: the Slack channel registry, the deliverables ledger, the client interest map |
 | `CLAUDE.md` | The working instructions (yours, once you fill in the template) |
 
 ## What is not in it (yours to fill in)

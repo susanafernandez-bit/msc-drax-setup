@@ -25,7 +25,7 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 | session-recap | Post a customer-facing recap from processed WIP notes | the post-to-slack script, a Slack webhook configured |
 | weekly-timesheet | Two-tab timesheet workbook (xlsx) from the calendar for weekly submission, plus the Certinia timecard draft write: preview, approval gate, then Saved-draft cards | the scripts folder (calendar matching); the timecard step needs the Salesforce CLI and the certinia_timecard section of hours_ledger_config.json |
 | hours-report | Hours consumption report per account | the scripts folder, hours_ledger_config.json with your accounts |
-| scaffold-account | Add a new Assist account: folder tree, starter profile, per-account summary skill, ledger entry | the scripts folder (scaffold_account.py), hours_ledger_config.json |
+| scaffold-account | Add a new Assist account: folder tree, starter profile (with a Z2 ticket search keys block to fill in), per-account summary skill, ledger entry, and a printed checklist of the manual edits, including how to look up the account's Zendesk org record | the scripts folder (scaffold_account.py), hours_ledger_config.json |
 | harvest | Pull reusable product knowledge out of a source into the z3n knowledge base | the z3n knowledge base folder |
 
 ## Skills that bring a lot
@@ -63,4 +63,4 @@ The scripts folder holds the engine: hours calculations, email aging, calendar m
 
 ## After you borrow
 
-Pieces you copy will reference the original consultant's name, channels and project path. The wizard offers to swap those for yours within just the borrowed files. You'll also want to point any Slack-posting skill at your own channel, and create a `slack-channels.md` with your own channels if you borrow something that reads it.
+Pieces you copy will reference the original consultant's name, channels and project path. The wizard offers to swap those for yours within just the borrowed files. You'll also want to point any Slack-posting skill at your own channel, and materialise the registry templates if you borrow something that reads them: `Claude | Admin/slack-channels.md.template` (the channel registry, read by the daily brief and the summary skills), `DELIVERABLES.md.template` (the deliverables ledger, read by the brief) and `client-interests.md.template` (the radar's interest map). Each becomes the real file with your own rows filled in.
