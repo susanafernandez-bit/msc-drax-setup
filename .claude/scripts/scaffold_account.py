@@ -194,7 +194,9 @@ _None yet._
 
 ---
 
-_Last major profile update: {today}_
+_Last major profile update: {today_written}_
+
+_Product announcements checked: never (account added {today_written})._
 """
 
 LATEST_TEMPLATE = """# {name} Slack Summaries - Latest Updates
@@ -240,6 +242,9 @@ def build_phase1(folder_num, name, code, dry):
     base, dirs = folder_tree(folder_num, name, code)
     today = date.today().isoformat()
     quarter = f"{today[:4]}-Q{(int(today[5:7]) - 1) // 3 + 1}"
+    # The staleness check reads the profile marker and wants a written-out
+    # date, not an ISO one; an ISO date in the marker fails check 8.
+    today_written = date.fromisoformat(today).strftime("%d %B %Y").lstrip("0")
     actions = []
 
     for d in dirs:
@@ -256,7 +261,7 @@ def build_phase1(folder_num, name, code, dry):
     files = [
         (latest, LATEST_TEMPLATE.format(name=name)),
         (archive, ARCHIVE_TEMPLATE.format(name=name)),
-        (profile, PROFILE_TEMPLATE.format(name=name, code=code, today=today, quarter=quarter)),
+        (profile, PROFILE_TEMPLATE.format(name=name, code=code, today=today, today_written=today_written, quarter=quarter)),
     ]
     for path, content in files:
         actions.append(f"write  {path.relative_to(ROOT)}")
@@ -365,35 +370,55 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
         (".claude/scripts/hours_ledger_config.json",
          f"Fill in salesforce_account_id for {code} (find it with: sf data query --query \"SELECT Id, Name FROM Account WHERE Name LIKE '%<partial>%'\" --target-org prod). "
          f"profile_path is already set."),
+        ("First account only: the Claude | Admin/ registry files",
+         "slack-channels.md, DELIVERABLES.md, client-interests.md, bob.md, Health Notes/ and the "
+         "agent roadmap (if kept) have no shipped templates. On a fresh clone create each at its "
+         "first row rather than expecting it to exist. The registry-driven skills "
+         "(daily-brief, the summary skills) fail without slack-channels.md."),
         ("Claude | Admin/slack-channels.md",
          f"Add one row: channel #{channel_name} (ID {channel_id}), type client, "
          f"output path {folder}/CB_{code} | Profile/Slack Summaries"),
         ("Claude | Admin/DELIVERABLES.md (health notes table)",
-         f"Add a {code} column before 'Submitted to spreadsheet'. "
-         f"Mark prior months n/a (account not held). Current month stays blank (due)."),
-        ("Claude | Admin/DELIVERABLES.md (Value Playback table)",
-         f"Add a {code} row if the table is keyed by account."),
+         f"Add a {code} column before 'Submitted to spreadsheet', add the current month's row if "
+         f"it is missing, mark prior months n/a (account not held). Current month stays blank (due)."),
+        ("Claude | Admin/DELIVERABLES.md (Value Playback tables)",
+         f"Add {code} to every table: a column in the monthly pack tracker, a column in the "
+         f"quarterly roll-up, a row in the account-level state table, and a column in the hours "
+         f"consumption table."),
         ("Claude | Admin/Health Notes/{quarter}.md",
-         f"Add a baseline entry for {code}."),
+         f"Add a baseline entry for {code}. Create the quarter file if it does not exist yet."),
         ("CLAUDE.md (portfolio table)",
          f"Add a row: {name} | {code} | `{folder_num} CB | {name}` | state, handover note."),
         ("CLAUDE.md (account count line above the table)",
          f"Update the count if it says 'Five accounts' or similar."),
         ("Claude | Admin/client-interests.md",
-         f"Add the client's roadmap interests once known from the handover."),
-        (".claude/skills/daily-brief/SKILL.md (6 spots)",
-         "channel table, Part 5 account rows, Step 3b profile list, Step 3b section order, billable split, wins-harvest sources."),
-        (".claude/skills/daily-brief/BRIEF_TEMPLATE.md (5 spots)",
-         "hours one-liner, hours table, client activity table, Next Actions table, link reference block."),
+         f"Add the client's roadmap interests once known from the handover. Create the file at "
+         f"this row if it is the first account."),
+        (".claude/scripts/dashboard_config.json (the dashboard account registry)",
+         f"Add a {code} entry (code, name, folder, profile, sf_folder, latest, util_matches from "
+         f"the Certinia project name, cadence). A missing entry means the account never appears "
+         f"on the portfolio dashboard."),
+        (".claude/skills/daily-brief/SKILL.md",
+         f"Add {code} to every per-account spot in the live skill: the account-code list, the "
+         f"client channel table (or rely on the registry, on copies that read slack-channels.md "
+         f"instead), a new-account paragraph, the wins-harvest profile list, and the client "
+         f"domains line."),
+        (".claude/skills/daily-brief/BRIEF_TEMPLATE.md",
+         "Nothing needed: the template is account-agnostic since the 7 October 2026 redesign, "
+         "and the brief reads accounts from the DELIVERABLES.md columns and the channel registry."),
         (".claude/skills/hours-report", f"Add {code} to the account list."),
         (".claude/skills/meeting-prep (2 spots)", f"Add {code} to the account list in both places."),
         (".claude/skills/process-wip", f"Add {code} to the account list."),
-        (".claude/skills/weekly-timesheet", f"Add {code} to the account list."),
-        (".claude/skills/z3n (2 spots)", f"Add {code} to the account list in both places."),
+        (".claude/skills/weekly-timesheet", f"Add {code} to the account list, with the Certinia project name."),
+        (".claude/skills/z3n (2 spots + caveat)",
+         f"Add {code} to the account-code list and the profile path table, and add a short "
+         f"new-account caveat paragraph stating which entitlements are confirmed and which "
+         f"are not, so feature answers never assume an unpurchased product."),
         (".claude/DRAX_CONFIG.md (2 spots)", f"Add {code} where accounts are listed."),
         ("Claude | Admin/bob.md", f"Add {code} if it holds an account list."),
-        (".claude/agent-roadmap.md (count sweep)",
-         "Sweep prose for hard-coded portfolio counts ('four accounts', skill lists). Nothing checks it."),
+        (".claude/agent-roadmap.md, if kept (count sweep)",
+         "Sweep prose for hard-coded portfolio counts ('four accounts', skill lists). Nothing "
+         "checks it. The roadmap does not ship, so a fresh clone has no file to sweep."),
     ]
     if entity:
         rows.append(("Salesforce project name",
