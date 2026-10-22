@@ -208,19 +208,24 @@ ARCHIVE_TEMPLATE = """# {name} Slack Summaries - Full Archive
 # ---------- phase 1: folders + starter files ----------
 
 def folder_tree(folder_num, name, code):
+    # Sibling "CB_[CODE] | Category" folders directly under the numbered
+    # account folder, matching every existing account and the paths the
+    # ledger config writes. Found wrong on the first real account add,
+    # 23 October 2026: the original built a single "CB_CODE |" container
+    # one level deeper.
     base = BOB / f"{folder_num} CB | {name}"
-    inner = base / f"CB_{code} |"
+    cat = lambda s: base / f"CB_{code} | {s}"
     return base, [
-        inner / "Profile" / "Slack Summaries",
-        inner / "Meeting Notes" / f"{code}_Meeting Prep",
-        inner / "Meeting Notes" / f"{code}_Processed Notes",
-        inner / "Meeting Notes" / f"{code}_Source Notes",
-        inner / "Hours Reports" / f"{code}_Salesforce Exports",
-        inner / "Hours Reports" / "Monthly Ledgers" / ".store",
-        inner / "Hours Reports" / "Weekly Reports",
-        inner / "Playbacks",
-        inner / "Presentations",
-        inner / "Projects",
+        cat("Profile") / "Slack Summaries",
+        cat("Meeting Notes") / f"{code}_Meeting Prep",
+        cat("Meeting Notes") / f"{code}_Processed Notes",
+        cat("Meeting Notes") / f"{code}_Source Notes",
+        cat("Hours Reports") / f"{code}_Salesforce Exports",
+        cat("Hours Reports") / "Monthly Ledgers" / ".store",
+        cat("Hours Reports") / "Weekly Reports",
+        cat("Playbacks"),
+        cat("Presentations"),
+        cat("Projects"),
     ]
 
 
