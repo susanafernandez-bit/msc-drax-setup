@@ -30,7 +30,11 @@ CLAUDE.md
 .claude/skills/hours-check/SKILL.md
 .claude/skills/hours-report/skill.md
 .claude/skills/weekly-timesheet/skill.md
-Claude | BoB/
+# The BoB tree is personal (accounts, profiles, registers); the account-review
+# rulebook and doc template are generic methodology and ship (no account data).
+Claude | BoB/*
+!Claude | BoB/ACCOUNT-REVIEW-METHOD.md
+!Claude | BoB/TEMPLATE_Configuration-Review.md
 Claude | Admin/
 Claude | EAC/
 Claude | About-Me/
@@ -50,6 +54,7 @@ Claude | About-Me/
 # can work: git cannot re-include a file under an excluded directory.
 .claude/skills/z3n/knowledge/guides/*
 !.claude/skills/z3n/knowledge/guides/chat-eol-and-messaging-migration.md
+!.claude/skills/z3n/knowledge/guides/admin-centre-deep-links.md
 .claude/skills/z3n/knowledge/patterns/
 .claude/skills/z3n/knowledge/troubleshooting/
 .claude/skills/z3n/knowledge/examples/
