@@ -1039,7 +1039,9 @@ def deliverables_grid(snap, codes):
     prev_packs = packs.get(prev_key, {})
     cur_due = first_friday_after_month_end(today.year, today.month)
     prev_due = first_friday_after_month_end(prev_month.year, prev_month.month)
-    grid = ['<div class="deliv-grid">',
+    # Column count follows the account list (set inline, not in the CSS, so a
+    # portfolio change never leaves the grid wrapping a column onto a new row).
+    grid = [f'<div class="deliv-grid" style="grid-template-columns:140px repeat({len(codes)},1fr)">',
             '<div class="deliv-cell head">Deliverable</div>',
             "".join(f'<div class="deliv-cell head col-head">{c}</div>' for c in codes)]
     grid.append('<div class="deliv-cell head">%s health notes</div>' % e(prev_key.split()[0]))

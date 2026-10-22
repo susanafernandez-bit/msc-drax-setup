@@ -160,7 +160,7 @@
   .stacked div::before { content: "·\00a0"; color: var(--text-muted); }
 
   /* ── Deliverables grid ── */
-  .deliv-grid { display: grid; grid-template-columns: 140px repeat(5, 1fr); gap: 1px; background: var(--gridline); border: 1px solid var(--gridline); border-radius: 6px; overflow: hidden; font-size: 12px; }
+  .deliv-grid { display: grid; gap: 1px; background: var(--gridline); border: 1px solid var(--gridline); border-radius: 6px; overflow: hidden; font-size: 12px; }
   .deliv-cell { background: var(--surface-1); padding: 8px 10px; }
   .deliv-cell.head { background: var(--surface-2); font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
   .deliv-cell.col-head { text-align: center; font-weight: 600; color: var(--text-primary); }
