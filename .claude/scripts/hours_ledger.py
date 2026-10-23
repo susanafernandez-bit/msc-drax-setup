@@ -28,6 +28,12 @@ Lexie which account takes the odd quarter. Set 6 Aug 2026 on her instruction: th
 guards protect a figure already stored, this one protects a figure that would be invented,
 and a silent default would bill the same assumption to a client indefinitely.
 
+A SECOND, SAME-KIND GUARD (23 Oct 2026): the ledger records FINISHED days only. `append`
+refuses any --through that reaches today or later, and --force does not override it. This
+closes the 20 Oct 2026 hole: a run with no --through defaulted to month-end and stored
+22-30 Oct as forecasts from Tuesday's calendar, which then sat as locked "actuals" the
+morning runs could never correct. `purge-future` is the cleaner for that class of entry.
+
 THE STORE
 One JSON file per account per month, next to that account's markdown ledgers:
     <account folder>/Monthly Ledgers/.store/YYYY-MM-<CODE>.json
@@ -45,6 +51,10 @@ COMMANDS
     verify  <events.json> --month YYYY-MM [--code DEF]
             Recompute from the calendar and DIFF against the store without writing.
             Use to prove a change to the rules did not silently move a closed month.
+    purge-future --month YYYY-MM [--from YYYY-MM-DD] [--reason "..."]
+            Remove stored days dated on or after the cutoff (default: today). The
+            brief runs this every morning as self-healing; --from is a reset and
+            the audit entry records the reason.
 
 events.json is the raw Google Calendar MCP output, either a bare list or {"result": [...]}.
 Multiple fetches can be concatenated; duplicate event ids are dropped.
@@ -741,9 +751,28 @@ def cmd_append(args, cfg):
         return 1
 
     first, last = month_bounds(args.month)
-    through = dt.date.fromisoformat(args.through) if args.through else last
+    today = dt.date.today()
+    yesterday = today - dt.timedelta(days=1)
+    # Default is yesterday, NOT month-end: the ledger records finished days only.
+    # Until 23 Oct 2026 the default was month-end, so a run that omitted --through
+    # stored the rest of the month as forecasts (set 20 Oct, caught 23 Oct).
+    through = dt.date.fromisoformat(args.through) if args.through else yesterday
     if through > last:
         through = last
+
+    # ---- GUARD 0: finished days only, and --force does not override --------
+    # A stored entry for a day that has not finished is a figure that would be
+    # invented, and Guard 1 would then defend it forever: no later append can
+    # move a stored day. Same class as the uneven-split guard, set 23 Oct 2026
+    # after the 20 Oct run stored 22-30 Oct from Tuesday's calendar.
+    if through >= today:
+        print("🔴 REFUSED: --through %s reaches %s. The ledger records finished days"
+              % (through, "today, which has not finished" if through == today
+                 else "dates that have not happened yet"))
+        print("   only, and a stored future day can never be corrected by a later")
+        print("   run (Guard 1 defends it). Store through yesterday (the default)")
+        print("   or earlier. Nothing written.")
+        return 1
 
     # Bucket by date, dropping anything outside the window.
     by_date = collections.defaultdict(list)
@@ -922,6 +951,60 @@ def cmd_append(args, cfg):
         print("   needs the project adding, or these are not client work:")
         for w in sorted(set(all_warnings)):
             print("     - %s" % w)
+    return 0
+
+
+# ----------------------------------------------------------------------------
+# purge-future
+# ----------------------------------------------------------------------------
+
+def cmd_purge_future(args, cfg):
+    """Remove stored days dated on or after a cutoff (default: today).
+
+    A stored entry for a day that has not finished is a forecast that Guard 1
+    will defend as if it were an actual, so the class has to be removable. Two
+    uses, one rule:
+      - the daily brief calls this with no --from every morning, so any future-
+        dated entry self-heals by the next run;
+      - a --from further back is a RESET, for entries stored before their day
+        finished (the 20 Oct 2026 run). The audit entry carries the reason so
+        the removal is as traceable as the original write.
+    Past-dated entries below the cutoff are never touched: those are Guard 1
+    and --force territory, which is Lexie's call, not a rule's.
+    """
+    cutoff = dt.date.fromisoformat(getattr(args, "from")) if getattr(args, "from") else dt.date.today()
+    codes = [args.code.upper()] if args.code else [a["code"] for a in cfg["accounts"]]
+    reason = args.reason or "daily self-clean: no finished day may sit dated in the future"
+
+    summary = []
+    for code in codes:
+        store = load_store(cfg, code, args.month)
+        doomed = sorted(d for d in store["days"]
+                        if dt.date.fromisoformat(d) >= cutoff)
+        if not doomed:
+            continue
+        for d in doomed:
+            store["days"].pop(d)
+        store["audit"].append({
+            "action": "purge-future",
+            "dates": doomed,
+            "cutoff": cutoff.isoformat(),
+            "reason": reason,
+        })
+        save_store(cfg, code, args.month, store)
+        summary.append((code, doomed))
+
+    if not summary:
+        print("Purge-future · %s · cutoff %s: nothing to remove."
+              % (args.month, cutoff))
+        return 0
+
+    print("Purge-future · %s · cutoff %s" % (args.month, cutoff))
+    for code, doomed in summary:
+        print("  %-4s removed %d day(s): %s" % (code, len(doomed),
+                                                ", ".join(doomed)))
+    print("  Reason: %s" % reason)
+    print("  Those days re-store from the calendar on the next append (brief Step 1b).")
     return 0
 
 
@@ -1668,11 +1751,20 @@ def main():
                    help="what-if hours to add, CODE=NH (e.g. ABC=4), comma-separated")
     f.add_argument("--json", action="store_true")
 
+    pf = sub.add_parser("purge-future",
+                        help="remove stored days dated on or after a cutoff (default today)")
+    pf.add_argument("--month", required=True)
+    pf.add_argument("--from",
+                    help="cutoff date YYYY-MM-DD (default: today). Further back = reset.")
+    pf.add_argument("--code")
+    pf.add_argument("--reason", help="recorded in the audit entry (required etiquette for a reset)")
+
     args = p.parse_args()
     cfg = load_config()
     return {"append": cmd_append, "read": cmd_read,
             "verify": cmd_verify, "render": cmd_render,
-            "forecast": cmd_forecast}[args.cmd](args, cfg)
+            "forecast": cmd_forecast,
+            "purge-future": cmd_purge_future}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":

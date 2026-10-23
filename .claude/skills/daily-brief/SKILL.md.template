@@ -53,10 +53,16 @@ The per-client month-to-date figure comes from `.claude/scripts/hours_ledger.py`
 **Order every run, and the append comes first.** Fetch the full current calendar month (00:00 on the 1st → 23:59 on the last day, all 24 hours, unfiltered) and save the raw output to `/tmp/brief_calendar.json` before anything else: the append, the MTD read and the dashboard's projection (run by `gather_dashboard.py`) all read this one file.
 
 ```bash
-# 1. Append yesterday and any earlier day not yet stored. Idempotent: a stored day is refused, so running twice changes nothing.
+# 1. Self-clean. A stored entry dated today or later is a forecast the stored-day
+#    guard will defend as if it were an actual, so it is removed on sight. If the
+#    purge removes anything, that is a health-line item: the append guard (set
+#    23 October 2026) should have stopped the write.
+python3 .claude/scripts/hours_ledger.py purge-future --month YYYY-MM
+
+# 2. Append yesterday and any earlier day not yet stored. Idempotent: a stored day is refused, so running twice changes nothing.
 python3 .claude/scripts/hours_ledger.py append /tmp/brief_calendar.json --month YYYY-MM --through YESTERDAY
 
-# 2. Read the stored totals. This is the figure that goes in the brief.
+# 3. Read the stored totals. This is the figure that goes in the brief.
 python3 .claude/scripts/hours_ledger.py read --month YYYY-MM --through YESTERDAY --json
 ```
 
