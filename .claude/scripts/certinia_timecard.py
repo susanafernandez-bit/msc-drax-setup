@@ -224,10 +224,23 @@ def parse_workbook(path):
         if code in INTERNAL_PROJECT_MAP:
             key = (code, INTERNAL_PROJECT_MAP[code])
         elif code == "C":
-            group = CLIENT_ALIASES.get(client)
-            if group is None:
-                group = f"UNMAPPED:{client}"
-            key = ("C", group)
+            # A split event renders its Client cell as "A + B": map each part
+            # and attach the desc to every card that shares the block.
+            parts = [p.strip() for p in client.split("+") if p.strip()]
+            groups = ([CLIENT_ALIASES[p] for p in parts]
+                      if len(parts) > 1 and all(p in CLIENT_ALIASES for p in parts)
+                      else None)
+            if groups is None:
+                group = CLIENT_ALIASES.get(client)
+                if group is None:
+                    group = f"UNMAPPED:{client}"
+                key = ("C", group)
+            elif len(set(groups)) == 1:
+                key = ("C", groups[0])
+            else:
+                for g in dict.fromkeys(groups):
+                    events.setdefault(("C", g), {}).setdefault(current_day, []).append(desc)
+                continue
         else:
             key = (code, client)
         events.setdefault(key, {}).setdefault(current_day, []).append(desc)
@@ -409,6 +422,12 @@ def build_cards(week_sunday, summary, events):
             continue
         card["milestone"] = ms
         cards.append(card)
+    for key in events:
+        if key[0] == "C" and str(key[1]).startswith("UNMAPPED:"):
+            # Hours come from the Summary tab, so the card still gets its
+            # time; without this flag the Detailed note vanishes silently.
+            flags.append(f"unmatched client '{key[1].split(':', 1)[1]}' in the "
+                         "Detailed tab: its notes were attached to no card")
     return cards, flags
 
 
