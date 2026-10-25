@@ -145,8 +145,8 @@ Produce a **two-tab `.xlsx` workbook** (not a CSV). Use Python + `openpyxl`. The
 
 - Header row: `Project/Assignment`, then an interleaved day/detail pair per day (`MON DD/MM`, `MON DD/MM — Detail`, `TUE DD/MM`, `TUE DD/MM — Detail`, … `FRI DD/MM — Detail`), then `SUM` as the final column.
 - Hours cells are 2 decimal places (e.g. 2.00, 7.50).
-- **Each day's hours column sits immediately left of that day's detail column**, so a day can be copied out as one adjacent pair. This is deliberate (changed 31 July 2026 at you's request) — do NOT revert to grouping all day columns together with the details after SUM.
-- Each detail cell lists the entry descriptions (calendar titles, non-billable prefix stripped, `" |"` tidied to `" -"`) that make up that category's hours for that day, one per line. Empty cell if that category had no time that day.
+- **Each day's hours column sits immediately left of that day's detail column**, so a day can be copied out as one adjacent pair. This is deliberate (changed 31 July 2026 at the original author's request) — do NOT revert to grouping all day columns together with the details after SUM.
+- Each detail cell lists the entry descriptions (calendar titles, non-billable prefix stripped, `" |"` tidied to `" -"`) that make up that category's hours for that day, one per line. Empty cell if that category had no time that day. A repeated title is shown ONCE — never once per occurrence, never as "(x2)": the cell describes the day's work, and the per-occurrence detail lives in the Detailed tab.
 - Rows: always include Admin (2026), Internal Meetings (2026), Internal Projects (2026), Training (2026); include a client row (`Client - [Name] (2026)`) only if it has hours. Then a blank row, then `DAILY TOTALS` (numeric only — detail cells left empty).
 - Row SUM = sum of that row's day hours. DAILY TOTALS = column sums.
 
