@@ -3,7 +3,7 @@
 Fetch Zendesk configuration via API.
 
 Pulls the account's configuration from a Zendesk instance and saves each object
-type as its own JSON file. 32 endpoints across two groups, `--list` to see them.
+type as its own JSON file. 38 endpoints across three groups, `--list` to see them.
 
 Built: 20 August 2026
 Reason: Chrome extension inverts negated operators (is_not -> is), breaking
@@ -66,6 +66,16 @@ Updated: 16 October 2026
           OAuth client is created once per review in Admin Center >
           Apps and integrations > APIs > OAuth clients and deleted when the
           analysis is complete.
+Updated: 27 October 2026
+        - Added 2 Help Center endpoints to the helpcenter group: user_segments
+          (visibility restrictions, who can see which sections) and
+          content_tags (Guide content tags, which the articles payload's
+          content_tag_ids reference). Both are small config lists with no
+          customer data; an empty list is itself a review finding (no
+          visibility restrictions, no AI tagging). Translations were
+          considered and left out: no account-wide endpoint exists, only
+          per-article calls, so a multilingual audit stays a per-review
+          decision rather than a default pull.
 
 Usage:
     python3 fetch_zendesk_config.py
@@ -145,6 +155,16 @@ ENDPOINTS = [
     ("articles",            "/api/v2/help_center/articles",           "articles",            {"page[size]": 100}, "list",   "Help Center articles (default brand, includes body HTML)"),
     ("sections",            "/api/v2/help_center/sections",           "sections",            {"page[size]": 100}, "list",   "Help Center sections"),
     ("categories",          "/api/v2/help_center/categories",         "categories",          {"page[size]": 100}, "list",   "Help Center categories"),
+    # Added 27 October 2026 for account reviews: visibility segments (who can
+    # see which sections) and content tags (AI knowledge clustering; the
+    # articles payload carries content_tag_ids that point at this list).
+    # user_segments is Guide Team+ (403 on plans without it, skipped cleanly);
+    # content_tags is Guide API rather than help_center path, but the wrapper
+    # key and cursor pagination behave the same. Both verified against the
+    # developer docs' OpenAPI spec 27 October 2026; untested live until the
+    # next review pull.
+    ("user_segments",       "/api/v2/help_center/user_segments",     "user_segments",       {"page[size]": 100}, "list",   "Help Center visibility segments (who can see which sections)"),
+    ("content_tags",        "/api/v2/guide/content_tags",            "content_tags",        {"page[size]": 100}, "list",   "Guide content tags (AI knowledge clustering, joins to content_tag_ids on articles)"),
     # Omnichannel routing. Group: routing. Select with --only routing, skip
     # with --skip routing. Read-only views of the OCR configuration. An empty
     # routing_queues list usually means OCR is on with no custom queues yet;
@@ -165,7 +185,7 @@ ENDPOINTS = [
 
 PII_ENDPOINTS = {"agents"}
 
-HELP_CENTER = {"articles", "sections", "categories"}
+HELP_CENTER = {"articles", "sections", "categories", "user_segments", "content_tags"}
 ROUTING = {"routing_queues", "routing_queue_defs", "capacity_rules", "unified_agent_statuses"}
 
 GROUPS = {
@@ -441,7 +461,7 @@ def main():
             group = "helpcenter" if name in HELP_CENTER else ("routing" if name in ROUTING else "ticketing")
             print(f"  {name:<20} {note}  [{group}]")
         print(f"\nGroups: {', '.join(GROUPS.keys())}")
-        print("  --only helpcenter    pull articles, sections, categories")
+        print("  --only helpcenter    pull articles, sections, categories, user segments, content tags")
         print("  --skip helpcenter    pull everything except Help Center")
         print("  --only ticketing     pull all config endpoints, no Help Center, no routing")
         print("  --only routing       pull OCR queues, queue definitions, capacity rules, statuses")
