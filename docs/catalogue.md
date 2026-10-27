@@ -8,7 +8,7 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 
 | Skill | What it does |
 |---|---|
-| meeting-prep | Pre-meeting brief from the account profile and transcript, for client meetings and internal ones |
+| meeting-prep | Pre-meeting brief from the account profile, transcripts and a live open-Z2-ticket check, for client meetings and internal ones |
 | draft-email | Create an email draft in Apple Mail from a WIP recap or a prompt |
 | draft-recommendation | Client-facing recommendation doc from a problem and the account profile |
 | hours-check | A pull tool: where does the month land against the account's Assist package cap if I commit to this work |
