@@ -54,15 +54,17 @@ Claude | About-Me/
 .claude/scripts/build_*_kickoff.py
 
 # z3n knowledge base (starter example is tracked, the rest is not).
-# Included: knowledge/README.md.template and the generalised chat-eol guide only.
+# Included: knowledge/README.md.template, the generalised chat-eol guide,
+# and the deep-links guide as a template only (the live copy carries the
+# consultant's verification provenance: instance subdomains and dates).
 # The populated README.md index is personal (points at unshipped harvested files).
 # Adopters build their own via the harvest skill.
 .claude/skills/z3n/knowledge/README.md
-# guides/* (not the directory itself) so the chat-eol guide's ! exception below
+# guides/* (not the directory itself) so the guides' ! exceptions below
 # can work: git cannot re-include a file under an excluded directory.
 .claude/skills/z3n/knowledge/guides/*
 !.claude/skills/z3n/knowledge/guides/chat-eol-and-messaging-migration.md
-!.claude/skills/z3n/knowledge/guides/admin-centre-deep-links.md
+!.claude/skills/z3n/knowledge/guides/admin-centre-deep-links.md.template
 .claude/skills/z3n/knowledge/patterns/
 .claude/skills/z3n/knowledge/troubleshooting/
 .claude/skills/z3n/knowledge/examples/

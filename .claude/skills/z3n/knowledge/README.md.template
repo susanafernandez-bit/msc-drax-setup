@@ -101,6 +101,7 @@ The correct base path is `.claude/skills/z3n/knowledge/`. An earlier version of 
 | File | What it answers | Source type |
 |------|-----------------|-------------|
 | `guides/chat-eol-and-messaging-migration.md` | Chat EOL dates, groups, segments, what the account team gets asked | Internal FAQ document |
+| `guides/admin-centre-deep-links.md` | Admin Centre deep-link URL shapes per object, and the Z2 agent ticket shape (subdomain `support`) | Verified URL shapes; the template ships generic, record your own verifications in the live copy as you make them |
 | | | |
 
 Add one row per file: the relative path, a one-line statement of what it answers, and the source type with a confidence grade. Keep the index current, since an unindexed file is close to invisible.

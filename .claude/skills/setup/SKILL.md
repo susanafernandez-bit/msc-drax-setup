@@ -85,6 +85,7 @@ Copy each `.template` file to its real filename:
 - `.claude/skills/session-recap/SKILL.md.template` → `.claude/skills/session-recap/SKILL.md` (generic recap procedure; the live one is gitignored)
 - `.claude/skills/meeting-prep/skill.md.template` → `.claude/skills/meeting-prep/skill.md` (generic prep procedure; the live one is gitignored)
 - `.claude/skills/z3n/skill.md.template` → `.claude/skills/z3n/skill.md` (generic Zendesk consulting procedure; the live one is gitignored so your portfolio and account paths stay private)
+- `.claude/skills/z3n/knowledge/guides/admin-centre-deep-links.md.template` → `.claude/skills/z3n/knowledge/guides/admin-centre-deep-links.md` (Admin Centre deep-link URL shapes plus the Z2 agent ticket shape; account-review and draft-recommendation read it. The live one is gitignored so your verification record, with the instances and dates you verified on, stays private. Verify each shape on the account before linking it)
 - `.claude/skills/account-review/skill.md.template` → `.claude/skills/account-review/skill.md` (generic account-review procedure; the live one is gitignored)
 - `Claude | BoB/ACCOUNT-REVIEW-METHOD.md.template` → `Claude | BoB/ACCOUNT-REVIEW-METHOD.md` (the account-review rulebook; the live one is gitignored so your review provenance stays private)
 - `.claude/skills/harvest/skill.md.template` → `.claude/skills/harvest/skill.md` (generic harvest procedure; the live one is gitignored)
