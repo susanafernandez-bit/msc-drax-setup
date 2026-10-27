@@ -50,6 +50,20 @@ swift read_pdf.swift file.pdf
 
 ---
 
+### pages_extract.py
+Extracts readable text from an Apple Pages (.pages) document without Pages installed. A .pages file is a zip of snappy-compressed protobuf records; the script decompresses them and prints the body text (Document.iwa) and table cells (DataList files) as rough text runs. Layout and styling are not preserved, tables come out column-then-row and need reassembling, and order should be sanity-checked against the embedded preview.jpg. For a faithful copy, open in Pages and export to PDF or docx.
+
+**Usage:**
+```bash
+python3 -I pages_extract.py file.pages
+```
+
+**Why:** No Pages app on this Mac, Google Drive can't convert a stored .pages file, and textutil doesn't handle the format. First use: the PRA knowledge-transfer doc, 27 Oct 2026.
+
+**Reusable:** Yes, any .pages file.
+
+---
+
 ### read_pdf_attrs.swift
 Same PDF text extraction as read_pdf.swift, plus per-run colour and font information, so visually highlighted or selected elements are distinguishable from plain labels. Outputs runs sorted by reading order.
 
