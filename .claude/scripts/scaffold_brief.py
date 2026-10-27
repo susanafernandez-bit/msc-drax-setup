@@ -161,6 +161,20 @@ def stamp_clock(block, now=None):
     return block
 
 
+def stamp_wins_quarter(block, now=None):
+    """Rewrite the Wins file link to the current quarter.
+
+    The template hardcodes a quarter (it went in as Q3 and was still Q3 in
+    October, the first rollover). The link is a clock reading like the date
+    stamps, so it is computed here: any Wins/YYYY-QN.md span in the block is
+    replaced with the quarter today actually sits in.
+    """
+    now = now or datetime.now().astimezone()
+    q = (now.month - 1) // 3 + 1
+    current = f"Wins/{now.year}-Q{q}.md"
+    return re.sub(r"Wins/\d{4}-Q\d\.md", current, block)
+
+
 def inventory(block):
     """Every placeholder the run has to fill, with its line number.
 
@@ -215,6 +229,7 @@ def build(hours, is_monday, health_note, packs, utilisation=False):
     if not utilisation:
         block = strip_blockquote(block, UTILISATION_MARKER)
     block = stamp_clock(block)
+    block = stamp_wins_quarter(block)
     return block.rstrip() + "\n"
 
 

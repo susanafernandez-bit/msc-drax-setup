@@ -213,6 +213,30 @@ ARCHIVE_TEMPLATE = """# {name} Slack Summaries - Full Archive
 ---
 """
 
+INITIATIVES_TEMPLATE = """# {code} Asana Initiatives
+
+**Board:** [board name and GID, captured when the account's Asana board is known]
+**Identifier:** the board's custom-ID field ({code}ID), registered in ~/.claude/asana-config.json when the board is wired.
+**Purpose:** the full card inventory and its mapping to the account profile. The profile carries live workstreams with their {code}ID tags; this file carries everything, including cards that are exploration, parked or pending a keep / close / park decision.
+**Maintenance:** refresh with `python3 .claude/scripts/asana_create.py list {code}`.
+
+## Live initiatives (mapped to the profile)
+
+| {code}ID | Card | Profile section |
+|---|---|---|
+
+## Cleanup candidates (open, not mapped to the profile)
+
+| {code}ID | Card | Keep / Close / Park |
+|---|---|---|
+
+## Rules for this file
+
+- A card earns a profile section while it is live work with narrative; it drops back to this file when it is exploration, parked or closed.
+- The profile's Live now and Emerging markers carry the {code}ID tags for the dashboard's board-status lookup; Section 5 headings carry them for navigation.
+- Closing a card never breaks anything: the {code}ID is the reference, not the card name.
+"""
+
 
 # ---------- phase 1: folders + starter files ----------
 
@@ -262,6 +286,8 @@ def build_phase1(folder_num, name, code, dry):
         (latest, LATEST_TEMPLATE.format(name=name)),
         (archive, ARCHIVE_TEMPLATE.format(name=name)),
         (profile, PROFILE_TEMPLATE.format(name=name, code=code, today=today, today_written=today_written, quarter=quarter)),
+        (dirs[0].parent / f"{code.lower()}-asana-initiatives.md",
+         INITIATIVES_TEMPLATE.format(code=code)),
     ]
     for path, content in files:
         actions.append(f"write  {path.relative_to(ROOT)}")
@@ -423,6 +449,11 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
         rows.append(("Salesforce project name",
                      f"Confirm the legal-entity project string for {code} is '{entity}'. "
                      f"A customer can have two projects; never derive from a pattern."))
+    rows.append(("Asana board and {code}ID wiring",
+                 f"When the account's Asana board is known (usually at the knowledge transfer), add it to ~/.claude/asana-config.json "
+                 f"under projects as `{code}`, and, once the client-side custom-ID field exists, register its GID and prefix under "
+                 f"id_fields (`create_defaults` only where the board has a Status field). Then fill in the board header in "
+                 f"`{code.lower()}-asana-initiatives.md` and map the live initiatives to the profile. Pattern set 27 October 2026, PRA the pilot."))
     rows.append(("Account profile Section 3 (Z2 ticket search keys)",
                  "Look up the client's Zendesk (Z2) org record and fill in the block. Search organizations by name; "
                  "where several same-named records come back (most usually deleted or merged, and nothing marks the live one), "
