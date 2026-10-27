@@ -67,26 +67,35 @@ def fetch_tasks(token, proj, id_field, status_field_gid=None):
     tasks on the board. Status is the board's Status custom field enum, when the
     board has one; modified_at is the last time the card changed in any way."""
     fields = "name,completed,custom_fields,modified_at"
-    status, data = call("GET", f"projects/{proj}/tasks?limit=100&opt_fields={fields}", token)
-    if status != 200:
-        print(f"Failed to read board {proj}: HTTP {status}")
-        print(json.dumps(data, indent=2))
-        return []
+    # Paginate: the API caps at 100 tasks a page, and boards over 100 cards
+    # (PRA has 136) silently lost the rest before this loop.
     out = []
     field_gid = id_field.get("field_gid") if id_field else None
-    for t in data.get("data", []):
-        item_id = ""
-        card_status = ""
-        for cf in t.get("custom_fields", []):
-            if field_gid and cf.get("gid") == field_gid:
-                item_id = cf.get("text_value") or ""
-            if status_field_gid and cf.get("gid") == status_field_gid:
-                ev = cf.get("enum_value") or {}
-                card_status = ev.get("name") or ""
-        out.append({"gid": t["gid"], "name": t["name"],
-                    "completed": t.get("completed", False), "item_id": item_id,
-                    "status": card_status, "modified_at": t.get("modified_at", ""),
-                    "project": proj})
+    offset = ""
+    while True:
+        status, data = call(
+            "GET", f"projects/{proj}/tasks?limit=100&opt_fields={fields}{offset}", token)
+        if status != 200:
+            print(f"Failed to read board {proj}: HTTP {status}")
+            print(json.dumps(data, indent=2))
+            return []
+        for t in data.get("data", []):
+            item_id = ""
+            card_status = ""
+            for cf in t.get("custom_fields", []):
+                if field_gid and cf.get("gid") == field_gid:
+                    item_id = cf.get("text_value") or ""
+                if status_field_gid and cf.get("gid") == status_field_gid:
+                    ev = cf.get("enum_value") or {}
+                    card_status = ev.get("name") or ""
+            out.append({"gid": t["gid"], "name": t["name"],
+                        "completed": t.get("completed", False), "item_id": item_id,
+                        "status": card_status, "modified_at": t.get("modified_at", ""),
+                        "project": proj})
+        nxt = (data.get("next_page") or {}).get("offset")
+        if not nxt:
+            break
+        offset = f"&offset={nxt}"
     return out
 
 
