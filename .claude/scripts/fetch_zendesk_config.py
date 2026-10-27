@@ -171,7 +171,7 @@ ENDPOINTS = [
     # 403/404 means the account has no OCR or the token lacks the admin role.
     # The routing settings themselves (on/off, assignment method,
     # reassign-through-queues) have no API.
-    # Verified live on tngdigitalhelp, 12 October 2026: /api/v2/queues rejects
+    # Verified live on a customer instance, 12 October 2026: /api/v2/queues rejects
     # the page[size] cursor param with a 400 ("page must be an integer"), so it
     # runs on plain offset pagination with no params; /api/v2/queues/definitions
     # returns an object under "definitions", not a list, so it is fetched as an
