@@ -731,15 +731,18 @@ def radar_card(acct):
     else:
         rows = []
         for item in radar if isinstance(radar, list) else radar.get("items", []):
-            link = item.get("link")
-            # Source icon, inferred from what the item carries (exact, because
-            # a Slack-leg item always has its permalink and an email-leg item
-            # never does): 💬 Slack-sourced, ✉️ email-sourced.
-            src = "💬 " if link else "✉️ "
+            # Source icon, inferred from the Slack permalink's presence (exact,
+            # because a Slack-leg item always has its permalink and an email-leg
+            # item never does): 💬 Slack-sourced, ✉️ email-sourced. The email
+            # viewUrl rides in its own field (email_link, added 28 Oct 2026) so
+            # this inference stays intact.
+            src = "💬 " if item.get("link") else "✉️ "
+            # Head link: the Slack permalink where the Slack leg saw it, else
+            # the announcement email's viewUrl where the email leg did.
+            link = item.get("link") or item.get("email_link")
             # Linked updates read blue like every other link on the page;
-            # unlinked ones (email-leg items with no Slack permalink and no
-            # Help Centre article yet) stay plain, so the colour itself says
-            # which items carry a source link.
+            # unlinked ones stay plain, so the colour itself says which items
+            # carry a source link.
             head = (f'<a href="{e(link)}" style="color:var(--blue);text-decoration:none">'
                     f'<strong>{src}{e(item.get("update"))}</strong></a>') if link else \
                    f'<strong>{src}{e(item.get("update"))}</strong>'

@@ -219,7 +219,7 @@ The lesson this step exists for: a prep built only from session activity reporte
 - Attendee names: `from:@attendee-name after:YYYY-MM-DD`
 - Topic keywords: `keyword after:YYYY-MM-DD in:#channel`
 
-**Email check**: Use AppleScript to search recent emails from attendee addresses
+**Email check**: Use the google-gmail server (`search_threads`) for recent emails from attendee addresses, e.g. `from:@clientdomain.com newer_than:7d` (same window as the Slack search)
 
 **Time handling**: Convert user's time reference to full datetime for calendar lookup
 

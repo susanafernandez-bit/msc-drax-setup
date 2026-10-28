@@ -40,7 +40,7 @@ When you open the folder, the setup wizard should trigger on its own (it detects
 
 ---
 
-## 4. The Zendesk MCP gateway (eight servers)
+## 4. The Zendesk MCP gateway (nine servers)
 
 These all sit on the same internal gateway. Once you're authed with the gateway, they all work. Add each one, they differ only in the name at the end of the URL:
 
@@ -53,9 +53,10 @@ claude mcp add --transport http society https://mcp-gateway.zende.sk/mcps/societ
 claude mcp add --transport http zendesk-search-mcp https://mcp-gateway.zende.sk/mcps/zendesk-search-mcp
 claude mcp add --transport http atlassian https://mcp-gateway.zende.sk/mcps/atlassian
 claude mcp add --transport http google-drive https://mcp-gateway.zende.sk/mcps/google-drive
+claude mcp add --transport http google-gmail https://mcp-gateway.zende.sk/mcps/google-gmail
 ```
 
-atlassian covers Jira and Confluence; google-drive lets Claude read Google Docs and Sheets in-chat (meeting notes and transcripts that never got exported).
+atlassian covers Jira and Confluence; google-drive lets Claude read Google Docs and Sheets in-chat (meeting notes and transcripts that never got exported); google-gmail is the email route (see section 6).
 
 If a command's flag differs in your version of Claude Code, check `claude mcp add --help`. The URL pattern is the part that matters.
 
@@ -67,7 +68,7 @@ Slack is the one connection with two parts, because reading and posting use diff
 
 ### Reading (the MCP)
 
-Add the Slack MCP through the same gateway as the other eight. There are two ways:
+Add the Slack MCP through the same gateway as the other servers. There are two ways:
 
 - **Token route (recommended).** More reliable, stays connected. With VPN on, sign in via Okta at https://mcp-gateway.zende.sk/access-tokens and create a Personal Access Token. Then add the Slack MCP with that token as an `Authorization: Bearer` header. The exact flag for passing a header is in `claude mcp add --help`; the URL is `https://mcp-gateway.zende.sk/mcps/slack`.
 - **Plain MCP route.** Add it the same way as the other eight, no token. Simpler, but it disconnects often, which breaks the headless daily brief.
@@ -80,17 +81,17 @@ The skills that post to Slack (process-wip, session-recap) use incoming webhooks
 
 To create a webhook in Slack: go to the channel, Integrations, Add an app, Incoming Webhooks (or use Workflow Builder). Copy the URL it gives you.
 
-## 6. Apple Mail (email)
+## 6. Email (google-gmail)
 
-The email triage reads your local Mac mail client, not a Claude connector. Add your Zendesk Google account to Apple Mail:
+The email skills (check-mail, the daily brief's email step, draft-email) read and draft through the google-gmail gateway server, not a local mail client. It was added in section 4; the one remaining step is authorisation:
 
-1. Open Apple Mail.
-2. Mail menu, Add Account.
-3. Choose Google.
-4. Sign in with your Zendesk email address.
-5. Enable Mail.
+1. In an interactive Claude Code session, run `/mcp`.
+2. Find google-gmail and authorise it. This opens the Google OAuth flow once.
+3. Verify with a lightweight read (for example listing labels).
 
-This is a standard Google Workspace connection, no Zendesk-specific step.
+Gateway Google servers need OAuth before first use, and OAuth only runs in an interactive session, never a headless one. If the scheduled daily brief reports a gmail auth error on its health line, re-authorise the same way.
+
+No Apple Mail connection is needed. Gmail drafts created by draft-email appear in Apple Mail's Drafts mailbox automatically if the account is connected there anyway.
 
 ## 7. Salesforce, via the Salesforce CLI
 

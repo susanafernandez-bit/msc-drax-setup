@@ -16,9 +16,9 @@ Produce the morning brief by working through these steps in order. Each step say
 
 ## Step 1: Email triage
 
-Run the `check-mail` skill's triage (Step 1 of that skill is Step 2a-i of this one). Apply its categorisation rules and aging. **Sync Mail before reading anything**: on a headless morning run the laptop may have just woken and Mail may not have pulled down overnight messages, so force a fetch and wait for it to land before the first query. The product radar reads the same cache, so one sync covers both.
+Run the `check-mail` skill's triage (Step 1 of that skill is Step 2a-i of this one). Apply its categorisation rules and aging. **Mail is read through the `google-gmail` MCP server, which reads the mailbox server-side: there is no sync step.** The failure mode to watch is auth: if a gmail tool call errors, name the server on the health line, suggest re-authorising via `/mcp`, and continue the run with every other section. The product radar's email leg reads the same server.
 
-A named mailbox that does not exist is a failure, never an empty one. Confirm before reading.
+A named label that does not exist is a failure, never an empty one. Confirm the `_00 UNREAD` label appears in `list_labels` before reading.
 
 The full triage is written to the single rolling file `Claude | Admin/Daily Triage/Email-Triage.md` (overwrite each run), which this skill and `check-mail` share. Put a `**Date**:` and `**Last updated**:` line at the top.
 

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: First-run setup wizard for an adopter. Walks a fresh clone through personalising the files, installing dependencies and helper scripts, and connecting Slack, Google Calendar, Apple Mail and Salesforce. Branches to a borrow mode if an existing Claude setup is detected.
+description: First-run setup wizard for an adopter. Walks a fresh clone through personalising the files, installing dependencies and helper scripts, and connecting Slack, Google Calendar, gmail (email) and Salesforce. Branches to a borrow mode if an existing Claude setup is detected.
 user-invocable: true
 ---
 
@@ -122,13 +122,13 @@ The travel rule, told to the adopter here: the region never changes when they tr
 
 Guide each, then verify with a check before moving on. The exact commands live on the before-you-start page; read them from there rather than hardcoding.
 
-**6a. The Zendesk MCP gateway (eight servers).** google-calendar, tavily, researcher, z2-help-center, society, zendesk-search-mcp, atlassian (Jira and Confluence), google-drive (reading Google Docs and Sheets in-chat). All on the same gateway, added with near-identical commands. Verify each with a lightweight tool call.
+**6a. The Zendesk MCP gateway (nine servers).** google-calendar, tavily, researcher, z2-help-center, society, zendesk-search-mcp, atlassian (Jira and Confluence), google-drive (reading Google Docs and Sheets in-chat), google-gmail (reading mail and creating drafts, used by the email triage and draft-email). All on the same gateway, added with near-identical commands. Verify each with a lightweight tool call.
 
 **6b. Slack, two parts.**
 - *Reading*: add the Slack MCP. Recommend the Personal Access Token route (VPN on, Okta sign-in at the gateway access-tokens page) over the plain MCP route, which disconnects often. Steps on the before-you-start page.
 - *Posting*: the skills post via incoming webhooks, not the MCP. The adopter creates one webhook for their assistant channel and one for their customer-wip channel in their Slack workspace, then pastes the two URLs into `slack-webhook-config.json`. Offer to do the paste if they give you the URLs.
 
-**6c. Apple Mail.** The email triage reads the local Mac mail client. Add the Zendesk Google account to Apple Mail: Mail menu, Add Account, Google, sign in with the Zendesk address, enable Mail. Steps on the before-you-start page.
+**6c. Email (google-gmail).** The email triage and draft-email run through the google-gmail gateway server, not a local mail client. It is added in step 6a; authorise it once in this interactive session via `/mcp` (gateway Google servers need OAuth before first use, and OAuth never runs in a headless session). No Apple Mail connection is needed. Steps on the before-you-start page.
 
 **6d. Salesforce, via the Salesforce CLI.** The hours and utilisation refresh scripts (`refresh_salesforce_hours.py`, `refresh_personal_utilisation.py`) query Salesforce directly through the `sf` CLI, no other repo needed. Install it (`brew install sf`) and authenticate once (`sf org login web --alias prod --instance-url https://zendesk.my.salesforce.com`): a browser window opens for the Okta sign-in, and the session is cached afterwards, so the scripts run headless and only fail if the cached session expires (the fix is the same login command). tam-ops (`~/repos/tam-ops`) is no longer required for anything in this setup; it remains optional only for the ad-hoc Gong call lookups in DRAX_CONFIG capability 14. The Snowflake adoption lookups also run on their own CLI if wanted (`brew install snowflake-cli`, then `snow connection add -n zendesk --account ZENDESK-GLOBAL --user <email> --warehouse PUBLIC_ZENDESK_L --authenticator externalbrowser --client-store-temporary-credential`; first query opens a browser sign-in, cached after that).
 
@@ -152,7 +152,7 @@ If the adopter already has a Claude setup and chose borrow:
 
 1. **List what is available**, grouped, with a one-line description and a "Needs" column for dependencies. Read the list from `docs/catalogue.md` if it exists, otherwise from DRAX_CONFIG.md.
 
-2. **Flag the big ones.** daily-brief is not one skill, it sits on the scripts folder, Slack, Google Calendar and Apple Mail. Say so when they select it, and offer the choice to proceed or drop it. Standalone skills like meeting-prep drop in with nothing else.
+2. **Flag the big ones.** daily-brief is not one skill, it sits on the scripts folder, Slack, Google Calendar and google-gmail (email). Say so when they select it, and offer the choice to proceed or drop it. Standalone skills like meeting-prep drop in with nothing else.
 
 3. **Copy only what they chose** into their existing `.claude/skills/`, `agents/` and `scripts/`. Bring dependencies (e.g. process-wip needs the slack-scanner agent). Do not touch anything already in their setup.
 
@@ -164,6 +164,6 @@ If the adopter already has a Claude setup and chose borrow:
 
 ## Notes
 
-- The before-you-start page holds every external command once: the `claude mcp add` lines, the Slack token and webhook steps, the Apple Mail steps, the Salesforce CLI install, the scheduled-brief plist install. The wizard reads from it; it does not hardcode those steps.
+- The before-you-start page holds every external command once: the `claude mcp add` lines, the Slack token and webhook steps, the google-gmail authorisation note, the Salesforce CLI install, the scheduled-brief plist install. The wizard reads from it; it does not hardcode those steps.
 - Never display the original consultant's real name, email, channels or home path in any output. The personalise swap shows generic labels, not the values being replaced.
 - The wizard is a one-time flow for full setup. In borrow mode it can run again if they want to borrow more later.

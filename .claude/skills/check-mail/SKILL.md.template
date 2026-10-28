@@ -1,6 +1,6 @@
 ---
 name: check-mail
-description: Triage your unread emails in Apple Mail, categorise by priority, and flag items needing response. Optional args - client filter (e.g. an account code) or --save flag to save triage to file.
+description: Triage your unread emails in Gmail via the google-gmail MCP server, categorise by priority, and flag items needing response. Optional args - client filter (e.g. an account code) or --save flag to save triage to file.
 user-invocable: true
 ---
 
@@ -10,13 +10,12 @@ You are helping a Managed Services Consultant at Zendesk triage their inbox and 
 
 ## Your Task
 
-1. **Check unread emails**: Read messages from mailbox `_00 UNREAD` in Apple Mail (account `"Google"`), plus `Sent` for the reply cross-reference.
+1. **Check unread emails**: Read threads carrying the `_00 UNREAD` label in Gmail via the `google-gmail` MCP server, plus `get_thread` for the reply cross-reference. The read mechanics (label existence check, the fetch, read status, cross-reference) are defined once in Technical Notes below. Follow those, not an improvised route.
 
-   **A named mailbox that does not exist is a failure, never an empty one.** Before reading any mailbox, confirm it is in `name of every mailbox of account "Google"`. If it is absent, say so as an unreadable source and mark the run amber. An absent mailbox reads identically to an empty one in the output, so the health line is the only thing that catches it.
+   **A named label that does not exist is a failure, never an empty one.** Before reading, confirm a label named `_00 UNREAD` appears in `list_labels`. If it is absent, say so as an unreadable source and mark the run amber. An absent label reads identically to an empty one in the output, so the health line is the only thing that catches it.
 
 2. **Categorise emails** by priority:
-   - 🚨 **NEEDS RESPONSE** (highest priority)
-   - ⚠️ **ACCOUNT-RELATED** (medium priority, includes account admin actions you own)
+   - 📧 **NEEDS ATTENTION** (highest priority — any client or account-related email, including account admin actions you own)
    - 📅 **MEETING INVITES** (client-related only)
    - 📢 **READ, NO ACTION** (company and leadership communications)
    - 📋 **FYI / PRODUCT UPDATES** (low priority)
@@ -50,14 +49,14 @@ Fill in your own portfolio below. Match on the customer's email domain, the trad
 
 ## Categorisation Rules
 
-### 🚨 NEEDS RESPONSE
+### 📧 NEEDS ATTENTION
+Any email that is client work or involves an account you hold. All of the following qualify:
 - From any client domain (see list above)
 - Internal email where you are in `To:` field (not just CC)
 - Internal email where you are mentioned by name in body with a task/question
-
-### ⚠️ ACCOUNT-RELATED
 - Internal email where you are CC'd AND contains account keywords
 - From @zendesk.com with account keywords in subject/body
+- Subject contains an account name, ticket ID, file name, or project name that maps to a live account
 - **Account admin actions you own.** Anything asking you to approve, sign off or action something in another system on an account's behalf. These are small and easy to lose, but they are yours alone and they carry a deadline
 
 **Timecard approvals from other Assist resources.** Subject starts `Timecard Awaiting Your Approval` and names a project entity and week ending date. These sit here, **never in Can Skip**. What they look like:
@@ -118,7 +117,7 @@ Read `.claude/PROSE_RULES.md` before writing the triage. It is the single defini
 ```markdown
 📬 Inbox Triage ([count] unread emails checked in _00 UNREAD)
 
-🚨 NEEDS RESPONSE ([count] emails)
+📧 NEEDS ATTENTION ([count] emails)
 ────────────────────────────────────────────
 [For each email, show full details:]
 [number]. [Sender Name] <[email]>
@@ -126,12 +125,8 @@ Read `.claude/PROSE_RULES.md` before writing the triage. It is the single defini
    Received: [absolute, as "Thu 30 Jul 3:04pm", the aging script needs the real timestamp]
    Age: [the `cell` field from .claude/scripts/email_age.py, e.g. "🟡 2.3 business days (4.7 calendar)"]
    [If body preview available: Body preview: "[first 60 chars]..."]
-   → [Reason: "Direct question, needs reply" / "You're in To: field" / "Client follow-up"]
-
-⚠️ ACCOUNT-RELATED ([count] emails)
-────────────────────────────────────────────
-[Compact format, one bullet per email:]
-- [Sender Name]: [Subject] ([relative date]) — [Account keyword matched]
+   Link: [view the message](the message's `viewUrl` from the fetch — every NEEDS ATTENTION row opens the actual email, and a quiet day with none in this tier still writes links on any other tier row that names one)
+   → [Reason: "Direct question, needs reply" / "You're in To: field" / "Client follow-up" / "Account admin action you own"]
 [For an approval or admin action, say what it is and what it needs:]
 - [Resource name]: Timecard approval — [Account] — week ending [date], [N]h — approve in Salesforce or reply "Approve"
 
@@ -177,88 +172,45 @@ If `--save` is present:
 
 ## Technical Notes
 
-**Apple Mail Access**:
-- Your Gmail synced to Apple Mail as account `"Google"`
-- Use AppleScript via `osascript` commands
-- All `osascript` calls require shell access (no sandbox restrictions in Bash tool)
-- Messages indexed 1-based, newest first
-- Properties: `subject`, `sender`, `date received`, `read status`, `content`, `to recipients`, `cc recipients`
+**Gmail access (google-gmail MCP server):**
 
-**Key AppleScript Patterns**:
-```bash
-# Count messages
-osascript -e 'tell application "Mail" to get count of messages of mailbox "_00 UNREAD" of account "Google"'
+The server reads the mailbox server-side, so nothing depends on a local mail client being open, synced or even installed.
 
-# Get properties (bulk fetch, then zip in Python/shell)
-osascript -e 'tell application "Mail" to get subject of messages 1 through 10 of mailbox "_00 UNREAD" of account "Google"'
-osascript -e 'tell application "Mail" to get sender of messages 1 through 10 of mailbox "_00 UNREAD" of account "Google"'
-osascript -e 'tell application "Mail" to get date received of messages 1 through 10 of mailbox "_00 UNREAD" of account "Google"'
-
-# Get message body (for preview or checking if mentioned)
-osascript -e 'tell application "Mail" to get content of message 1 of mailbox "_00 UNREAD" of account "Google"'
-
-# Get recipients (to check if you are in To: vs CC:)
-osascript -e 'tell application "Mail" to get to recipients of message 1 of mailbox "_00 UNREAD" of account "Google"'
-osascript -e 'tell application "Mail" to get cc recipients of message 1 of mailbox "_00 UNREAD" of account "Google"'
-
-# Delete message (move to Gmail Bin) - CRITICAL: Use [Gmail]/Bin for Gmail IMAP
-osascript << 'APPLESCRIPT'
-tell application "Mail"
-    set msg to message [number] of mailbox "_00 UNREAD" of account "Google"
-    set mailbox of msg to mailbox "[Gmail]/Bin" of account "Google"
-end tell
-APPLESCRIPT
-
-# Archive message (remove from INBOX and _00 UNREAD)
-osascript << 'APPLESCRIPT'
-tell application "Mail"
-    set msg to message [number] of mailbox "_00 UNREAD" of account "Google"
-    set mailbox of msg to mailbox "All Mail" of account "Google"
-end tell
-APPLESCRIPT
-
-# Archive + Label (remove from INBOX/_00 UNREAD, add to client label)
-osascript << 'APPLESCRIPT'
-tell application "Mail"
-    set msg to message [number] of mailbox "_00 UNREAD" of account "Google"
-    set mailbox of msg to mailbox "[LABEL]" of account "Google"  # whichever client label
-end tell
-APPLESCRIPT
-```
-
-**Performance Tips**:
-- Fetch all properties in parallel (separate osascript calls)
-- Only fetch body content for emails where you need to check if you are mentioned
-- Use Python subprocess for complex logic if needed
+- **Label existence check first**: `list_labels`, confirm `_00 UNREAD` is present. Absent = unreadable source, never "empty".
+- **Main fetch**: `search_threads` with query `label:"_00 UNREAD"`, `view: THREAD_VIEW_MINIMAL`, `pageSize: 50`. Follow `pageToken` until an empty page. Each thread returns up to 5 messages with sender, subject, snippet, date and `label_ids`.
+- **Read status**: `UNREAD` present in the message's `label_ids`.
+- **Message detail** (body, to/cc recipients): `get_message` with `messageFormat: PLAIN_TEXT`, only where the categorisation rules need it. Do not read every body.
+- **Reply cross-reference**: `get_thread` on the thread. Gmail threads already contain your sent replies, so if your own message is the newest message in the thread, the thread is waiting on them.
+- **Write actions** (triage is read-mostly, but these are the equivalents of the old moves):
+  - Trash: `trash_thread` (whole thread, preferred over `trash_message`)
+  - Archive: remove `INBOX` and `UNREAD` from the message's labels
+  - Client label: `label_thread`, with the label ID from `list_labels` (IDs, not names)
 
 **Gotchas**:
-- `sender` returns format: `"Name <email@domain.com>"` or just `"email@domain.com"`
-- `date received` returns: `"Monday, 8 July 2026 at 9:15:32 am"`
-- Extract email from sender using regex: `<(.+?)>` or full string if no brackets
-- **Keep the absolute timestamp for 🚨 items, do not convert to "2 days ago".** `email_age.py` needs `YYYY-MM-DD HH:MM` to band the age, and a relative string cannot be turned back into one. Relative form is fine for the lower tiers
-- **Age every 🚨 item the same way the brief does**, by piping the received timestamps through `.claude/scripts/email_age.py --json`. Bands are business days so a weekend does not inflate them, and both figures get written. The rule is defined once, in `daily-brief/SKILL.md` Step 5 — read it there rather than restating it here.
-- Check for your own email in `to recipients` (both your primary and any alias you receive on)
-- **CRITICAL FOR GMAIL**: Always use `[Gmail]/Bin` path for deletions, not just `Bin` — this is the Gmail IMAP-specific path that syncs properly
-- Simple `delete` command doesn't sync with Gmail reliably — always use `set mailbox of msg to mailbox "[Gmail]/Bin"`
+- `sender` carries `"Name <email@domain.com>"` or just `"email@domain.com"`; extract the address with regex `<(.+?)>` or the full string if no brackets
+- `date` returns RFC 3339 (e.g. `2026-10-28T21:04:32Z`). Convert to `YYYY-MM-DD HH:MM` in your timezone before piping to `email_age.py`
+- **Keep the absolute timestamp for NEEDS ATTENTION items, do not convert to "2 days ago".** `email_age.py` needs `YYYY-MM-DD HH:MM` to band the age, and a relative string cannot be turned back into one. Relative form is fine for the lower tiers
+- **Age every NEEDS ATTENTION item the same way the brief does**, by piping the received timestamps through `.claude/scripts/email_age.py --json`. Bands are business days so a weekend does not inflate them, and both figures get written. The rule is defined once, in `daily-brief/SKILL.md` Step 5 — read it there rather than restating it here.
+- Check for your own email in to/cc recipients (both your primary and any alias you receive on)
 
 ## Workflow
 
-1. Confirm `_00 UNREAD` exists on the account, then read it. Absent means unreadable, not empty
-2. Fetch message properties (subject, sender, date, read status) for all unread
+1. Confirm the `_00 UNREAD` label exists (`list_labels`), then fetch it (`search_threads`). Absent means unreadable, not empty
+2. The fetch returns subject, sender, date, snippet and `label_ids` per message. Categorise from those, reading bodies (`get_message`) only where the rules need them
 3. For each message, test in this order and stop at the first match:
    - Extract sender email domain
-   - Subject starts `Timecard Awaiting Your Approval` → ⚠️ ACCOUNT-RELATED (resolve the account via the legal entity table, and pull resource, week and total hours from the body)
-   - From a client domain → 🚨 NEEDS RESPONSE
+   - Subject starts `Timecard Awaiting Your Approval` → 📧 NEEDS ATTENTION (resolve the account via the legal entity table, and pull resource, week and total hours from the body)
+   - From a client domain → 📧 NEEDS ATTENTION
    - If internal (@zendesk.com):
      - Leadership sender or org-wide change signal → 📢 READ, NO ACTION
-     - You in To: with a question or task → 🚨 NEEDS RESPONSE
-     - Asks you to approve or action something on an account → ⚠️ ACCOUNT-RELATED
-     - In CC with account keywords or a legal entity name → ⚠️ ACCOUNT-RELATED
+     - You in To: with a question or task → 📧 NEEDS ATTENTION
+     - Asks you to approve or action something on an account → 📧 NEEDS ATTENTION
+     - In CC with account keywords or a legal entity name → 📧 NEEDS ATTENTION
      - Meeting invite terms in subject → 📅 MEETING INVITES (if account-related)
      - Product update terms → 📋 FYI / PRODUCT UPDATES
    - Matches a 🔇 CAN SKIP entry positively (Zoom/Gong, automated no-reply, survey, newsletter, non-client RSVP, or read-and-already-answered) → 🔇 CAN SKIP
    - **Matched nothing → 📋 FYI / PRODUCT UPDATES.** Never fall through to Can Skip
-4. For "NEEDS RESPONSE" emails from internal senders where you are in To:, optionally fetch body preview
+4. For NEEDS ATTENTION emails from internal senders where you are in To:, optionally fetch body preview
 5. Sort each category by date (newest first)
 6. Display in Option C format
 7. If `--save` flag, write to file
@@ -267,8 +219,8 @@ APPLESCRIPT
 
 After displaying the triage, add a brief summary line:
 - If 0 unread: "No unread emails. Inbox clear! ✅"
-- If 1-3 need response: "Top priority: [brief 1-line summary of most urgent]"
-- If 4+ need response: "[count] emails need response. Start with [most urgent sender/topic]."
+- If 1-3 need attention: "Top priority: [brief 1-line summary of most urgent]"
+- If 4+ need attention: "[count] emails need attention. Start with [most urgent sender/topic]."
 
 ## Important Notes
 
