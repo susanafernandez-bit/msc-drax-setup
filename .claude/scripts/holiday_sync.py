@@ -132,9 +132,17 @@ def event_matches(ev, country, subregions):
 
 def build_holidays(raw, region_key):
     country, subregions = REGIONS[region_key]
-    events = raw.get("result", raw) if isinstance(raw, dict) else raw
-    if isinstance(events, dict):
-        events = events.get("result", [])
+    if isinstance(raw, dict):
+        # The gateway wrapped fetches in {"result": [...]} until 29 October
+        # 2026, then {"events": [...]}; both are accepted.
+        if "result" in raw:
+            events = raw["result"]
+        elif "events" in raw:
+            events = raw["events"]
+        else:
+            events = []
+    else:
+        events = raw
     holidays = {}
     for ev in events:
         # All-day events only: a timed event is a work event (Town Hall,

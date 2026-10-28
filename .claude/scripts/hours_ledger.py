@@ -56,7 +56,8 @@ COMMANDS
             brief runs this every morning as self-healing; --from is a reset and
             the audit entry records the reason.
 
-events.json is the raw Google Calendar MCP output, either a bare list or {"result": [...]}.
+events.json is the raw Google Calendar MCP output: a bare list, {"result": [...]},
+or {"events": [...]} (the gateway's shape since 29 October 2026).
 Multiple fetches can be concatenated; duplicate event ids are dropped.
 
 Exit codes: 0 ok · 1 refused (guard tripped, nothing written) · 2 bad input/usage
@@ -152,7 +153,10 @@ def load_config():
 # ----------------------------------------------------------------------------
 
 def parse_events(raw):
-    """Accept a bare list, {"result": [...]}, or a list of either. Dedupe on id."""
+    """Accept a bare list, {"result": [...]}, {"events": [...]}, or a list of
+    either. Dedupe on id. The gateway returned {"result": [...]} until
+    29 October 2026, then {"events": [...]}; both are accepted so a gateway
+    change never blocks the ledger append again."""
     out, seen = [], set()
 
     def add_all(items):
@@ -165,8 +169,9 @@ def parse_events(raw):
     if isinstance(raw, dict):
         raw = [raw]
     for chunk in raw:
-        if isinstance(chunk, dict) and "result" in chunk:
-            add_all(chunk["result"])
+        if (isinstance(chunk, dict) and "start" not in chunk
+                and ("result" in chunk or "events" in chunk)):
+            add_all(chunk.get("result") or chunk.get("events") or [])
         elif isinstance(chunk, dict):
             add_all([chunk])
         elif isinstance(chunk, list):
