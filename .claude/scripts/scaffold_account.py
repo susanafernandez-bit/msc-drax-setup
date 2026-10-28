@@ -390,7 +390,7 @@ def append_ledger_config(folder_num, name, code, domain, dry):
 
 # ---------- manual checklist ----------
 
-def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
+def manual_checklist(folder_num, name, code, channel_name, channel_id, entity, instances):
     folder = f"Claude | BoB/{folder_num} CB | {name}"
     rows = [
         (".claude/scripts/hours_ledger_config.json",
@@ -423,7 +423,18 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
         (".claude/scripts/dashboard_config.json (the dashboard account registry)",
          f"Add a {code} entry (code, name, folder, profile, sf_folder, latest, util_matches from "
          f"the Certinia project name, cadence). A missing entry means the account never appears "
-         f"on the portfolio dashboard."),
+         f"on the portfolio dashboard."
+         + (f" This account runs more than one Zendesk instance, so also add an instances "
+            f"list: {'; '.join(f'{c} = {n}' for c, n in instances)}. "
+            if instances else
+            " If the account runs more than one Zendesk instance, also add an instances "
+            "list, one entry per instance; instance names usually surface at the "
+            "knowledge transfer, so this can wait until then. ")
+         + "Each instance entry takes a short code, its name, and tokens matching how that "
+         "instance is named in calendar bookings and the profile's Live now / Emerging "
+         "lines, because the dashboard matches hours and workstreams to an instance by "
+         "those tokens. An instance with nothing active shows as quiet on Assist, so list "
+         "every instance the client owns, active or not."),
         (".claude/skills/daily-brief/SKILL.md",
          f"Add {code} to every per-account spot in the live skill: the account-code list, the "
          f"client channel table (or rely on the registry, on copies that read slack-channels.md "
@@ -474,6 +485,10 @@ def main():
     ap.add_argument("--channel-id", help="Slack channel ID.")
     ap.add_argument("--domain", help="Customer email domain (optional).")
     ap.add_argument("--entity", help="Salesforce legal entity / project name (optional).")
+    ap.add_argument("--instances", default="", help=(
+        "Multi-instance accounts: comma-separated CODE=Full Name pairs, "
+        "e.g. 'GE=Guest Experience,RS=Restaurant Solutions'. Empty if single-instance "
+        "or not yet known (instance names usually surface at the knowledge transfer)."))
     ap.add_argument("--yes", "-y", action="store_true", help="Skip the confirmation prompt.")
     args = ap.parse_args()
 
@@ -485,6 +500,12 @@ def main():
     channel_id = args.channel_id or ask("Slack channel ID (e.g. C123ABC45DE)")
     domain = args.domain if args.domain is not None else ask("Customer email domain (optional, press Enter to skip)")
     entity = args.entity if args.entity is not None else ask("Salesforce legal entity / project name (optional, press Enter to skip)")
+
+    instances = []
+    for pair in (args.instances or "").split(","):
+        if "=" in pair:
+            ic, iname = pair.split("=", 1)
+            instances.append((ic.strip(), iname.strip()))
 
     if not (code and name and folder_num and channel_name):
         print("\nCode, name, folder number and channel name are all required. Stopping.")
@@ -520,7 +541,7 @@ def main():
 
     print("\n--- Manual edits remaining (need account context or judgement) ---")
     quarter = f"{date.today().year}-Q{(date.today().month - 1) // 3 + 1}"
-    for target, what in manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
+    for target, what in manual_checklist(folder_num, name, code, channel_name, channel_id, entity, instances):
         print(f"  {target}")
         print(f"    {what}")
 

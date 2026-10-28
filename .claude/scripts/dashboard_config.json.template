@@ -4,7 +4,15 @@
     "this file carries your account registry so the live copy stays out of the shared repo.",
     "The setup step materialised this from dashboard_config.json.template; fill it in for",
     "your own book. One entry per account. Placeholder values below show the shape of each",
-    "field; replace every one. Remove the instances list where an account is single-instance."
+    "field; replace every one.",
+    "",
+    "Instances: include the list only where the client runs more than one Zendesk",
+    "instance; remove it for single-instance accounts. Each entry needs a short code, a",
+    "name, and tokens matching how that instance is named in calendar booking titles and",
+    "in the profile's Live now / Emerging lines, because hours and workstreams are matched",
+    "to an instance by those tokens. The dashboard then splits that account's hours and",
+    "workstreams per instance. An instance with nothing active shows as quiet on Assist,",
+    "so list every instance the client owns, active or not."
   ],
   "accounts": [
     {

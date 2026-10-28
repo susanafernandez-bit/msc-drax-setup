@@ -25,7 +25,7 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 | session-recap | Post a customer-facing recap from processed WIP notes | the post-to-slack script, a Slack webhook configured |
 | weekly-timesheet | Two-tab timesheet workbook (xlsx) from the calendar for weekly submission, plus the Certinia timecard draft write: preview, approval gate, then Saved-draft cards | the scripts folder (calendar matching); the timecard step needs the Salesforce CLI and the certinia_timecard section of hours_ledger_config.json |
 | hours-report | Hours consumption report per account | the scripts folder, hours_ledger_config.json with your accounts |
-| scaffold-account | Add a new Assist account: folder tree, starter profile (with a Z2 ticket search keys block to fill in), per-account summary skill, ledger entry, and a printed checklist of the manual edits, including how to look up the account's Zendesk org record | the scripts folder (scaffold_account.py), hours_ledger_config.json |
+| scaffold-account | Add a new Assist account: folder tree, starter profile (with a Z2 ticket search keys block to fill in), per-account summary skill, ledger entry, and a printed checklist of the manual edits, including how to look up the account's Zendesk org record and, for a multi-instance account, the per-instance dashboard registry entries | the scripts folder (scaffold_account.py), hours_ledger_config.json |
 | harvest | Pull reusable product knowledge out of a source into the z3n knowledge base | the z3n knowledge base folder |
 
 ## Skills that bring a lot
@@ -59,7 +59,7 @@ The scripts folder holds the engine: hours calculations, email aging, calendar m
 
 ## The portfolio dashboard
 
-`gather_dashboard.py` + `render_dashboard.py` + `dashboard_style.css` build a one-page HTML view of the whole book: hours against the cap with pace and projection, Top risk, workstreams, tasks, ARR and Assist term off Salesforce, deliverables, and your own capacity for the week. Needs: the scripts folder, the Salesforce CLI with your account IDs in hours_ledger_config.json, account profiles carrying the seven dashboard markers (process-wip keeps them fresh), Asana for the card links, and your own `dashboard_config.json` registry, which the setup step materialises from its template: fill in your accounts, one entry per account, with the placeholder entries showing each field.
+`gather_dashboard.py` + `render_dashboard.py` + `dashboard_style.css` build a one-page HTML view of the whole book: hours against the cap with pace and projection, Top risk, workstreams, tasks, ARR and Assist term off Salesforce, deliverables, and your own capacity for the week. Needs: the scripts folder, the Salesforce CLI with your account IDs in hours_ledger_config.json, account profiles carrying the seven dashboard markers (process-wip keeps them fresh), Asana for the card links, and your own `dashboard_config.json` registry, which the setup step materialises from its template: fill in your accounts, one entry per account, with the placeholder entries showing each field. Where an account runs more than one Zendesk instance, its entry also carries an instances list that splits that account's hours and workstreams per instance, with an instance carrying no active work showing as quiet on Assist; the template's comment explains the tokens rule.
 
 ## After you borrow
 

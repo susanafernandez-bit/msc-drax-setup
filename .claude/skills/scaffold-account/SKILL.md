@@ -21,9 +21,9 @@ The script handles Phase 1 (folders + starter files), the Slack summary skill co
 
 ## Your task
 
-1. **Collect the account details in chat.** Ask Lexie for each, one at a time or all at once, her preference. Required: account code (uppercase, e.g. ABC), account name (e.g. Acme), folder number (e.g. 09), Slack channel name without the # (e.g. cx-acme). Optional: Slack channel ID, customer email domain, Salesforce legal entity / project name.
+1. **Collect the account details in chat.** Ask Lexie for each, one at a time or all at once, her preference. Required: account code (uppercase, e.g. ABC), account name (e.g. Acme), folder number (e.g. 09), Slack channel name without the # (e.g. cx-acme). Optional: Slack channel ID, customer email domain, Salesforce legal entity / project name, and whether the account runs more than one Zendesk instance. If it does, collect each instance's short name as it will appear in calendar bookings (e.g. GE, RS, Payroll) and its full name. Instances with no active work are fine to include; the dashboard marks them as quiet on Assist. Not knowing yet is fine too: instance names usually surface at the knowledge transfer.
 
-2. **Confirm the values back** in one line before running: `Code: ABC  Name: Acme  Folder: 09  Channel: #cx-acme`. Ask whether to proceed.
+2. **Confirm the values back** in one line before running: `Code: ABC  Name: Acme  Folder: 09  Channel: #cx-acme  Instances: GE, RS` (leave Instances off when single-instance or unknown). Ask whether to proceed.
 
 3. **Run the script** with the collected values as flags. Use the Bash tool:
 
@@ -31,10 +31,11 @@ The script handles Phase 1 (folders + starter files), the Slack summary skill co
    python3 .claude/scripts/scaffold_account.py --yes \
      --code CODE --name "Name" --folder-num NN \
      --channel-name cx-name --channel-id CID \
-     --domain "example.com" --entity "Entity Pty Ltd"
+     --domain "example.com" --entity "Entity Pty Ltd" \
+     --instances "GE=Guest Experience,RS=Restaurant Solutions"
    ```
 
-   Always pass every flag, including `--yes`. Use empty strings for `--domain` and `--entity` if Lexie did not supply them (`--domain "" --entity ""`). Never omit them: the script prompts the terminal for any missing optional value, and the terminal cannot read input from this chat, so the run dies with an EOFError.
+   Always pass every flag, including `--yes`. Use empty strings for `--domain`, `--entity` and `--instances` if Lexie did not supply them (`--domain "" --entity "" --instances ""`). Never omit them: the script prompts the terminal for any missing optional value, and the terminal cannot read input from this chat, so the run dies with an EOFError. `--instances` takes comma-separated `CODE=Full Name` pairs.
 
 4. **Show Lexie the output.** The script prints every action it took and the manual checklist. Relay the manual checklist plainly, because those edits are the rest of the work.
 
