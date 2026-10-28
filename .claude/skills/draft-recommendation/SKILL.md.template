@@ -78,6 +78,8 @@ Wrap z3n's design assessment output in the six-section client-facing format:
 
 Any prose drafted for the customer follows `.claude/PROSE_RULES.md`, without exception. Do not restate its rules here.
 
+Where the doc is produced for handing to the client, it follows the client-facing deliverable standard, structure and render, which lives in the "Client-facing deliverables" section of `.claude/PROSE_RULES.md`.
+
 The account-review drafting rules bind this doc too:
 
 - **Never present a guess in the same tone as a verified fact.** A z3n finding that is not verified is written as to-confirm in the doc, never as settled.

@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
 """
-Generic configuration-review HTML/PDF builder (the account-review skill's
-shipped template, built on the Pacific Blue Energy review, October 2026).
+Standard client-facing deliverable builder: md > HTML > PDF (the
+account-review skill's shipped builder, built on the Pacific Blue Energy
+review, October 2026, and the standard for every client-facing document
+from October 2026: reviews, assessments, recommendations, readouts).
 
-Copy this file into the review's project folder as build_review.py and set
-the constants below. The CSS, the table of contents, the section-reference
-anchor links and the Supporting documents block are carried by this script;
-the markdown draft never carries them, and the CSS is not rebuilt per
-account (method doc: the first production review's document is the
-structure source; this template is that structure, shipped).
+Copy this file into the deliverable's project folder (build_review.py or
+any name that suits it) and set the constants below. The CSS, the table
+of contents, the section-reference anchor links and the Supporting
+documents block are carried by this script; the markdown draft never
+carries them, and the CSS is not rebuilt per account (method doc: the
+first production review's document is the structure source; this
+template is that structure, shipped).
+
+The markdown must follow the client-facing deliverable template
+(`Claude | BoB/TEMPLATE_Client-Facing-Deliverable.md`): title as the
+first H1, Prepared by / Date as the meta lines, `## CONTENTS` with a
+placeholder paragraph, and `SECTION N  |  TITLE` body headings.
 
 Usage:
     python3 build_review.py           # HTML only
@@ -26,8 +34,9 @@ from pathlib import Path
 import markdown as mdlib
 from markdown.extensions.toc import slugify_unicode
 
-# ── Account constants: set these per review ──────────────────────
+# ── Account constants: set these per deliverable ─────────────────
 ACCOUNT_DISPLAY = "Client Name"          # e.g. "Pacific Blue Energy"
+DOC_TYPE        = "Zendesk Configuration Review"  # the document type, for the HTML title
 CODE            = "XX"                   # the account code, for file names
 MONTH_YEAR      = "2026-10"              # for generated file names
 # Customer folder — the delivery destination, not a working copy. Ask the
@@ -93,9 +102,13 @@ def _token_to_li(token, depth=0):
     text = token["html"]
     level = token["level"]
 
-    skip_ids = {"overview", "contents", "how-to-read-this-review",
-                "how-the-analysis-was-done", "supporting-documents"}
-    if hid in skip_ids:
+    # Overview-internal headings stay out of the ToC regardless of the
+    # document type (review, assessment, readout), so the skip list
+    # matches prefixes rather than exact titles.
+    skip_id_prefixes = ("overview", "contents", "how-to-read-this",
+                        "how-the-analysis-was-done", "what-this",
+                        "supporting-documents")
+    if hid.startswith(skip_id_prefixes):
         return []
     if level == 1:
         return []
@@ -436,7 +449,7 @@ def build():
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>{ACCOUNT_DISPLAY} | Zendesk Configuration Review</title>
+<title>{ACCOUNT_DISPLAY} | {DOC_TYPE}</title>
 <style>
 {CSS}
 </style>

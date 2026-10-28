@@ -32,10 +32,12 @@ CLAUDE.md
 .claude/skills/hours-report/skill.md
 .claude/skills/weekly-timesheet/skill.md
 # The BoB tree is personal (accounts, profiles, registers); the account-review
-# rulebook and doc template are generic methodology and ship (no account data).
+# rulebook, the review doc template and the generic client-facing deliverable
+# template are generic methodology and ship (no account data).
 Claude | BoB/*
 !Claude | BoB/ACCOUNT-REVIEW-METHOD.md.template
 !Claude | BoB/TEMPLATE_Configuration-Review.md
+!Claude | BoB/TEMPLATE_Client-Facing-Deliverable.md
 # The Admin tree is personal (briefs, ledgers with real client columns, notes);
 # the three registry templates are generic and ship. Star, not trailing slash,
 # so the ! exceptions below can work: git cannot re-include a file under an
