@@ -316,7 +316,7 @@ A second build check on the same build at a later date is a second file, not an 
 
 #### A project session log
 
-**Where it goes.** The existing `build-log.md` or equivalent in the project folder, using that file's own entry template. Do not create a second log, and do not restate the whole answer: the log carries what was tried, what was learned and what to do next, and points at the knowledge file for the mechanics.
+**Where it goes.** The existing project master record (`[Project]_Master.md`) in the project folder, using that file's own entry template. Do not create a second record, and do not restate the whole answer: the record carries what was tried, what was learned and what to do next, and points at the knowledge file for the mechanics.
 
 **Write nowhere else.** Not profiles, not health notes, not `Claude | Admin/`, not a deliverables folder, and never a new folder. If the right home is none of the three above, the answer is to ask, not to pick one.
 
