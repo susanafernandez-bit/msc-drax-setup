@@ -8,7 +8,7 @@ This is not a product. It is one consultant's working setup, shared so other MSC
 
 ## Two ways to pick it up
 
-**Full setup** — you want the whole thing. Install Claude Code first if you don't already have it (see [docs/before-you-start.md](docs/before-you-start.md), section 1). Then clone this repo, open it in Claude Code, and the setup wizard triggers on its own. It walks you through personalising the files, installing the helper scripts and Python dependencies, and connecting Slack, Google Calendar, Apple Mail and Salesforce. See the before-you-start page for the steps the wizard reads from.
+**Full setup** — you want the whole thing. Install Claude Code first if you don't already have it (see [docs/before-you-start.md](docs/before-you-start.md), section 1). Then clone this repo, open it in Claude Code, and the setup wizard triggers on its own. It walks you through personalising the files, installing the helper scripts and Python dependencies, and connecting Slack, Google Calendar, gmail (email) and Salesforce. See the before-you-start page for the steps the wizard reads from.
 
 **Borrow** — you already have a Claude Code setup and want specific pieces. Run `/setup` and choose borrow. It shows you what is here and copies only what you pick, without touching the rest. See [docs/catalogue.md](docs/catalogue.md) for the list.
 
@@ -26,7 +26,7 @@ This is not a product. It is one consultant's working setup, shared so other MSC
 ## What is not in it (yours to fill in)
 
 - Your account portfolio. Add each account with `/scaffold-account` when it lands. Where a client runs more than one Zendesk instance, that account's dashboard registry entry also carries an instances list, which splits its hours and workstreams per instance on the portfolio dashboard (the dashboard config template's comment explains the tokens rule).
-- Your Slack channels, webhooks, MCP auth, Apple Mail, Salesforce (the Salesforce CLI). The wizard and the before-you-start page cover these.
+- Your Slack channels, webhooks, MCP auth, gmail authorisation, Salesforce (the Salesforce CLI). The wizard and the before-you-start page cover these.
 - Your own working rules and background in `CLAUDE.md` (from `CLAUDE.md.template`).
 
 ## First steps
