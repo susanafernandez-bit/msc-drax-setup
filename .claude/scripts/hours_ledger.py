@@ -788,7 +788,10 @@ def cmd_append(args, cfg):
             # All-day events have no time; attribute by start date so they can still
             # be reported as dropped rather than vanishing.
             raw = (ev.get("start") or {}).get("date")
-            d = dt.date.fromisoformat(raw) if raw else None
+            # The gateway sometimes puts a full timestamp in the date field
+            # (seen 30 Oct 2026: "2026-10-02T00:00:00Z" on an all-day event).
+            # Slice to the date part so fromisoformat cannot choke on it.
+            d = dt.date.fromisoformat(raw[:10]) if raw else None
         else:
             d = s.date()
         if d is None or not (first <= d <= through):
@@ -1313,7 +1316,10 @@ def cmd_forecast(args, cfg):
         s, _ = event_times(ev)
         if s is None:
             raw = (ev.get("start") or {}).get("date")
-            d = dt.date.fromisoformat(raw) if raw else None
+            # The gateway sometimes puts a full timestamp in the date field
+            # (seen 30 Oct 2026: "2026-10-02T00:00:00Z" on an all-day event).
+            # Slice to the date part so fromisoformat cannot choke on it.
+            d = dt.date.fromisoformat(raw[:10]) if raw else None
         else:
             d = s.date()
         if d is None or not (first <= d <= last):
