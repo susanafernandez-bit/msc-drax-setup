@@ -1,6 +1,6 @@
 # Drax
 
-An executive-assistant setup for a Zendesk Assist Managed Services Consultant, built on Claude Code. It runs a morning dashboard, processes WIP and meeting transcripts, tracks hours against each account's Assist package cap, builds account profiles, and advises on Zendesk configuration.
+An executive-assistant setup for a Zendesk Assist Managed Services Consultant, built on Claude Code. It runs a morning brief across email, Slack and calendar, processes WIP and meeting transcripts into notes and account profiles, tracks hours against each account's Assist package cap, builds meeting preps, runs Zendesk configuration reviews end to end, and advises on Zendesk configuration.
 
 This is not a product. It is one consultant's working setup, shared so other MSCs on the Assist team can adopt it, borrow from it, or adapt it to their own book.
 
