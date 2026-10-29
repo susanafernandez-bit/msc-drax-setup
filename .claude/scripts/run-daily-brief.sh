@@ -10,20 +10,6 @@ LOG_DIR="$HOME/.claude/logs"
 mkdir -p "$LOG_DIR"
 STAMP="$(date '+%Y-%m-%d_%H%M%S')"
 LOG="$LOG_DIR/daily-brief_${STAMP}.log"
-
-# --- One-shot skip flag (added 30 Oct 2026) ---
-# `touch "$PROJECT_DIR/.claude/.skip-next-brief"` cancels the NEXT scheduled
-# run only. Used when a manual run has already covered the morning, so the
-# scheduled run would only spend tokens overwriting a fresh brief. The flag
-# is consumed here, so every following weekday runs as normal.
-SKIP_FLAG="$PROJECT_DIR/.claude/.skip-next-brief"
-if [ -f "$SKIP_FLAG" ]; then
-    rm -f "$SKIP_FLAG"
-    echo "=== $(date '+%A %d %B %Y, %I:%M:%S %p %Z') scheduled brief SKIPPED: skip flag was set (a manual run already covered the day) ==="
-    osascript -e 'display notification "Scheduled 8:45am brief skipped by flag. Next run is the next weekday." with title "Daily Brief skipped"' 2>/dev/null
-    exit 0
-fi
-
 # --- Wait for Google Drive to be mounted/ready (up to ~5 min) ---
 # The project lives in Google Drive. If the job fires before Drive has
 # finished mounting, the run dies. Poll until the folder is readable.
