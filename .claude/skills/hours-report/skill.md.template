@@ -45,10 +45,10 @@ Match on the account name **or any active project alias for that account**. you 
 **Plain-titled events count too.** An event with no prefix at all (`OCR Hypercare WIP`, `OCR Hypercare - GO LIVE check in`) is still billable when it matches an account name or project alias and is not otherwise excluded. Absence of a `C |` prefix is not absence of client work.
 
 **IMPORTANT - Billable Event Rules** (confirmed 16 July 2026). **The prefix takes precedence over the account name — check the prefix FIRST:**
-1. If the event has a **"T |" (Training), "A |" (Admin), "IM |" (Internal Meeting), "IP |" (Internal Project), or "P |" (Personal)** prefix → it is that non-billable category, **even if a client account name is in the title**. Example: `T | [CODE] OCR` (session with a colleague) is **Training, NOT [CODE] billable**. `IM | [Client] Account Sync` is Internal, not billable. `IP | [Client] Workflow Build` is an Internal Project, not billable.
+1. If the event has a **"T |" (Training), "A |" (Admin), "IM |" (Internal Meeting), "IP |" (Internal Project), "TR |" (Travel), or "P |" (Personal)** prefix → it is that non-billable category, **even if a client account name is in the title**. Example: `T | [CODE] OCR` (session with a colleague) is **Training, NOT [CODE] billable**. `IM | [Client] Account Sync` is Internal, not billable. `IP | [Client] Workflow Build` is an Internal Project, not billable. `TR | Travel to...` is Travel, not Training.
 2. ✅ Otherwise, if it has a **"C | " prefix OR an "EAC | " prefix OR the account name OR a project alias in the title** (see the alias table above) → **billable** to that client, regardless of who organised it. Client meetings set up by the accounts team (CSM, AE, etc.) carrying the account name ARE billable. No organiser requirement. Events titled by project only, with no client name, still bill to that project's account.
 3. ❌ Otherwise exclude: "Travel", lunch/OOO, working-location markers.
-4. ❌ **Invited meetings not accepted** — for events with attendees where you is an invitee, exclude unless her `responseStatus` = `accepted` (drop BOTH `declined` AND `needsAction`/no-response). An un-RSVP'd optional session counts as 0. **BUT this applies only to invited events** — you's own self-created blocks (`C |`/`EAC |`/`A |`/`T |`/`IM |`, no attendees, `self:true` organiser) have no RSVP and are real worked time; always keep them.
+4. ❌ **Invited meetings not accepted** — for events with attendees where you is an invitee, exclude unless her `responseStatus` = `accepted` (drop BOTH `declined` AND `needsAction`/no-response). An un-RSVP'd optional session counts as 0. **BUT this applies only to invited events** — you's own self-created blocks (`C |`/`EAC |`/`A |`/`T |`/`IM |`/`IP |`/`TR |`, no attendees, `self:true` organiser) have no RSVP and are real worked time; always keep them.
 
 > Do NOT bill a `T |` or `IM |` event to a client just because it names the client. Prefix always wins.
 
@@ -77,7 +77,7 @@ Two conditions must both hold: the title contains the meeting name **and** it na
 For each calendar entry:
 
 **First, check if billable (prefix first):**
-- ❌ Not billable if it has a "T |", "A |", "IM |", "IP |", or "P |" prefix — categorise as Training / Admin / Internal / Internal Project / Personal even if a client name is in the title.
+- ❌ Not billable if it has a "T |", "A |", "IM |", "IP |", "TR |", or "P |" prefix — categorise as Training / Admin / Internal / Internal Project / Travel / Personal even if a client name is in the title.
 - ✅ Billable only if NO non-billable prefix AND ("C | " prefix OR "EAC | " prefix OR account name in title). Organiser is irrelevant. An `EAC | ` block is billable but capless: report it on its own line, never inside the package-hours table.
 
 **Then categorise billable entries:**
@@ -170,7 +170,7 @@ After generating the report, tell you:
 - Keep tone professional and grounded (no buzzwords)
 - For weekly reports: client-friendly language
 - For monthly reports: detailed audit trail
-- **Always exclude non-billable prefixes**: "T" (Training), "A" (Admin), "IM" (Internal Meeting), "IP" (Internal Project), "Travel"
+- **Always exclude non-billable prefixes**: "T" (Training), "A" (Admin), "IM" (Internal Meeting), "IP" (Internal Project), "TR" (Travel; unprefixed titles containing the word "Travel" are excluded too)
 - **Internal Zendesk meetings that name the account ARE billable.** A sync with the account team (CSM, AE, TAM) about this client is billable work on this client, even when the title says "Internal" or "[INTERNAL]", because you did not write that title and does not control it. Examples that DO bill: `[CODE] | Internal Sync`, `[Colleague]/you - [CODE] Alignment`, `[INTERNAL] [Client] Account Sync`. Only you's own `IM |` prefix marks a meeting non-billable, because that is a title she chose.
 - Exclude enablement or training sessions with another Zendesk consultant, which carry you's own `T |` prefix (e.g. `T | [CODE] OCR With [colleague]`). Covered by the prefix rule already, listed here because it used to be written as a blanket "exclude [colleague] sessions", which wrongly caught billable account-team meetings too.
 - **Organiser is irrelevant.** Count the event on prefix and account name alone. It does not matter who booked it, and an account-named meeting you booked herself counts the same as one the CSM booked. (This line previously required a specific organiser, which contradicted rules 1 and 2 above and dropped account-named events you had created.)

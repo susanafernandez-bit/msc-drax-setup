@@ -1659,8 +1659,8 @@ def cmd_render(args, cfg):
         # tried first, but an inactive account still matches when no live one does, and
         # that nuance belongs in the sentence rather than in a claim the code cannot keep.
         L.append("- Billable = a `C |` or `EAC |` prefix, or the account name, or a "
-                 "project alias, with no `T |`/`A |`/`IM |`/`P |`/`FLAX` prefix. The "
-                 "prefix always wins over the account name. Where a title could match "
+                 "project alias, with no `T |`/`A |`/`IM |`/`IP |`/`TR |`/`P |` prefix. "
+                 "The prefix always wins over the account name. Where a title could match "
                  "two accounts, the **active** one takes it; a handed-over account is "
                  "matched only when no live account does, so its past months still "
                  "re-run correctly. Alias table: "
