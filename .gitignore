@@ -6,6 +6,7 @@
 .claude/settings.local.json
 .claude/asana-config.json
 .claude/.consultant
+.claude/.skip-next-brief
 
 # Personal context
 CLAUDE.md
