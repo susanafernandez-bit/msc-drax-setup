@@ -68,14 +68,21 @@
     "THE PREFIX WINS OVER THE ACCOUNT NAME. Checked first, always.",
     "'T | Example Training' is Training, not client work. 'IM | Example Sync' is",
     "Internal, not billable. This is the rule most often got wrong by hand, which is",
-    "why it is mechanical here."
+    "why it is mechanical here.",
+    "",
+    "This prefix set is the convention the shipped skills assume (weekly-timesheet",
+    "and hours-report describe these same letters in their prose). It is not the",
+    "only way to work: if you title your calendar blocks differently, change the",
+    "letters here AND in those two skills' prose in the same pass, or the scripts",
+    "and the instructions drift apart."
   ],
   "nonbillable_prefixes": {
     "T": "Training prefix (internal session)",
     "A": "Admin prefix (non-billable)",
     "IM": "Internal Meeting prefix",
-    "P": "Personal",
-    "FLAX": "Leave / absence marker"
+    "IP": "Internal Project prefix (non-billable)",
+    "TR": "Travel prefix (non-billable; books to the Certinia Travel project)",
+    "P": "Personal"
   },
   "_billable_prefix_comment": [
     "billable_prefix is the ONE prefix that carries the monthly Assist package cap,",
@@ -83,11 +90,16 @@
     "monthly_budget_hours: 28h for most accounts, the contract's figure where it",
     "differs, overridable per account. billable_prefixes",
     "is the full set of prefixes that mean worked, chargeable client time. Add others",
-    "here only if you have a separate engagement type with its own prefix."
+    "here only if you have a separate engagement type with its own prefix.",
+    "'EAC' is the shipped example: Expert Access engagements are billable client",
+    "time on their own Salesforce project, so the prefix joins this list while",
+    "billable_prefix stays 'C' as the only cap-bearing one. Remove it if you have",
+    "no such engagement type."
   ],
   "billable_prefix": "C",
   "billable_prefixes": [
-    "C"
+    "C",
+    "EAC"
   ],
   "_exclude_comment": [
     "Matched against the whole title, case-insensitive, after the prefix check.",
