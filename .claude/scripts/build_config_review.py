@@ -177,6 +177,22 @@ def fix_inline_lists(html_body):
     )
 
 
+def fix_cell_lists(html_body):
+    # Multi-point table cells are written as "- item<br>- item" in the markdown
+    # (a table row is one line, so <br> is the only break). python-markdown
+    # treats cell content as inline, leaving literal hyphens; convert any cell
+    # made entirely of those items into a real <ul>.
+    def _cell(m):
+        inner = m.group(1)
+        items = [i.strip() for i in inner.split('<br>')]
+        if not items or not all(i.startswith('- ') for i in items):
+            return m.group(0)
+        lis = '\n'.join('<li>' + re.sub(r'^-\s*', '', i) + '</li>' for i in items)
+        return f'<td><ul>\n{lis}\n</ul></td>'
+
+    return re.sub(r'<td>((?:[^<]|<br>)+)</td>', _cell, html_body)
+
+
 def add_section21_links(html_body):
     def replace_td(m):
         inner = m.group(1)
@@ -398,6 +414,7 @@ def build():
     )
 
     body_html = fix_inline_lists(body_html)
+    body_html = fix_cell_lists(body_html)
     body_html = add_section21_links(body_html)
 
     # Supporting documents block — only once both workbook URLs are set.
