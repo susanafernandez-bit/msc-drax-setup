@@ -39,7 +39,14 @@ This skill uses the `slack-scanner` agent to do the reading, and the channel reg
 
    `_LATEST.md` is a short, recent, other-people-only working file. It does not keep history — Slack is the permanent channel record, and by the time the profile is updated the substance is already captured there. Old entries drop out rather than compressing to a one-line form.
 
-7. **Respond to [CONSULTANT]**: "Summary added to `_LATEST.md`. Reviewed [X] messages from [date range]." Then 2-3 sentences on the most important items. If the scanner flagged truncation, lead with that.
+7. **Fold material channel facts into the account profile.** Channel facts belong in the profile's dated record, and nothing else carries them there: profile updates otherwise ride on processed sessions, so a channel-only fact can sit in `_LATEST.md` for days while the profile still says the old thing, and anything built from the profile repeats the old thing.
+   - The profile is `[code]-account-profile.md` in the account's `CB_[CODE] | Profile` folder, next to the summaries folder. Read its top block (the Live now, Emerging and Top risk markers) and its dated changes list (Recent Changes, Recent Activity or the update log at the bottom, whichever this profile uses).
+   - For each item in today's entry, ask whether it is a material workstream fact the profile does not already carry. The bar: an ownership or delivery-owner change, a new workstream, a status change on a live workstream, a governance or commercial decision. Routine updates, scheduling, and items the profile already has do not fold.
+   - When one meets the bar and is missing, append one dated entry to the profile's dated changes list, in that profile's own format, marked channel-sourced, for example `**[D Mon YYYY] (from the #channel summary)** ...`. One to three lines; the profile's existing format wins. Written to the `.claude/PROSE_RULES.md` standard like every other output.
+   - **The fold is append-only to the dated record.** Never edit the top markers, workstream statuses, the health rating or any other structured part of the profile; those move only through processed sessions or [CONSULTANT] directly.
+   - A wrong fold is corrected the way any profile entry is.
+
+8. **Respond to [CONSULTANT]**: "Summary added to `_LATEST.md`. Reviewed [X] messages from [date range]. Folded to profile: [one line, or `no fold`]." Then 2-3 sentences on the most important items. If the scanner flagged truncation, lead with that.
 
 ## Important Notes
 

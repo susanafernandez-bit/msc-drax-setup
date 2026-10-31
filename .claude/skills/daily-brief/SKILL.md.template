@@ -151,6 +151,8 @@ Client channels, and where their history is written, live in `Claude | Admin/sla
 
 **Newly assigned accounts with no profile content yet.** Read the channel, but do not infer an account position from a single day of channel traffic: there is no profile to check a name or a project against, so attribute things to named people and say when something is unclear. Its history has not been pulled yet, so the first daily-brief read may reference threads with no recorded background. That is expected until the per-account summary skill has run once over the full channel and any knowledge transfer has been held.
 
+**Fold material channel facts into the profile.** After writing a client's `_LATEST.md` entry, check that account's profile (top markers and dated changes list) and append one dated, channel-sourced entry for any material workstream fact the profile does not already carry: an ownership or delivery-owner change, a new workstream, a status change on a live workstream, a governance or commercial decision. **Append-only to the dated record**: never touch the top markers, workstream statuses, the health rating or any structured part; those move only through processed sessions or the consultant. Routine updates and scheduling do not fold. Report the folds in the run's closing response, one line per account, and nothing when nothing met the bar. The same fold step lives in the per-account summary skills and the account-summary template; change them together.
+
 ## Step 2c: Check profile freshness
 
 `python3 .claude/scripts/check_profile_dates.py` — checks every active account profile for a `**Last updated:**` marker and flags staleness.
