@@ -12,8 +12,10 @@ Rules encoded here:
     engagement carries a differently-named project).
   * Milestones: Month-N milestones picked by date-window containment on the
     week start (a week can straddle two months; the window covering the Sunday
-    wins, matching Lexie's approved cards). The four internal 2026 projects
-    carry a single year-long milestone named after themselves.
+    wins, matching Lexie's approved cards). A milestone closed for time entry
+    (month-end close) refuses the card up front with the reason, rather than
+    failing mid-write on the server's validation. The four internal 2026
+    projects carry a single year-long milestone named after themselves.
   * Duplicate guard: Certinia auto-creates zero-hour cards, so query
     resource+project+week before every write. Saved → update,
     Submitted/Approved/Rejected → refuse and flag, never a second card.
@@ -154,11 +156,20 @@ def sf_write(action, sobject, record_id, values):
 
 
 def response_body(out):
-    """The -i output is status + headers + body; line endings vary."""
+    """The -i output is status + headers + body; line endings vary.
+
+    Chunked responses print no blank line between headers and body, so the
+    separator scan alone returns "" and the error message is lost (seen on a
+    400 whose body held the real validation message). Fall back to the first
+    line that opens a JSON value, which no HTTP header line can look like.
+    """
     for sep in ("\r\n\r\n", "\n\n"):
         idx = out.rfind(sep)
         if idx != -1:
             return out[idx + len(sep):]
+    m = re.search(r"(?m)^\s*[\[{]", out)
+    if m:
+        return out[m.start():]
     return out if out.lstrip().startswith("{") else ""
 
 
@@ -323,7 +334,8 @@ def resolve_milestone(project_id, project_name, week_start):
     ABC Month 23, MNO Month 14: the windows covering that Sunday).
     """
     rows = run_sf_query(
-        "SELECT Id, Name, pse__Target_Date__c, pse__Start_Date__c "
+        "SELECT Id, Name, pse__Target_Date__c, pse__Start_Date__c, "
+        "pse__Closed_for_Time_Entry__c "
         f"FROM pse__Milestone__c WHERE pse__Project__c = '{project_id}'")
     month_rows = [r for r in rows if MONTH_RE.match(r["Name"] or "")]
     if month_rows:
@@ -332,25 +344,41 @@ def resolve_milestone(project_id, project_name, week_start):
                       if (r["pse__Start_Date__c"] or "")[:10] <= ws
                       and (r["pse__Target_Date__c"] or "")[:10] >= ws]
         if len(containing) == 1:
-            return containing[0], None
-        if len(containing) > 1:  # overlapping windows: latest start wins
-            return max(containing,
-                       key=lambda r: r["pse__Start_Date__c"] or ""), None
-        # Gap or pre-term week: the next milestone ending on/after the week
-        # start, else the last one that has ended.
-        upcoming = sorted((r for r in month_rows
-                            if (r["pse__Target_Date__c"] or "")[:10] >= ws),
-                           key=lambda r: r["pse__Target_Date__c"] or "")
-        if upcoming:
-            return upcoming[0], (f"note: no milestone window contains "
-                                 f"{ws}; nearest upcoming picked")
-        last = max(month_rows, key=lambda r: r["pse__Target_Date__c"] or "")
-        return last, (f"note: week is past every milestone window; "
-                      f"latest picked")
-    if len(rows) == 1:
-        return rows[0], None
-    return None, (f"project '{project_name}': {len(rows)} non-month milestones, "
-                 "cannot pick")
+            ms, note = containing[0], None
+        elif len(containing) > 1:  # overlapping windows: latest start wins
+            ms, note = max(containing,
+                           key=lambda r: r["pse__Start_Date__c"] or ""), None
+        else:
+            # Gap or pre-term week: the next milestone ending on/after the
+            # week start, else the last one that has ended.
+            upcoming = sorted((r for r in month_rows
+                                if (r["pse__Target_Date__c"] or "")[:10] >= ws),
+                               key=lambda r: r["pse__Target_Date__c"] or "")
+            if upcoming:
+                ms = upcoming[0]
+                note = (f"note: no milestone window contains {ws}; "
+                        "nearest upcoming picked")
+            else:
+                ms = max(month_rows,
+                         key=lambda r: r["pse__Target_Date__c"] or "")
+                note = "note: week is past every milestone window; latest picked"
+    elif len(rows) == 1:
+        ms, note = rows[0], None
+    else:
+        return None, (f"project '{project_name}': {len(rows)} non-month "
+                      "milestones, cannot pick")
+
+    # A milestone closed for time entry (month-end close locks each month)
+    # refuses the whole card up front with a readable reason, rather than
+    # failing mid-write on the server's validation. Reopening it or moving
+    # the hours to another milestone is the PSA project owner's call, so
+    # the card is never silently re-targeted.
+    if ms is not None and (ms.get("pse__Closed_for_Time_Entry__c") or ""
+                           ).lower() == "true":
+        return ms, (f"milestone '{ms['Name']}' is closed for time entry — "
+                    "card refused; the PSA project owner must reopen it "
+                    "before this week can be logged there")
+    return ms, note
 
 
 # --- card assembly ---------------------------------------------------------
