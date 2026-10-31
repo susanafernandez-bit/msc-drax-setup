@@ -167,6 +167,19 @@ def main():
             (notes if label else faults).append(f"{msg} ({label})" if label else msg)
             continue
 
+        # A second `Last major profile update` line is a fault even when the first
+        # one is current: the daily brief's staleness check may read either one.
+        # Seen live: a stale duplicate sat below a fresh marker and the brief
+        # reported the account weeks stale while the profile was two days old.
+        # The old line belongs in the footer as a `_Previous update:` entry instead.
+        duplicates = MARKER.findall(text)
+        if len(duplicates) > 1:
+            msg = (
+                f"{code.upper()}: {len(duplicates)} `_Last major profile update:` lines — "
+                f"the brief may read a stale one; demote the older to `_Previous update:`"
+            )
+            (notes if label else faults).append(f"{msg} ({label})" if label else msg)
+
         marker_dates = parse_dates(match.group(1))
         if not marker_dates:
             msg = f"{code.upper()}: marker present but no readable date in it → {match.group(1)[:60]!r}"
