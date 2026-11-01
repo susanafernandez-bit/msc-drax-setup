@@ -7,9 +7,13 @@ milestone_hours.py carries a parallel assign_terms/summarise stack for its
 own display logic; the rule here is the same and replaces the broken logic
 those two callers had before October 2026.
 
-The rule: current milestone = the open milestone (Milestone End >= today) in
-the current contract term, tiebroken by highest month number. Falls back to
-highest-numbered milestone when no Milestone End dates are present.
+The rule: current milestone = the one Certinia holds as Status "Open" (the
+"Milestone Status" column, written by refresh_salesforce_hours.py from the
+Milestone record), because that is the milestone time can be logged to, even
+when its target date has already passed (GYG/PRA/AMY, 2 November 2026: the
+next milestone is still Planned and closed for time entry, so the October
+month remains the live one). Without status in the rows, falls back to the
+date test (Milestone End >= today), then to the highest-numbered milestone.
 
 Terms are identified by the Project column (authoritative: one project = one
 contract term; the term with the latest earliest-logged-week is current).
@@ -81,8 +85,12 @@ def current_milestone(rows, today=None):
 
 
 def _pick_label(rows, today):
-    """Open milestone by Milestone End date; fall back to highest number."""
-    ms_ends = {}
+    """Current milestone: Status "Open" wins, then the end-date test, then
+    highest number. Status comes from the Milestone record via the
+    "Milestone Status" column and is authoritative when present, because an
+    Open milestone accepts time even past its target date while its successor
+    is still Planned and closed for time entry."""
+    ms_ends, ms_status = {}, {}
     for r in rows:
         label = (r.get("Milestone") or "").strip()
         if _month_num(label) is None:
@@ -90,6 +98,15 @@ def _pick_label(rows, today):
         ed = _parse_date((r.get("Milestone End") or "").strip())
         if ed and (label not in ms_ends or ed > ms_ends[label]):
             ms_ends[label] = ed
+        st = (r.get("Milestone Status") or "").strip()
+        if st:
+            ms_status[label] = st
+
+    open_by_status = [lbl for lbl, st in ms_status.items() if st == "Open"]
+    if open_by_status:
+        return max(open_by_status,
+                   key=lambda lbl: (ms_ends.get(lbl) or date.min,
+                                    _month_num(lbl) or 0))
 
     if ms_ends:
         open_labels = [lbl for lbl, ed in ms_ends.items() if ed >= today]

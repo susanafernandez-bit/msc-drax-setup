@@ -12,6 +12,12 @@ folder. The previous CSV is removed first so there is only ever one file per
 account. ``milestone_hours.py`` reads the new file unchanged (it picks up the
 newest CSV in that folder and reads the as-at date from the filename).
 
+Since 2 November 2026 the CSV also carries a ``Milestone Status`` column
+(Planned / Open / Approved / Canceled, read from the Milestone record, not the
+timecard), and a milestone that is Open in Certinia but has no logged time yet
+gets one synthetic zero-hour row, so a freshly opened month is visible to
+readers that would otherwise only see milestones with time against them.
+
 This is the live Certinia source that replaces the manual CSV download. Run it
 weekly. Queries go through the Salesforce CLI (``sf``) directly: auth is the
 cached CLI login (alias ``prod``), so it runs headless with no browser step and
@@ -155,6 +161,42 @@ def query_timecards(account_id, since):
     return rows
 
 
+def query_milestones(account_id):
+    """Assist Core / Custom Assist milestone RECORDS for the account, across
+    terms. The timecard query above only sees milestones that already have
+    logged time, so a milestone opened ahead of its first logged week (or one
+    still open past its target date while its successor sits Planned and
+    closed for time entry) is invisible to every downstream reader. The record
+    view carries Status (Planned / Open / Approved / Canceled),
+    Closed_for_Time_Entry and the target date whether or not time exists.
+
+    Returns [{project, milestone, status, closed_for_time_entry, end}],
+    filtered by the same service and Month-N rules as the timecards."""
+    q = (
+        "SELECT pse__Project__r.Name, Name, pse__Status__c, "
+        "pse__Closed_for_Time_Entry__c, pse__Target_Date__c "
+        "FROM pse__Milestone__c "
+        f"WHERE pse__Project__r.pse__Account__c = '{account_id}'"
+    )
+    rows = []
+    for r in run_sf_query(q):
+        milestone = str(r.get("Name") or "").strip()
+        if not MONTH_RE.match(milestone):
+            continue
+        project = str(r.get("pse__Project__r.Name") or "").strip()
+        if not ASSIST_SERVICE_RE.search(project):
+            continue
+        rows.append({
+            "project": project,
+            "milestone": milestone,
+            "status": str(r.get("pse__Status__c") or "").strip(),
+            "closed_for_time_entry":
+                str(r.get("pse__Closed_for_Time_Entry__c") or "").strip().lower() == "true",
+            "end": str(r.get("pse__Target_Date__c") or "")[:10],
+        })
+    return rows
+
+
 def export_folder(account):
     return ROOT / account["folder"] / f"{account['code']}_Salesforce Exports"
 
@@ -178,7 +220,7 @@ def write_csv(account, rows, today, dry_run):
     with open(new_path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=["Total Hours", "Start Date", "End Date",
                                           "Status", "Milestone", "Milestone End",
-                                          "Project", "Resource"])
+                                          "Project", "Resource", "Milestone Status"])
         w.writeheader()
         w.writerows(rows)
     print(f"  ✅ wrote {new_name} ({len(rows)} rows)")
@@ -248,40 +290,89 @@ def main():
         except Exception as e:
             print(f"  ❌ query failed: {e}")
             continue
-        if not rows:
-            print(f"  ⚠️  no Assist Core / Custom Assist timecards matched; check the Account ID")
+        try:
+            milestones = query_milestones(acct_id)
+        except Exception as e:
+            print(f"  ❌ milestone query failed: {e}")
+            milestones = []
+        if not rows and not milestones:
+            print(f"  ⚠️  no Assist Core / Custom Assist timecards or milestones matched; check the Account ID")
             continue
+        # Milestone status from the record view, onto every timecard row so
+        # downstream readers (sf_milestone.py, gather_dashboard.py) can pick
+        # the live milestone by status rather than by target date alone.
+        ms_meta = {(m["project"], m["milestone"]): m for m in milestones}
+        for r in rows:
+            m = ms_meta.get((r["Project"], r["Milestone"]))
+            r["Milestone Status"] = m["status"] if m else ""
+        # A milestone with Status "Open" but no logged time is the live month
+        # in its first days (Certinia opens exactly one milestone per project
+        # at a time). Without a row it is invisible to every reader, so it
+        # gets one synthetic zero-hour row: totals stay 0.00, but the
+        # milestone's number, end date and status become visible. Future
+        # Planned milestones get nothing, so the export is not flooded with
+        # months that cannot take time yet.
+        logged = {(r["Project"], r["Milestone"]) for r in rows}
+        for m in milestones:
+            if m["status"] == "Open" and (m["project"], m["milestone"]) not in logged:
+                rows.append({
+                    "Total Hours": "0.00", "Start Date": "", "End Date": "",
+                    "Status": "", "Milestone": m["milestone"],
+                    "Milestone End": m["end"], "Project": m["project"],
+                    "Resource": "", "Milestone Status": m["status"],
+                })
         # Summary by milestone
         by_ms = {}
         for r in rows:
             by_ms.setdefault(r["Milestone"], 0.0)
             by_ms[r["Milestone"]] += float(r["Total Hours"])
-        # Identify the current open milestone: the one whose target date is the
-        # nearest month-end on or after today. Milestones align with calendar
-        # months (target date = month-end), so this milestone's total is the
-        # cap-bearing figure, not a calendar-month filter on start dates.
-        # Sort by milestone NUMBER, never the string: "Month 10" sorts before
-        # "Month 9" alphabetically, which mispicks the fallback. That fallback
-        # is not a corner case: JKL's renewal project does not exist yet, so
-        # October time logs into Month 10 whose target date has already passed
-        # (set 7 Oct 2026, Lexie confirmed Month 10 is the live milestone).
+        # Identify the current open milestone. Status is the source of truth
+        # when the record query worked: the Open milestone is the one time can
+        # be logged to, even when its target date has already passed (a stuck
+        # successor: the next milestone is still Planned and closed for time
+        # entry, so the old month stays live). Falls back to the target-date
+        # test for accounts where the milestone query failed. Sort by
+        # milestone NUMBER, never the string: "Month 10" sorts before
+        # "Month 9" alphabetically, which mispicks the fallback.
         def ms_num(t):
             m = MONTH_RE.match(t[0])
             return int(m.group(1)) if m else 0
 
-        today_str = today.isoformat()
-        future = sorted({(r["Milestone"], r["Milestone End"]) for r in rows
-                         if r["Milestone End"] and r["Milestone End"] >= today_str},
-                        key=ms_num)
-        if future:
-            open_ms, open_end = future[0]
+        open_ms, open_end = None, None
+        open_recs = [m for m in milestones if m["status"] == "Open"]
+        if open_recs:
+            # Current term wins when two projects both hold an Open milestone
+            # (renewal overlap): the later target date is the newer term.
+            live = max(open_recs, key=lambda m: (m["end"], ms_num((m["milestone"],))))
+            open_ms, open_end = live["milestone"], live["end"]
         else:
-            past = sorted({(r["Milestone"], r["Milestone End"]) for r in rows
-                           if r["Milestone End"]}, key=ms_num)
-            open_ms, open_end = (past[-1] if past else (None, None))
+            today_str = today.isoformat()
+            future = sorted({(r["Milestone"], r["Milestone End"]) for r in rows
+                             if r["Milestone"] and r["Milestone End"] and r["Milestone End"] >= today_str},
+                            key=ms_num)
+            if future:
+                open_ms, open_end = future[0]
+            else:
+                past = sorted({(r["Milestone"], r["Milestone End"]) for r in rows
+                               if r["Milestone End"]}, key=ms_num)
+                open_ms, open_end = (past[-1] if past else (None, None))
+        # Display status read off the rows, never the milestone list alone:
+        # the list is (project, milestone)-keyed but a renewal's new term
+        # reuses the old term's month numbers, so a name-keyed lookup shows
+        # the new term's Planned future months against the old term's logged
+        # ones (ZM, 2 Nov 2026: old Month 6 printed [Planned] at 14.00h).
+        row_status = {}
+        for r in rows:
+            row_status.setdefault(r["Milestone"], r.get("Milestone Status", ""))
         for ms, hrs in sorted(by_ms.items(), key=lambda kv: int(MONTH_RE.match(kv[0]).group(1))):
             marker = "  <- current open month" if ms == open_ms else ""
-            print(f"    {ms}: {hrs:.2f}h{marker}")
+            st = row_status.get(ms, "")
+            st_show = f" [{st}]" if st else ""
+            print(f"    {ms}: {hrs:.2f}h{st_show}{marker}")
+        if open_ms and open_ms not in by_ms:
+            st = row_status.get(open_ms, "")
+            st_show = f" [{st}]" if st else ""
+            print(f"    {open_ms}: 0.00h{st_show}  <- current open month")
         if open_ms:
             budget = a.get("monthly_budget_hours", default_budget)
             print(f"    Cap watch: {open_ms} = {by_ms[open_ms]:.2f}h of "

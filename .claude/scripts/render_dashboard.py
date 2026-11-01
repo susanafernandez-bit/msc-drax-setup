@@ -444,7 +444,7 @@ def per_resource_card(acct):
                     f'<td><span class="nb-hours">{share}%</span></td></tr>')
     end_human = ""
     try:
-        end_human = " closes " + dt.date.fromisoformat(ends[str(cur)]).strftime("%-d %b")
+        end_human = " target " + dt.date.fromisoformat(ends[str(cur)]).strftime("%-d %b")
     except (KeyError, ValueError):
         end_human = ""
     rows.append(f'<tr style="border-top:2px solid var(--gridline);font-weight:600">'
@@ -572,15 +572,25 @@ def milestone_chart_card(acct):
 def sf_month_cell(acct):
     """SF all-resources for the open milestone (set 12 Oct 2026, Lexie's call):
     its own column with its own as-at, because the weekly export and the daily
-    calendar move at different speeds. '—' when there is no open milestone."""
+    calendar move at different speeds. '—' when there is no open milestone.
+    An Open milestone past its target date carries a note: Certinia keeps it
+    live (usually its successor is still Planned and closed for time entry),
+    which the target date alone would not tell you."""
     cur = acct.get("sf_current")
     if cur is None:
         return '<span class="nb-hours">—</span>'
     h = acct["sf"]["months"].get(str(cur), 0.0)
     as_at = sf_as_at(acct["sf"].get("as_at"))
+    note = f"all resources · {e(as_at)}"
+    end = (acct["sf"].get("milestone_ends", {}).get(str(cur)) or "")
+    try:
+        if end and dt.date.fromisoformat(end) < dt.date.today():
+            note += f" · target {human(end)} passed, still open in Certinia"
+    except ValueError:
+        pass
     return (f'<span class="nb-hours">{fmt_h(h)} · Month {cur}</span>'
             f'<div style="font-size:10px;color:var(--text-muted)">'
-            f'all resources · {e(as_at)}</div>')
+            f'{e(note)}</div>')
 
 
 def yours_cell(h, sub="calendar"):

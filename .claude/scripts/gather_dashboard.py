@@ -192,7 +192,7 @@ def parse_profile(acct):
 
 def parse_sf(acct):
     folder = BOB / acct["folder"] / acct["sf_folder"]
-    out = {"as_at": None, "months": {}, "milestone_ends": {}}
+    out = {"as_at": None, "months": {}, "milestone_ends": {}, "milestone_status": {}}
     # Companion account-facts JSON from the weekly refresh: ARR off the
     # Account record plus the Assist term end, for the entitlements card.
     facts_files = sorted(folder.glob(f"{acct['code']}_account_as_at_*.json"))
@@ -213,6 +213,11 @@ def parse_sf(acct):
     # milestone yet, so without the fallback the Capacity card's Prev column
     # shows nothing for the month that just closed.
     prior_months, prior_ends = {}, {}
+    # Milestone Status (Planned / Open / Approved / Canceled) off the Milestone
+    # record, written by the refresh. An Open milestone with no logged time
+    # arrives as a synthetic zero-hour row, so months/ends/status cover a
+    # freshly opened month the timecards alone would hide.
+    ms_status = {}
     with open(path, encoding="utf-8-sig") as f:
         sf_rows = list(csv.DictReader(f))
     # Identify current term's project via shared helper so months/ends/resources
@@ -244,6 +249,9 @@ def parse_sf(acct):
             end = (r.get("Milestone End") or "").strip()
             if end:
                 ends[n] = end
+            st = (r.get("Milestone Status") or "").strip()
+            if st:
+                ms_status[n] = st
             name = (r.get("Resource") or "").strip()
             if name:
                 res = resources.setdefault(n, {})
@@ -251,6 +259,7 @@ def parse_sf(acct):
     out.update({"as_at": as_at,
                 "months": {str(k): round(v, 2) for k, v in sorted(months.items())},
                 "milestone_ends": ends,
+                "milestone_status": {str(k): v for k, v in ms_status.items()},
                 "resources": {str(k): v for k, v in sorted(resources.items())},
                 "prior_months": {str(k): round(v, 2) for k, v in sorted(prior_months.items())},
                 "prior_ends": prior_ends})
@@ -258,9 +267,12 @@ def parse_sf(acct):
 
 
 def current_and_prev(sf, today):
-    """Open milestone = the one whose end date is still ahead (QRS's numbering
-    restarts each term, so highest number is wrong). Prev = the closed
-    milestone with the latest end date. None means no open milestone.
+    """Open milestone = the one Certinia holds as Status "Open" when the
+    refresh wrote statuses; that milestone accepts time even past its target
+    date, which the end-date test alone would close (GYG/PRA/AMY, 2 Nov 2026:
+    October still Open, November Planned and closed for time entry). Without
+    statuses, falls back to the end-date test. Prev = the closed milestone
+    with the latest end date. None means no open milestone.
 
     Renewal fallback: when the current term has no closed milestone yet (its
     first month is still open), the month that just closed sits on the prior
@@ -274,12 +286,20 @@ def current_and_prev(sf, today):
         e = sf["milestone_ends"].get(n) or sf["milestone_ends"].get(str(n))
         return dt.date.fromisoformat(e) if e else None
 
+    def status(n):
+        st = sf.get("milestone_status", {})
+        return st.get(n) or st.get(str(n)) or ""
+
     def prior_end(n):
         e = sf.get("prior_ends", {}).get(n) or sf.get("prior_ends", {}).get(str(n))
         return dt.date.fromisoformat(e) if e else None
     nums = [int(n) for n in sf["months"]]
-    open_ms = [n for n in nums if end(n) and end(n) >= today]
-    cur = max(open_ms, key=lambda n: (end(n), n)) if open_ms else None
+    open_by_status = [n for n in nums if status(n) == "Open"]
+    if open_by_status:
+        cur = max(open_by_status, key=lambda n: (end(n) or dt.date.min, n))
+    else:
+        open_ms = [n for n in nums if end(n) and end(n) >= today]
+        cur = max(open_ms, key=lambda n: (end(n), n)) if open_ms else None
     closed = [n for n in nums if n != cur]
     prev = max(closed, key=lambda n: (end(n) or dt.date.min, n)) if closed else None
     if prev is None:
@@ -337,6 +357,9 @@ def milestone_history(acct, today):
             end = (r.get("Milestone End") or "").strip()
             if end:
                 g["end"] = end
+            st = (r.get("Milestone Status") or "").strip()
+            if st:
+                g["status"] = st
             try:
                 ws = dt.date.fromisoformat((r.get("Start Date") or "")[:10])
                 first_week[proj] = min(first_week.get(proj, ws), ws)
@@ -362,12 +385,19 @@ def milestone_history(acct, today):
                             pass
                     seq.append((k, {"hours": 0.0, "end": end}))
         for n, g in seq:
-            is_open = False
-            if g["end"]:
-                try:
-                    is_open = dt.date.fromisoformat(g["end"]) >= today
-                except ValueError:
-                    pass
+            # Status wins when the refresh wrote it: an Open milestone past
+            # its target date is still the live one (the date test alone would
+            # close it). Filled zero months carry no status, so they keep the
+            # date test.
+            if g.get("status") == "Open":
+                is_open = True
+            else:
+                is_open = False
+                if g["end"]:
+                    try:
+                        is_open = dt.date.fromisoformat(g["end"]) >= today
+                    except ValueError:
+                        pass
             bars.append({"label": f"M{n}", "hours": round(g["hours"], 2),
                          "end": g["end"], "open": is_open})
     if len(bars) > 1:
