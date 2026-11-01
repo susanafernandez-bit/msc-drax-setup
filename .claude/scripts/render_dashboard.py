@@ -362,10 +362,44 @@ def entitlements_card(acct):
     return card("Entitlements & renewal", body)
 
 
-def projected_cell(fc, has_open_milestone):
+def lagging_open(acct, today=None):
+    """(is_lagging, state_line) for an account whose open milestone belongs to
+    an earlier month than the calendar: Certinia has not opened the current
+    month's milestone yet, so the live, cap-bearing figure is last month's.
+    Usually a timing gap while a resource request or assignment is actioned
+    (GYG/PRA/AMY, Nov 2026), self-resolving on the next refresh once the
+    successor opens. The ⏳ marks exactly this and nothing else: over-cap has
+    its own red signal and never carries the hourglass. Lexie's call, 2 Nov
+    2026, after seeing both icons: the hourglass reads as timing, the warning
+    triangle as a problem with the hours."""
+    if today is None:
+        today = dt.date.today()
+    cur = acct.get("sf_current")
+    if cur is None:
+        return False, ""
+    st = (acct["sf"].get("milestone_status", {}) or {}).get(str(cur)) or ""
+    end = (acct["sf"].get("milestone_ends", {}) or {}).get(str(cur)) or ""
+    if st != "Open" or not end:
+        return False, ""
+    try:
+        e = dt.date.fromisoformat(end[:10])
+    except ValueError:
+        return False, ""
+    if (e.year, e.month) >= (today.year, today.month):
+        return False, ""
+    line = (f"{e.strftime('%b')} milestone still live · "
+            f"{today.strftime('%b')} not open in Certinia yet")
+    return True, line
+
+
+def projected_cell(acct):
     """The Projected column. No open SF milestone means no contractual unit to
-    project against, so the guard speaks instead of a number."""
-    if not has_open_milestone:
+    project against, so the guard speaks instead of a number. When the open
+    milestone lags the calendar (lagging_open), the projection assumes the
+    current month's milestone is open, so it carries a one-line caveat: until
+    the successor opens, hours still log to the still-live milestone."""
+    fc = acct.get("forecast") or {}
+    if acct.get("sf_current") is None:
         return '<span class="nb-hours">— · no open SF milestone</span>'
     if not fc or fc.get("is_eac"):
         return '<span class="nb-hours">—</span>'
@@ -379,8 +413,13 @@ def projected_cell(fc, has_open_milestone):
     # marker. The information is the marker and the figure.
     style = "font-weight:600" if over else ""
     style_attr = f' style="{style}"' if style else ""
-    return (f'<span class="nb-hours"{style_attr}>'
+    cell = (f'<span class="nb-hours"{style_attr}>'
             f'{col} ~{fmt_h(proj)} of {budget:g} ({r0(p)}%)</span>')
+    if lagging_open(acct)[0]:
+        cell += (f'<div style="font-size:10px;color:var(--text-muted)">'
+                 f'assumes this month\'s milestone opens; hours still log to '
+                 f'the still-live one until then</div>')
+    return cell
 
 
 def sf_as_at(s):
@@ -395,6 +434,10 @@ def sf_as_at(s):
 
 
 def sf_prev_cell(acct, prev_label):
+    """The latest closed milestone's figure. The cell names its own month
+    (set 2 Nov 2026): when an account's open milestone lags the calendar, the
+    latest closed one is two months back, and a bare 'Prev' header would
+    mislabel September's figure as October's."""
     cap = acct.get("cap", CAP)
     sf, months = acct["sf"], acct["sf"]["months"]
     prev = acct.get("sf_prev")
@@ -404,7 +447,14 @@ def sf_prev_cell(acct, prev_label):
     p = pct(h, cap)
     over = f' · {r0(p)}%' if p > 100 else ""
     style = "color:var(--crit);font-weight:600" if p > 100 else ""
-    return f'<span class="nb-hours" style="{style}">{fmt_h(h)} · Month {prev}{over}</span>'
+    mon = ""
+    end = (sf.get("milestone_ends", {}) or {}).get(str(prev)) or ""
+    try:
+        mon = " · " + dt.date.fromisoformat(end[:10]).strftime("%b")
+    except ValueError:
+        pass
+    return (f'<span class="nb-hours" style="{style}">'
+            f'{fmt_h(h)} · Month {prev}{mon}{over}</span>')
 
 
 def pace_cell(acct):
@@ -573,24 +623,24 @@ def sf_month_cell(acct):
     """SF all-resources for the open milestone (set 12 Oct 2026, Lexie's call):
     its own column with its own as-at, because the weekly export and the daily
     calendar move at different speeds. '—' when there is no open milestone.
-    An Open milestone past its target date carries a note: Certinia keeps it
-    live (usually its successor is still Planned and closed for time entry),
-    which the target date alone would not tell you."""
+    When the open milestone lags the calendar (lagging_open), the figure
+    carries ⏳ and a one-line state note, so the number is never read as this
+    calendar month's spend (set 2 Nov 2026, Lexie's call: hourglass over
+    warning triangle, because it is timing between milestones, not a problem
+    with the hours)."""
     cur = acct.get("sf_current")
     if cur is None:
         return '<span class="nb-hours">—</span>'
     h = acct["sf"]["months"].get(str(cur), 0.0)
     as_at = sf_as_at(acct["sf"].get("as_at"))
+    lag, line = lagging_open(acct)
+    pre = "⏳ " if lag else ""
     note = f"all resources · {e(as_at)}"
-    end = (acct["sf"].get("milestone_ends", {}).get(str(cur)) or "")
-    try:
-        if end and dt.date.fromisoformat(end) < dt.date.today():
-            note += f" · target {human(end)} passed, still open in Certinia"
-    except ValueError:
-        pass
-    return (f'<span class="nb-hours">{fmt_h(h)} · Month {cur}</span>'
+    if lag:
+        note += f'</div><div style="font-size:10px;color:var(--text-muted)">{e(line)}'
+    return (f'<span class="nb-hours">{pre}{fmt_h(h)} · Month {cur}</span>'
             f'<div style="font-size:10px;color:var(--text-muted)">'
-            f'{e(note)}</div>')
+            f'{note}</div>')
 
 
 def yours_cell(h, sub="calendar"):
@@ -603,7 +653,7 @@ def yours_cell(h, sub="calendar"):
 def capacity_card(acct, month_label, prev_label, snap):
     """The account capacity card (9 Oct design, reworked 12 Oct 2026 at
     Lexie's review): Streams narrowed to a fixed width (was 40%, it squished
-    the tail columns) and Hours split into SF · month (all resources, own
+    the tail columns) and Hours split into SF · open milestone (all resources, own
     as-at) and Yours (calendar), the same two-fact split as the overview.
     ABC breaks into instance rows plus a pool row; instance rows carry
     Lexie's own time only with '—' in SF (Salesforce bills the account, not
@@ -648,7 +698,7 @@ def capacity_card(acct, month_label, prev_label, snap):
             f'<td>{sf_month_cell(acct)}</td>'
             f'<td>{yours_cell(ledger, "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
             f'<td><span class="nb-hours">{pool_prev}</span></td>'
-            f'<td>{projected_cell(fc, cur is not None)}</td>'
+            f'<td>{projected_cell(acct)}</td>'
             f'<td>{pace_cell(acct)}</td></tr>')
     else:
         streams, _ = streams_cell(acct)
@@ -659,7 +709,7 @@ def capacity_card(acct, month_label, prev_label, snap):
             f'<td>{sf_month_cell(acct)}</td>'
             f'<td>{yours_cell(acct.get("ledger", {}).get("hours"), "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
             f'<td>{sf_prev_cell(acct, prev_label)}</td>'
-            f'<td>{projected_cell(fc, acct.get("sf_current") is not None)}</td>'
+            f'<td>{projected_cell(acct)}</td>'
             f'<td>{pace_cell(acct)}</td></tr>')
     note = ("Salesforce is total account consumption, all resources, as at its "
             "weekly export; 'Yours' is Lexie's calendar month-to-date, so the "
@@ -676,9 +726,9 @@ def capacity_card(acct, month_label, prev_label, snap):
                  "muted as never Assist hours.")
     body = (f'<table class="port-table"><thead><tr><th style="width:130px">{first_col}</th>'
             f'<th style="width:150px">Streams</th>'
-            f'<th style="width:110px">SF · {e(month_label)}</th>'
+            f'<th style="width:170px">SF · open milestone</th>'
             f'<th style="width:100px">Yours</th>'
-            f'<th style="width:100px">Prev · {e(prev_label)}</th>'
+            f'<th style="width:120px">Prev closed</th>'
             f'<th style="width:150px">Projected · {e(month_label)} end</th>'
             f'<th style="width:80px">Pace</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table>'
@@ -982,9 +1032,18 @@ def overview_row(acct, month_label, sf_date_in_header=False, yours_date_in_heade
         p = pct(h, cap)
         tail = f"Month {cur}" if sf_date_in_header else \
             f"as at {sf_as_at(sf.get('as_at'))} · Month {cur}"
+        lag, line = lagging_open(acct)
+        if lag:
+            # 2 Nov 2026: the open milestone lags the calendar, so the figure
+            # is last month's spend; ⏳ plus the state line keeps it from
+            # reading as this month's (Lexie's call, hourglass over triangle).
+            tail = f"Month {cur} · {line}"
+            fig = f"⏳ {fmt_h(h)}"
+        else:
+            fig = fmt_h(h)
         sf_cell = (f'<div class="hours-row" style="margin:0"><div class="bar-wrap">'
                    f'<div class="bar-fill {bar_class(p)}" style="width:{r0(min(p, 100))}%"></div></div>'
-                   f'<span class="hours-fig" style="min-width:55px">{fmt_h(h)}</span></div>'
+                   f'<span class="hours-fig" style="min-width:55px">{fig}</span></div>'
                    + subline % e(tail))
     else:
         sf_cell = ('<div style="font-size:12px;color:var(--text-muted)">—</div>'
@@ -1088,7 +1147,7 @@ def portfolio_tab(snap, month_label, prev_label):
     # cells rather than the header claiming a date only some of them hold.
     sf_ats = sorted({a["sf"].get("as_at") for a in snap["accounts"] if a["sf"].get("as_at")})
     shared_sf_at = sf_as_at(sf_ats[0]) if len(sf_ats) == 1 else None
-    sf_hdr = f"SF · {e(month_label)} (all resources"
+    sf_hdr = "SF · open milestone (all resources"
     if shared_sf_at:
         sf_hdr += f", as at {e(shared_sf_at)}"
     sf_hdr += ")"
@@ -1194,13 +1253,13 @@ def account_capacity_table(snap, month_label, prev_label):
             f'<td>{sf_month_cell(a)}</td>'
             f'<td>{yours_cell(a.get("ledger", {}).get("hours"), "calendar · " + human(a.get("ledger", {}).get("through")))}</td>'
             f'<td>{sf_prev_cell(a, prev_label)}</td>'
-            f'<td>{projected_cell(a.get("forecast") or {}, a.get("sf_current") is not None)}</td>'
+            f'<td>{projected_cell(a)}</td>'
             f'<td>{pace_cell(a)}</td></tr>')
     header = (f'<table class="port-table"><thead><tr><th style="width:130px">Account</th>'
               f'<th style="width:150px">Streams</th>'
-              f'<th style="width:110px">SF · {e(month_label)}</th>'
+              f'<th style="width:170px">SF · open milestone</th>'
               f'<th style="width:100px">Yours</th>'
-              f'<th style="width:100px">Prev · {e(prev_label)}</th>'
+              f'<th style="width:120px">Prev closed</th>'
               f'<th style="width:150px">Projected · {e(month_label)} end</th>'
               f'<th style="width:80px">Pace</th></tr></thead>'
               f'<tbody>{"".join(rows)}</tbody></table>')
