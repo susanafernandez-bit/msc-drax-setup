@@ -72,7 +72,7 @@ The daily brief's Step 2c decides whether an account is stale by reading `_Last 
 - 🟢 exit 0, every profile carries a marker and it is the newest stamp in the file.
 - 🔴 exit 1, one or more markers are missing or behind. The script names the account and the gap in days.
 - 🔴 exit 2, no profiles found, so it was run from the wrong directory.
-- **Only update stamps are compared, never every date in the file.** Profiles carry meeting dates, due dates and deadlines in prose. A candidate line has to be italic and say updated, rebuilt or prior updates. The first version compared all footer dates and reported an account 150 days stale off a "next WIP 25 December" line.
+- **Only update stamps are compared, never every date in the file.** Profiles carry meeting dates, due dates and deadlines in prose. A candidate line has to be an italic footer stamp saying updated, rebuilt or prior updates, or the top block's bold `**Last Updated**` label line (added 2 November 2026; an account went stale silently in that form). The first version compared all footer dates and reported an account 150 days stale off a "next WIP 25 December" line.
 - **Reports only, never edits.** The fix writes into a curated profile, so it is you's.
 - Handed-over accounts are checked but reported as notes rather than faults, since none is the current consultant's account.
 - **When a new account is added, this is the check that catches the missing line.** One new account had every other piece of wiring on day one and not this, which is why it is a script rather than a line in the add-an-account checklist.

@@ -10,7 +10,10 @@ silently returns a wrong answer, both found live on 4 August 2026:
      somewhere else.
   2. The line is present but is NOT the newest date in the footer, because a
      later `_Updated [date]_` line was added above it without moving the marker
-     (JKL read 29 July while the footer's newest entry was 30 July).
+     (JKL read 29 July while the footer's newest entry was 30 July). From
+     2 November 2026 the same fault covers the top block's bold form too: a
+     `**Last Updated**: [date]` line moved forward while the marker stayed put
+     (AMY read 23 October while the top block said 1 November).
 
 Both fail quietly: the brief still prints a date, it is just the wrong one.
 This check reports and stops. It never edits a profile.
@@ -51,6 +54,10 @@ ANNOUNCE = re.compile(r"_Product announcements checked:\s*(.+?)(?:\.)?_", re.IGN
 STAMP_WORDS = re.compile(
     r"\b(updated|update|rebuilt|rebuild|prior updates|previous update)\b", re.IGNORECASE
 )
+# The top block's bold label line: `**Last Updated**: 1 November 2026 (...)`.
+# The bold wraps only the label, not the date or the prose, so this needs its
+# own pattern rather than a wrapper test. Added 2 November 2026.
+BOLD_STAMP = re.compile(r"\*\*\s*Last Updated\s*\*\*", re.IGNORECASE)
 # Any date written the way the profiles write them: "30 July 2026".
 LONG_DATE = re.compile(
     r"\b(\d{1,2})\s+"
@@ -100,24 +107,38 @@ def parse_dates(text):
 def stamp_dates(text):
     """Dates from update-stamp lines only.
 
-    A stamp is an italic footer line that says it is an update, a rebuild or a
-    previous update: `_Updated 30 July 2026: ..._`, `_Profile rebuilt 21 July
-    2026 ..._`, `_Prior updates: 15 July 2026, ..._`. Anything else carrying a
-    date (a next-meeting line, a deadline, a due date) is not a stamp and must
-    not be compared against the marker.
+    A stamp is either an italic footer line that says it is an update, a rebuild
+    or a previous update (`_Updated 30 July 2026: ..._`, `_Profile rebuilt 21
+    July 2026 ..._`, `_Prior updates: 15 July 2026, ..._`) or the top block's
+    bold label line (`**Last Updated**: 1 November 2026 (...)`). Anything else
+    carrying a date (a next-meeting line, a deadline, a due date) is not a
+    stamp and must not be compared against the marker.
     """
     out = []
     for line in text.splitlines():
         line = line.strip()
-        if not (line.startswith("_") and line.endswith("_")):
-            continue
-        # Strip the italic underscores BEFORE the word test. `_` is a word
-        # character to `re`, so `\bupdated` never matches `_Updated` at the start
-        # of a line, and every stamp written in JKL's style was silently skipped.
-        # Caught on the second test run: JKL's real 30 July fault stopped being
-        # reported the moment the false-positive fix went in.
-        inner = line.strip("_").strip()
-        if not STAMP_WORDS.search(inner):
+        # Strip blockquote markers first: the top block's bold line is written
+        # as `> **Last Updated**: ...` inside a quote, and the `>` would defeat
+        # both wrapper tests below.
+        line = line.lstrip("> ").strip()
+        if line.startswith("_") and line.endswith("_"):
+            # Strip the italic underscores BEFORE the word test. `_` is a word
+            # character to `re`, so `\bupdated` never matches `_Updated` at the
+            # start of a line, and every stamp written in JKL's style was
+            # silently skipped. Caught on the second test run: JKL's real 30
+            # July fault stopped being reported the moment the false-positive
+            # fix went in.
+            inner = line.strip("_").strip()
+            if not STAMP_WORDS.search(inner):
+                continue
+        elif BOLD_STAMP.search(line):
+            # The bold form wraps only the label, not the whole line, so a
+            # start/end wrapper test cannot see it. Match the label itself.
+            # Found 2 November 2026 on AMY: a 1 November `**Last Updated**`
+            # line sat above a 23 October marker and the check passed, because
+            # this form was invisible to it.
+            inner = line
+        else:
             continue
         # A date in the future is a deadline quoted in the stamp's prose (XYZ's
         # 9 September 2026 stamp mentions a possible 1 June 2027 Flow Builder
