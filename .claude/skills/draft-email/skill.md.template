@@ -83,7 +83,7 @@ Reply-mode notes:
 
 ## Step 5: Confirm
 
-Confirm to the user: "✅ Draft saved to Gmail Drafts: [subject]" and paste the `viewUrl`, so the review is one click. The draft also appears in the local mail client's Drafts mailbox through the Google account's draft sync; if it does not, that is the client's local-drafts setting, not a lost draft.
+Confirm to the user: "✅ Draft saved to Gmail Drafts: [subject]" and paste the `viewUrl`, so the review is one click. If the `viewUrl` contains a literal pipe, escape it as `\|` before pasting it as a Markdown link (rule defined in check-mail's Technical Notes). The draft also appears in the local mail client's Drafts mailbox through the Google account's draft sync; if it does not, that is the client's local-drafts setting, not a lost draft.
 
 ## Important Notes
 

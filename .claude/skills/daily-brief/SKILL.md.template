@@ -20,7 +20,7 @@ Run the `check-mail` skill's triage (Step 1 of that skill is Step 2a-i of this o
 
 A named label that does not exist is a failure, never an empty one. Confirm the `_00 UNREAD` label appears in `list_labels` before reading.
 
-The full triage is written to the single rolling file `Claude | Admin/Daily Triage/Email-Triage.md` (overwrite each run), which this skill and `check-mail` share. Put a `**Date**:` and `**Last updated**:` line at the top.
+The full triage is written to the single rolling file `Claude | Admin/Daily Triage/Email-Triage.md` (overwrite each run), which this skill and `check-mail` share. Put a `**Date**:` and `**Last updated**:` line at the top. Where a `viewUrl` is written as a Markdown link anywhere in the brief or the triage file, escape any literal pipe in it as `\|` (rule defined once in check-mail's Technical Notes).
 
 ## Step 1b: Hours tally + forecast
 

@@ -125,7 +125,7 @@ Read `.claude/PROSE_RULES.md` before writing the triage. It is the single defini
    Received: [absolute, as "Thu 30 Jul 3:04pm", the aging script needs the real timestamp]
    Age: [the `cell` field from .claude/scripts/email_age.py, e.g. "🟡 2.3 business days (4.7 calendar)"]
    [If body preview available: Body preview: "[first 60 chars]..."]
-   Link: [view the message](the message's `viewUrl` from the fetch — every NEEDS ATTENTION row opens the actual email, and a quiet day with none in this tier still writes links on any other tier row that names one)
+   Link: [view the message](the message's `viewUrl` from the fetch, pipe escaped as `\|` — every NEEDS ATTENTION row opens the actual email, and a quiet day with none in this tier still writes links on any other tier row that names one)
    → [Reason: "Direct question, needs reply" / "You're in To: field" / "Client follow-up" / "Account admin action you own"]
 [For an approval or admin action, say what it is and what it needs:]
 - [Resource name]: Timecard approval — [Account] — week ending [date], [N]h — approve in Salesforce or reply "Approve"
@@ -192,6 +192,7 @@ The server reads the mailbox server-side, so nothing depends on a local mail cli
 - **Keep the absolute timestamp for NEEDS ATTENTION items, do not convert to "2 days ago".** `email_age.py` needs `YYYY-MM-DD HH:MM` to band the age, and a relative string cannot be turned back into one. Relative form is fine for the lower tiers
 - **Age every NEEDS ATTENTION item the same way the brief does**, by piping the received timestamps through `.claude/scripts/email_age.py --json`. Bands are business days so a weekend does not inflate them, and both figures get written. The rule is defined once, in `daily-brief/SKILL.md` Step 5 — read it there rather than restating it here.
 - Check for your own email in to/cc recipients (both your primary and any alias you receive on)
+- **Escape the pipe in a viewUrl before writing it into any Markdown link.** The message-level `viewUrl` contains a literal pipe (`https://mail.google.com/mail/?authuser=...#all/thread-f:ID|msg-f:ID`); the thread-level one does not. A raw pipe in a Markdown link splits a table cell and breaks the link, so write it as `\|` in every output: the triage file, the brief's table and bullets, and the chat response. This is the single definition of the rule; `daily-brief` and `draft-email` point here
 
 ## Workflow
 

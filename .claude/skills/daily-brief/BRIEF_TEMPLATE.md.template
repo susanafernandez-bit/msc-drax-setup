@@ -86,7 +86,9 @@ Read `.claude/PROSE_RULES.md` before filling any blank that takes a sentence. It
 
 | Age | From | Subject | Why it is here |
 |-----|------|---------|----------------|
-| [paste the `cell` field from `email_age.py`] | [sender] | [subject] | [why it needs [CONSULTANT] specifically, one sentence] |
+| [paste the `cell` field from `email_age.py`] | [sender] | [subject](viewUrl) | [why it needs [CONSULTANT] specifically, one sentence] |
+
+[The subject is the link: paste the message's `viewUrl` from the gmail fetch, so the row opens the actual email. No viewUrl means no link, never a dead placeholder. The message-level viewUrl contains a literal pipe (`...#all/thread-f:ID|msg-f:ID`); write that pipe as `\|` in the table row or it splits the cell and the link breaks.]
 
 📧 **[Open the emails in Gmail](https://mail.google.com/mail/u/0/#inbox)**
 
