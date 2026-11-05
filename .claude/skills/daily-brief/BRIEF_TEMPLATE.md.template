@@ -160,8 +160,9 @@ Read `.claude/PROSE_RULES.md` before filling any blank that takes a sentence. It
 
 [Top 3–5 items: urgent emails + account flags + any actionable manager-channel item. Bold lead phrase, one sentence of why. Do not re-explain anything already stated in a section above.]
 
-[Only if the named-owner test sent something to watch — omit the whole line when nothing:]
-👀 **Watch, not yours**: [what, owned by whom. Two sentences total across all watch items.]
+[Only if the named-owner test sent something to watch — omit the whole block when nothing:]
+👀 **Watch, not yours**
+- [one bullet per item: what it is, owned by whom. One sentence each.]
 
 ---
 

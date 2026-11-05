@@ -39,7 +39,8 @@ Set after the consultant read a daily brief and said it *"does have a lot of unn
 | Surface | Cap | Set in |
 |---|---|---|
 | Daily brief One-line | 3 sentences | `daily-brief/BRIEF_TEMPLATE.md`, tested by `verify_brief.py` check 14 |
-| Daily brief hours why-line, ⚠️ client note, each Top Priority, 👀 Watch line | 2 sentences | Same, Watch line tested by check 14 |
+| Daily brief hours why-line, ⚠️ client note, each Top Priority | 2 sentences | `daily-brief/BRIEF_TEMPLATE.md` |
+| Daily brief 👀 Watch bullet | 1 sentence | Same, tested by `verify_brief.py` check 14 |
 | WIP note Active Workstreams labels, Next Steps items | One line each per label bullet | `process-wip/skill.md`, the streamlining rules |
 | WIP Slack post Engagement, and each Active Workstreams label bullet | 1-2 sentences each | `process-wip/skill.md` Step 3, Output 2 |
 | Account summary Key Updates, Important Context | One line per bullet | The per-account summary skills |

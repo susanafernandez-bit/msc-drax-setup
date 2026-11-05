@@ -59,6 +59,12 @@ Any email that is client work or involves an account you hold. All of the follow
 - Subject contains an account name, ticket ID, file name, or project name that maps to a live account
 - **Account admin actions you own.** Anything asking you to approve, sign off or action something in another system on an account's behalf. These are small and easy to lose, but they are yours alone and they carry a deadline
 
+**Loop-ins stay in this tier but are never tasks.** An email whose own wording shows the sender is only keeping you informed ("so they're across this", "looping you in", "keeping you in the loop", an FYI aimed at the account team) and which directs no ask at you still qualifies as account-related and sits in NEEDS ATTENTION. It must be written up as awareness, never as work:
+
+- The triage row and the brief's "Why it is here" cell carry **"no reply owed"** plus who is keeping whom informed.
+- **Never echo the loop-in phrase back as an assignment.** Restating "so they're across this" as "you are named to be across X" turns awareness into a deliverable that does not exist. In the sender's sentence, "across" means aware of, not responsible for.
+- Nothing downstream (profile, task list, action items) may pick up a loop-in as your work.
+
 **Timecard approvals from other Assist resources.** Subject starts `Timecard Awaiting Your Approval` and names a project entity and week ending date. These sit here, **never in Can Skip**. What they look like:
 
 | Field | Value |
