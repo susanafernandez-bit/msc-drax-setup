@@ -296,11 +296,24 @@ def classify(ev, cfg):
         res["kind"] = prefix
         return res
 
+    # 3a. Absence keywords catch UNPREFIXED absence blocks only ('ZM is off',
+    #     'lunch', a bare 'travel' day). A billable 'C |'/'EAC |' prefix is
+    #     Lexie's own statement that the block is client work, and it wins,
+    #     same principle as booking_notices below. This was a real bug: the
+    #     week of 2 Nov 2026 billed 33.00h of Amaysim onsite+travel to the
+    #     timesheet while the ledger dropped 14.50h of 'C | Travel to +
+    #     Onsite at Amaysim' / 'C | AMY Travel to BGC + ...' blocks and
+    #     'C | COT 25 Nov onsite plan | ... Travel request' (0.50h) on the
+    #     'travel' keyword. Found 9 Nov 2026 while force-refreshing the
+    #     fixed calendar. Non-billable prefixes never reach here (step 2
+    #     already returned), so this guard only affects billable-prefixed
+    #     titles, which is exactly the intent.
     low = title.lower()
-    for kw in cfg["exclude_keywords"]:
-        if kw in low:
-            res["reason"] = "excluded keyword %r" % kw
-            return res
+    if prefix not in cfg["_billable_prefixes"]:
+        for kw in cfg["exclude_keywords"]:
+            if kw in low:
+                res["reason"] = "excluded keyword %r" % kw
+                return res
 
     # 3b. Booking notices are NOT absence markers. "(Do Not Book)" tells colleagues to
     #     keep off the block; it says nothing about whether the time was worked. So a
