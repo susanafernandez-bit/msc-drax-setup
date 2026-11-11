@@ -26,7 +26,6 @@ Meeting & Session Processing:
 6. session-recap - Post a customer-facing Session Recap from processed WIP notes to staging channel
 7. process-internal - Process internal meeting transcript into notes and action items
 8. process-eac - Process Expert Access session into customer-facing notes for the Z2 ticket
-8b. process-discovery - Process an onsite/discovery session transcript (leader session, focus session, ride-along) into a discovery record for the project master
 
 Timekeeping:
 9. weekly-timesheet - Generate timesheet CSV from calendar for weekly submission
