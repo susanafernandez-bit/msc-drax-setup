@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- {{CLIENT}} · Assist pack, {{COVER_DATES}}.
+     Built on the shared brand sheet (playback-brand.css); prose follows .claude/PROSE_RULES.md.
+     Chart geometry from pack_chart.py. Placeholders in {{BRACES}} are filled by the monthly-pack skill.
+     Render: bash .claude/scripts/html_to_pdf.sh thisfile.html (only after the consultant approves the HTML) -->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>{{CLIENT}} · Zendesk Assist Value Playback · {{COVER_DATES}}</title>
+<link rel="stylesheet" href="{{BRAND_CSS}}">
+</head>
+<body>
+
+<section class="slide cover">
+  <div class="cover-inner">
+    <div class="kicker">{{CLIENT}}</div>
+    <h1>Zendesk Assist Value Playback</h1>
+    <div class="rule"></div>
+    <div class="datesub">{{COVER_DATES}}</div>
+    <div class="presenter"><strong>{{CONSULTANT}}</strong> · Managed Services Consultant, Zendesk Assist</div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="band">
+    <div class="kicker">{{CLIENT}} · Zendesk Assist</div>
+    <h1>Assist Spotlight</h1>
+    <div class="subline">{{SPOT_SUBLINE}}</div>
+  </div>
+  <div class="content">
+    <div class="split">
+      <div class="graphcol">
+        <div class="chartlabel">Assist hours</div>
+        <svg viewBox="0 0 520 256" style="width:100%;height:auto;display:block">
+{{CHART_SVG}}
+        </svg>
+        <div class="termline">{{TERMLINE}}</div>
+      </div>
+      <div class="workcol">
+        <div class="workstack">
+{{MONTH_BLOCKS}}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="band">
+    <div class="kicker">{{CLIENT}} · Zendesk Assist</div>
+    <h1>Assist next steps</h1>
+    <div class="subline">{{STEPS_SUBLINE}}</div>
+  </div>
+  <div class="content">
+    <div class="steps">
+{{STEPS}}
+    </div>
+  </div>
+  <div class="footnote">{{FOOTNOTE}}</div>
+</section>
+
+</body>
+</html>

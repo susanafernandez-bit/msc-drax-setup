@@ -32,6 +32,8 @@ CLAUDE.md
 .claude/skills/hours-check/SKILL.md
 .claude/skills/hours-report/skill.md
 .claude/skills/weekly-timesheet/skill.md
+.claude/skills/monthly-pack/skill.md
+.claude/skills/process-discovery/skill.md
 # The BoB tree is personal (accounts, profiles, registers); the account-review
 # rulebook, the review doc template and the generic client-facing deliverable
 # template are generic methodology and ship (no account data).
@@ -47,8 +49,19 @@ Claude | Admin/*
 !Claude | Admin/slack-channels.md.template
 !Claude | Admin/DELIVERABLES.md.template
 !Claude | Admin/client-interests.md.template
+# The brand sheet and its font files are generic deliverable assets and ship
+# (the monthly-pack skill renders packs from them). The Admin | Templates
+# directory is re-included then its contents excluded except these, because
+# git cannot re-include a file under an excluded directory.
+!Claude | Admin/Admin | Templates/
+Claude | Admin/Admin | Templates/*
+!Claude | Admin/Admin | Templates/playback-brand.css
+!Claude | Admin/Admin | Templates/fonts/
 Claude | EAC/
 Claude | About-Me/
+# Reference material from other consultants (their Compass package, notes);
+# never ships.
+Claude | Other Assist Work/
 
 # Account-specific skills and decks
 .claude/skills/*-summary/

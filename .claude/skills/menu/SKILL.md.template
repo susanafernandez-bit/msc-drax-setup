@@ -26,11 +26,15 @@ Meeting & Session Processing:
 6. session-recap - Post a customer-facing Session Recap from processed WIP notes to staging channel
 7. process-internal - Process internal meeting transcript into notes and action items
 8. process-eac - Process Expert Access session into customer-facing notes for the Z2 ticket
+8b. process-discovery - Process an onsite/discovery session transcript (leader session, focus session, ride-along) into a discovery record for the project master
 
 Timekeeping:
 9. weekly-timesheet - Generate timesheet CSV from calendar for weekly submission
 10. hours-report - Generate hours reports (weekly or monthly) for client accounts
 10b. hours-check - "If I commit to this work, where does the month land?" A pull tool for the moment you're about to agree to a piece of work mid-WIP
+
+Reporting & Value:
+10c. monthly-pack - Build a monthly Assist pack (the monthly Value Playback unit) for one account: hours against the cap, the month's wins, next steps, branded HTML
 
 Knowledge & Consulting:
 11. z3n - Zendesk consultant assistant (config advice, best practice, research)

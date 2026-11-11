@@ -82,6 +82,8 @@ Copy each `.template` file to its real filename:
 - `.claude/skills/process-wip/USAGE.md.template` → `.claude/skills/process-wip/USAGE.md`
 - `.claude/skills/process-eac/SKILL.md.template` → `.claude/skills/process-eac/SKILL.md` (generic EAC procedure; the live one is gitignored)
 - `.claude/skills/process-internal/skill.md.template` → `.claude/skills/process-internal/skill.md` (generic internal-meeting procedure; the live one is gitignored)
+- `.claude/skills/process-discovery/skill.md.template` → `.claude/skills/process-discovery/skill.md` (generic discovery-session procedure; the live one is gitignored)
+- `.claude/skills/monthly-pack/skill.md.template` → `.claude/skills/monthly-pack/skill.md` (generic monthly-pack procedure; the live one is gitignored. The skill also uses `pack_template.html` and `pack_chart.py`, which ship as-is, and the brand sheet `Claude | Admin/Admin | Templates/playback-brand.css` with its `fonts/`, which ship with the repo)
 - `.claude/skills/session-recap/SKILL.md.template` → `.claude/skills/session-recap/SKILL.md` (generic recap procedure; the live one is gitignored)
 - `.claude/skills/meeting-prep/skill.md.template` → `.claude/skills/meeting-prep/skill.md` (generic prep procedure; the live one is gitignored)
 - `.claude/skills/z3n/skill.md.template` → `.claude/skills/z3n/skill.md` (generic Zendesk consulting procedure; the live one is gitignored so your portfolio and account paths stay private)
