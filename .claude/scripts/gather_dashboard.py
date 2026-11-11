@@ -52,7 +52,9 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from brief_utilisation import (  # noqa: E402
     FLOOR,
     latest_csv as util_latest_csv,
+    latest_official_csv as util_official_csv,
     read_rows as util_read_rows,
+    rolling_eight_weeks_official,
     rolling_four_weeks,
 )
 import hours_ledger as HL  # noqa: E402  day_rows: the one billable classifier
@@ -62,6 +64,12 @@ from email_age import region_holidays  # noqa: E402  one region holiday list, on
 WORKDAY_HOURS = 7.5
 HOLIDAYS = region_holidays()
 INTERNAL_CATEGORIES = ("admin", "internal", "training", "customer-travel")
+# Annual leave on the calendar: the absence words hours_ledger excludes,
+# minus the ones that are not leave (lunch, travel, birthday, public
+# holiday). Sick is not here and never was: Certinia excludes sick from
+# capacity itself (Time Excluded), so the official ring starts post-sick.
+LEAVE_KEYWORDS = ("annual leave", "on leave", "is off", "day off", "ooo",
+                  "out of office")
 
 CONFIG = json.loads((SCRIPT_DIR / "dashboard_config.json").read_text(encoding="utf-8"))
 BOB = ROOT / "Claude | BoB"
@@ -90,6 +98,11 @@ def parse_slack_registry():
         if len(cells) < 4 or cells[0] in ("Account", "") or set(cells[0]) <= set("-: "):
             continue
         code, name, cid = cells[1], cells[2].strip(), cells[3]
+        # The registry's Channel column carries rename notes in brackets
+        # ("(renamed from #x, 4 Nov 2026; ID unchanged)"). They are registry
+        # record, not display: the dashboard link shows the channel name only
+        # (Lexie's call, 10 November 2026).
+        name = re.sub(r"\s*\(renamed\b[^)]*\)", "", name).strip()
         if not name.startswith("#"):
             continue
         channels.setdefault(code, []).append(
@@ -553,6 +566,24 @@ def forecasts(month):
 
 ASANA_SKIP_LABELS = {"_comment", "TEST"}
 ASANA_ID_RE = re.compile(r"\b([A-Z]{2,4}ID-\d+)\b")
+# Pipeline tiers (locked 10 November 2026): generic words as script defaults,
+# per-label override in ~/.claude/asana-config.json -> pipeline. Ready To
+# Start is Active on Lexie's reasoning that it is the decision output of
+# scoping. Excluded statuses are never rendered; the exclusion is silent on
+# the surface, the excluded count lives here only. Tiering is a gather
+# judgement: the render lays out the block and never re-derives it.
+ACTIVE_STATUSES = ("In Progress", "Awaiting Client Feedback", "Scoping",
+                   "Ready To Start")
+EXCLUDED_STATUSES = ("Completed", "Cancelled", "No Action", "Admin/Other")
+
+
+def pipeline_tier(status, active, excluded):
+    """active | emerging | None (excluded, never rendered)."""
+    if status in active:
+        return "active"
+    if status in excluded:
+        return None
+    return "emerging"
 
 
 def asana_account_boards():
@@ -599,14 +630,52 @@ def asana_boards():
             for t in json.loads(res.stdout):
                 if t.get("item_id"):
                     cards[t["item_id"]] = {
+                        "item_id": t["item_id"],
                         "name": t["name"], "status": t.get("status", ""),
                         "modified": (t.get("modified_at") or "")[:10],
                         "completed": bool(t.get("completed")),
+                        "initiative": t.get("initiative", ""),
                         "board": label, "gid": t.get("gid", ""),
                         "project_gid": t.get("project", "")}
         except json.JSONDecodeError:
             warnings.append(f"Asana board {label} returned unparseable JSON")
     return cards, warnings
+
+
+def pipeline_block(acct, cards, boards, cfg_path):
+    """The per-account pipeline block (locked 10 November 2026): every open
+    card per board with item_id, name, status, modified, initiative, board
+    label, gids and its tier (a gather judgement; the render never
+    re-derives it). Boards carry open/closed counts and whether the
+    initiative field is configured (the column renders even when every
+    value is blank, the PRA hygiene signal)."""
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    overrides = cfg.get("pipeline", {})
+    defaults = cfg.get("create_defaults", {})
+    out_boards, all_cards = [], []
+    for b in boards:
+        label = b["label"]
+        active = tuple(overrides.get(label, {}).get("active_statuses", ACTIVE_STATUSES))
+        excluded = tuple(overrides.get(label, {}).get("excluded_statuses", EXCLUDED_STATUSES))
+        bc = [c for c in cards.values() if c.get("board") == label]
+        open_cards, closed = [], 0
+        for c in bc:
+            if c.get("completed"):
+                closed += 1
+                continue
+            open_cards.append({
+                "item_id": c["item_id"], "name": c["name"],
+                "status": c.get("status", ""), "modified": c.get("modified", ""),
+                "initiative": c.get("initiative", ""), "tier": pipeline_tier(c.get("status", ""), active, excluded),
+                "board": label, "board_suffix": label.split("-", 1)[-1],
+                "project_gid": c.get("project_gid", ""), "gid": c.get("gid", "")})
+        all_cards.extend(open_cards)
+        out_boards.append({
+            "label": label, "suffix": label.split("-", 1)[-1],
+            "project_gid": b["project_gid"], "open": len(open_cards),
+            "closed": closed,
+            "initiative_field": bool((defaults.get(label) or {}).get("project_field_gid"))})
+    return {"boards": out_boards, "cards": all_cards}
 
 
 def task_rows(harvest, code, limit=3):
@@ -698,6 +767,203 @@ def booked_hours(cal_path, month, today, cfg):
             booked += r["hours"]
             per_code[r["code"]] = round(per_code.get(r["code"], 0.0) + r["hours"], 2)
     return round(booked, 2), per_code
+
+
+def leave_hours(cal_path, month, today):
+    """Annual leave booked on the calendar from today to month end: the future
+    commitment that stays inside capacity on the official basis (annual leave
+    is not excluded, it is committed like a booking). Past leave is not added
+    here; it already sits inside the elapsed split as non-billable time, and
+    counting it again would double it. Timed leave blocks sum their duration;
+    an all-day leave event counts the working days it spans at 7.5h. None
+    when the month's calendar is absent (an ad hoc rebuild)."""
+    if not cal_path.exists():
+        return None
+    events = HL.parse_events(json.loads(cal_path.read_text(encoding="utf-8")))
+    total = 0.0
+
+    def in_window(d):
+        return d.isoformat()[:7] == month and d >= today and d.weekday() < 5
+
+    for ev in events:
+        if (ev.get("status") or "").lower() == "cancelled":
+            continue
+        title = (ev.get("summary") or "").lower()
+        if not any(k in title for k in LEAVE_KEYWORDS):
+            continue
+        s, e = HL.event_times(ev)
+        if s is None:
+            # All-day leave: count the working days it spans, holidays out.
+            sd = (ev.get("start") or {}).get("date")
+            ed = (ev.get("end") or {}).get("date") or sd
+            if not sd:
+                continue
+            try:
+                d, end = dt.date.fromisoformat(sd), dt.date.fromisoformat(ed)
+            except ValueError:
+                continue
+            while d <= end:
+                if in_window(d) and d not in HOLIDAYS:
+                    total += WORKDAY_HOURS
+                d += dt.timedelta(days=1)
+            continue
+        if in_window(s.date()):
+            total += (e - s).total_seconds() / 3600
+    return round(total, 2)
+
+
+def held_internal_hours(cal_path, month, today, cfg):
+    """The month's future internal hold off the calendar (11 Nov 2026 switch,
+    replacing the rolling timecard split as the hold basis): the non-billable
+    PREFIXED blocks (A/T/TR/IM/IP/P, Lexie's own statement of committed
+    internal time) from the day after today to month end, net of contested
+    minutes. Unprefixed events are not held: an invite she may not attend or a
+    flight is not reserved capacity, and the rolling average's failure was
+    exactly this class of time being smoothed away.
+
+    Classification is hours_ledger.classify so the prefix, RSVP, notice,
+    cancellation and all-day rules live in one place only. Leave is excluded
+    (it has its own slice) but its timed blocks still claim their minutes, and
+    hold blocks on all-day leave days are dropped, so the leave slice and the
+    hold never count the same time twice. Contested minutes where an internal
+    block sits under a billable one go to the billable side via
+    resolve_overlaps, the same minute-sweep the ledger runs. The window starts
+    the day AFTER today: elapsed capacity already covers today (official_month
+    sums d <= today), so today's blocks would be subtracted twice; the verified
+    11 Nov figures (internal 31.0h) were computed on exactly this edge.
+    Weekends and holidays are out, since left is working-day capacity and a
+    hold hour must have capacity behind it. None without the month's calendar,
+    which leaves the rolling split standing (official_month picks the basis)."""
+    if not cal_path.exists():
+        return None
+    events = HL.parse_events(json.loads(cal_path.read_text(encoding="utf-8")))
+    workdays = set(month_working_days(month))
+    # All-day leave spans first, so hold blocks on those days can be dropped
+    # (leave_hours bills them 7.5h per working day; holding the same day again
+    # would double-subtract it from remaining).
+    leave_days = set()
+    for ev in events:
+        if (ev.get("status") or "").lower() == "cancelled":
+            continue
+        if not any(k in (ev.get("summary") or "").lower() for k in LEAVE_KEYWORDS):
+            continue
+        if HL.event_times(ev)[0] is not None:
+            continue  # timed leave: claims minutes below instead
+        sd = (ev.get("start") or {}).get("date")
+        ed = (ev.get("end") or {}).get("date") or sd
+        if not sd:
+            continue
+        try:
+            d, end = dt.date.fromisoformat(sd), dt.date.fromisoformat(ed)
+        except ValueError:
+            continue
+        while d <= end:
+            leave_days.add(d)
+            d += dt.timedelta(days=1)
+    by_date = {}
+    for ev in events:
+        s, _ = HL.event_times(ev)
+        if s is None:
+            continue
+        d = s.date()
+        if d.isoformat()[:7] != month or d <= today or d not in workdays:
+            continue
+        by_date.setdefault(d, []).append(ev)
+    total = 0.0
+    for d, evs in sorted(by_date.items()):
+        classified = [HL.classify(ev, cfg) for ev in evs]
+        for c, ev in zip(classified, evs):
+            c["_has_attendees"] = bool(ev.get("attendees"))
+        claim, hold_items = [], []
+        for c in classified:
+            if c["start"] is None:
+                continue
+            is_leave = any(k in (c["title"] or "").lower() for k in LEAVE_KEYWORDS)
+            if c["billable"] or is_leave:
+                claim.append(c)  # billable wins contested minutes; leave has its own slice
+                continue
+            if c.get("kind") in cfg["nonbillable_prefixes"] and d not in leave_days:
+                hold_items.append(c)
+        claimed = set()
+        for c in HL.resolve_overlaps(claim):
+            claimed.update(c["_minutes"])
+        for c in HL.resolve_overlaps(hold_items):
+            c["_minutes"] = [m for m in c["_minutes"] if m not in claimed]
+        for blk in HL.merge_and_round([c for c in hold_items if c["_minutes"]]):
+            total += blk["hours"]
+    return round(total, 2)
+
+
+def approval_lag(util_rows):
+    """Billable hours sitting at Submitted on the timecard CSV: logged and
+    finished, but not yet approved, so the official Utilization Result does
+    not count them and the official figures read low until the approvals
+    land (found live 10 November 2026: a 33h AMY onsite week read as
+    internal time on the capacity card). Drafts are not a lag (still being
+    edited) and non-billable time changes no displayed figure, so neither
+    flags. Per-account split for chasing the approver. None when nothing is
+    waiting, so the flag disappears the moment the lag clears."""
+    by = {}
+    for r in util_rows or []:
+        if str(r.get("Billable")) != "True" or (r.get("Status") or "") != "Submitted":
+            continue
+        code = (r.get("Display") or "").split(" · ")[0].strip()
+        if not code:
+            continue
+        by[code] = round(by.get(code, 0.0) + float(r.get("Hours") or 0), 2)
+    if not by:
+        return None
+    return {"hours": round(sum(by.values()), 2), "by_account": by}
+
+
+def official_month(orows, month, today, cal_path, hold_pct, booked, hold_cal=None):
+    """The month block of official_utilisation (10 Nov 2026, the display half
+    of the utilisation switch): the one block the capacity card and both
+    portfolio pieces read. Capacity is Certinia's own (calendar hours less
+    time-excluded, so sick/medical/Recharge and holidays are already off);
+    elapsed covers the month's days to today; the hold is the calendar's
+    future internal blocks when the month's calendar exists (11 Nov 2026
+    switch, hold_cal from held_internal_hours), otherwise the rolling timecard
+    split applied to the official left; hold_basis records which, so a
+    mid-month basis switch is visible rather than silent. Booked is the
+    calendar's billable bookings, EAC and non-BoB included; annual leave is
+    the calendar's future leave. The local working-time model (capacity_block)
+    is retired from display and now only feeds the hold and booked."""
+    mcal = mexcl = ecal = eexcl = ebill = 0.0
+    for r in orows:
+        try:
+            d = dt.date.fromisoformat(r["Date"][:10])
+        except (ValueError, KeyError):
+            continue
+        if d.isoformat()[:7] != month:
+            continue
+        mcal += float(r["Calendar Hours"] or 0)
+        mexcl += float(r["Time Excluded"] or 0)
+        if d <= today:
+            ecal += float(r["Calendar Hours"] or 0)
+            eexcl += float(r["Time Excluded"] or 0)
+            ebill += float(r["Billable"] or 0)
+    capacity = round(mcal - mexcl, 2)
+    elapsed_cap = round(ecal - eexcl, 2)
+    left = round(capacity - elapsed_cap, 2)
+    if hold_cal is not None:
+        hold, hold_basis = hold_cal, "calendar"
+    elif hold_pct is not None and left:
+        hold, hold_basis = round(left * hold_pct / 100, 2), "rolling"
+    else:
+        hold, hold_basis = None, None
+    leave = leave_hours(cal_path, month, today)
+    remaining = None
+    if left and hold is not None and leave is not None and booked is not None:
+        remaining = round(left - hold - leave - booked, 2)
+    return {"month": month, "calendar_hours": round(mcal, 2),
+            "excluded_hours": round(mexcl, 2), "capacity": capacity,
+            "elapsed_capacity": elapsed_cap,
+            "elapsed_billable": round(ebill, 2),
+            "elapsed_internal": round(elapsed_cap - ebill, 2),
+            "left_hours": left, "hold_hours": hold, "hold_basis": hold_basis,
+            "leave_hours": leave,
+            "booked": booked, "remaining": remaining}
 
 
 def capacity_block(month, today, util_rows, window_weeks, cal_path, ledger_cfg):
@@ -837,6 +1103,50 @@ def main():
         snap["warnings"].append("Certinia utilisation CSV not found")
         snap["utilisation"] = None
 
+    # Official utilisation (phase 2 of the 10 Nov 2026 switch): Certinia's
+    # Utilization Result rows, the figure behind the reports management
+    # reads. Capacity basis, rolling 8 weeks against the 70% billable
+    # target, weekly rows for the tile's trend. The timecard block above
+    # stays untouched: it answers where the time went, a different question.
+    opath = util_official_csv()
+    if opath:
+        orows = util_read_rows(opath)
+        bill8, denom8, cred8, weeks8 = rolling_eight_weeks_official(orows, today)
+        by_wk = {}
+        for r in orows:
+            d = dt.date.fromisoformat(r["Date"][:10])
+            wk = d - dt.timedelta(days=d.weekday())
+            # Day filter, never week start: the CSV runs to month end (10 Nov
+            # 2026) and future days of the current week would otherwise land
+            # in its denominator as zero-billable capacity.
+            if d > today:
+                continue
+            w = by_wk.setdefault(wk, {"cal": 0.0, "excl": 0.0, "bill": 0.0})
+            w["cal"] += float(r["Calendar Hours"] or 0)
+            w["excl"] += float(r["Time Excluded"] or 0)
+            w["bill"] += float(r["Billable"] or 0)
+        weekly = []
+        for wk in sorted(by_wk)[-8:]:
+            w = by_wk[wk]
+            denom = w["cal"] - w["excl"]
+            weekly.append({"week": wk.isoformat(),
+                           "pct": round(w["bill"] / denom * 100) if denom else 0,
+                           "billable": round(w["bill"], 1),
+                           "denominator": round(denom, 1)})
+        snap["official_utilisation"] = {
+            "as_at": re.search(r"as_at_(.+)", opath.stem).group(1),
+            "target": 70,
+            "rolling_pct": round(bill8 / denom8 * 100) if denom8 else None,
+            "rolling_weeks": len(weeks8),
+            "billable_hours": round(bill8, 1),
+            "denominator_hours": round(denom8, 1),
+            "credited_hours": round(cred8, 1),
+            "weekly": weekly,
+        }
+    else:
+        snap["warnings"].append("Official utilisation CSV not found")
+        snap["official_utilisation"] = None
+
     harvest, err = harvest_tasks()
     if err:
         snap["warnings"].append(f"harvest_tasks.py failed: {err}")
@@ -860,6 +1170,23 @@ def main():
     if snap["capacity"]["booked"] is None:
         snap["warnings"].append(
             "capacity booked/free skipped: no /tmp/brief_calendar.json (present after a brief run)")
+
+    # Official month block (10 Nov 2026 spec): the capacity card and both
+    # portfolio pieces read the one official_utilisation block, so the month
+    # figures live on it rather than on the retired local model above. The
+    # hold basis is the calendar's future internal blocks when the month's
+    # calendar exists (11 Nov 2026 switch), with the rolling split standing
+    # as the fallback; capacity.hold_pct keeps the rolling figure either way.
+    if snap.get("official_utilisation") and opath:
+        snap["official_utilisation"]["month"] = official_month(
+            util_read_rows(opath), args.month, today, cal_path,
+            snap["capacity"].get("hold_pct"), snap["capacity"].get("booked"),
+            held_internal_hours(cal_path, args.month, today, hl_cfg))
+        # Approval-lag flag (built 10 November 2026, Lexie's Variant A call):
+        # the official figures count approved timecards only, so submitted
+        # billable time is named at the bottom of the two cards that carry
+        # the affected numbers, never folded into the figures themselves.
+        snap["official_utilisation"]["approval_lag"] = approval_lag(util_rows)
 
     # Non-BoB Certinia hours (last two weeks per entry, plus this/last month)
     for nb in CONFIG.get("nonbob", []):
@@ -937,6 +1264,10 @@ def main():
         entry["tasks"] = task_rows(harvest, acct["code"])
         entry["channels"] = slack_channels.get(acct["code"], [])
         entry["asana_boards"] = account_boards.get(acct["code"], [])
+        cfg_path = Path.home() / ".claude" / "asana-config.json"
+        entry["pipeline"] = (pipeline_block(acct, snap["asana"],
+                                            entry["asana_boards"], cfg_path)
+                             if cfg_path.exists() else None)
         entry["profile_path"] = str((BOB / acct["folder"] / acct["profile"]).resolve())
         snap["accounts"].append(entry)
 

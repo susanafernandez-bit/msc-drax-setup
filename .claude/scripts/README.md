@@ -419,16 +419,16 @@ python3 refresh_salesforce_hours.py
 ---
 
 ### refresh_personal_utilisation.py
-Queries Certinia timecards for the one resource across all projects and writes the utilisation CSV (billable hours and % for the rolling window).
+Two pulls. The official one queries Certinia's Utilization Result object (the finished daily figures behind the official reports: capacity, billable, credited, time-excluded) and writes `official_utilisation_as_at_*.csv`; Certinia computes the numbers nightly, the script only copies them. Since 10 November 2026 the official query runs to month end, because the dashboard's capacity card needs the whole month's calendar rows; every rolling-figure reader filters future days out, so the wider window changes the CSV's coverage, never the figures. The timecard one queries your timecards across all projects and writes the category-split CSV (`utilisation_as_at_*.csv`), which answers "where did the time go" and is not the utilisation figure.
 
-**Called by:** the weekly data refresh; brief_utilisation.py reads the CSV.
+**Called by:** the weekly data refresh (full pull); `run-daily-brief.sh` runs `--official-only` every morning so the official CSV is never more than a day old.
 
-**Reusable:** Yes, with your resource ID in the config.
+**Reusable:** Yes, with your resource name in the config.
 
 ---
 
 ### brief_utilisation.py
-Emits the daily-brief utilisation line from the latest utilisation CSV: rolling 4-week billable %, leave-excluded, against the floor. Prints the blockquote line only when below floor, so the brief carries the figure only when it needs action.
+Emits the daily-brief utilisation line from the official CSV: rolling 8-week billable % against the 70% target, Certinia's own capacity basis. Prints the blockquote line only when more than 5 points under target, so a standing gap does not become wallpaper; the dashboard's utilisation strip carries the figure daily regardless. A stale CSV (as-at date older than 4 days, meaning the wrapper's daily pull has been failing) always fires the line with a check-the-sf-session clause. The timecard CSV still supplies the "main drag" clause. `FLOOR`, `latest_csv`, `read_rows` and `rolling_four_weeks` are kept for `gather_dashboard.py`, which still uses them for the utilisation strip's category breakdown and the capacity hold. The rolling filter is on the day, never the week start, because the official CSV carries future days to month end.
 
 **Called by:** daily-brief, Step 1b-iii.
 
@@ -477,7 +477,7 @@ from zdeck import Deck, CORAL, HAIR, INK, LIME_BRIGHT, MID, PAPER, SLATE
 ## Portfolio Dashboard
 
 ### gather_dashboard.py
-Gathers the portfolio dashboard snapshot into a JSON store: calendar hours per account, Salesforce milestone hours, Asana boards, the profile markers, and deliverables. Best-effort by design: a gather failure is a health-line bullet in the brief, not a failed morning.
+Gathers the portfolio dashboard snapshot into a JSON store: calendar hours per account, Salesforce milestone hours, Asana boards, the profile markers, and deliverables. Since 10 November 2026 it also gathers the official month block on `official_utilisation` (Certinia's own month capacity, the elapsed split, hold, leave and booked, the one block the capacity card and the portfolio donut read) and a per-account `pipeline` block (every open Asana card per board with tier, status, initiative and last-moved; tiers are config-driven, defaults here, per-label override in asana-config.json). It also gathers an `approval_lag` block (billable timecards at Submitted, per account): the official object counts approved time only, so the render names the waiting time at the bottom of the two affected cards rather than folding it into the figures. **The hold switched to the calendar on 11 November 2026** (`held_internal_hours`): the month's non-billable prefixed blocks from the day after today to month end, classified by `hours_ledger.classify` so the prefix, RSVP and cancellation rules live in one place, leave excluded to its own slice, contested minutes going to the billable side, weekends and holidays out. The rolling timecard split stands as the fallback when the month's calendar is absent, `hold_basis` on the month block records which is showing, and `capacity.hold_pct` keeps the rolling figure either way. Best-effort by design: a gather failure is a health-line bullet in the brief, not a failed morning.
 
 **Config:** `hours_ledger_config.json`, plus your own `dashboard_config.json` local registry.
 
@@ -488,7 +488,7 @@ Gathers the portfolio dashboard snapshot into a JSON store: calendar hours per a
 ---
 
 ### render_dashboard.py
-Renders the one-page HTML portfolio dashboard from the gathered store, styled by `dashboard_style.css`. Hours against the cap with pace and projection, instance splits for multi-instance accounts, Top risk, workstreams, tasks, deliverables, and the week's capacity.
+Renders the one-page HTML portfolio dashboard from the gathered store, styled by `dashboard_style.css`. Hours against the cap with pace and projection, instance splits for multi-instance accounts, Top risk, the merged Workstreams & Pipeline card (Summary tab plus per-instance or per-tier pipeline panes, 10 November 2026), tasks, deliverables, the utilisation strip and capacity donut on the portfolio tab, and the flipped official-basis capacity card. The donut's Held internal row and the capacity card's Held internal line carry a one-word hold-basis label (calendar or rolling, 11 November 2026), so a mid-month basis switch is visible rather than silent. Every hours figure renders at a fixed two decimal places (`fmt_h`/`fmt_opt`, Lexie's call 11 November 2026: `:g` stripped trailing zeros, so 31.0 read "31h" beside "40.25h" on the same card).
 
 **Usage:**
 ```bash
@@ -566,9 +566,9 @@ python3 asana_create.py card <label> --name "..." [--assignee ...]
 python3 asana_create.py comment <label> --item-id <ID>-14 --text "..."
 ```
 
-**Config:** `~/.claude/asana-config.json` (projects, ID fields)
+**Config:** `~/.claude/asana-config.json` (projects, ID fields, per-label status/project field gids for the `list` read, pipeline tier overrides)
 
-**Called by:** process-wip skill; gather_dashboard.py reads card tags.
+**Called by:** process-wip skill; gather_dashboard.py reads card tags, statuses, initiatives and board counts (`list --json` carries the initiative value since 10 November 2026).
 
 **Reusable:** Yes, with your Asana config.
 

@@ -1,22 +1,36 @@
 #!/usr/bin/env python3
-"""Refresh personal utilisation from Certinia timecards.
+"""Refresh personal utilisation from Certinia.
 
-Companion to refresh_salesforce_hours.py. Where that script pulls per-account
-Assist Core consumption (the client-facing package-hours view), this one pulls your own
-timecards across ALL projects with the billable flag, and writes one rolling
-utilisation CSV that the daily brief reads for the exception line.
+Two pulls, answering two different questions (set 10 November 2026):
+
+1. The OFFICIAL figures: Certinia's Utilization Result object, the finished
+   daily numbers the official reports read (capacity, billable, credited,
+   time-excluded). Certinia computes these nightly, including the leave
+   rules, sick exclusion, public holidays and the 7.5h capacity day; this
+   script copies them and never recomputes them. Written to
+   ``official_utilisation_as_at_*.csv``; brief_utilisation.py reads this for
+   the rolling 8-week billable % against the 70% target.
+2. The TIMECARD category split: your own timecards across all projects with
+   the billable flag, classified into own-accounts / helping-others / eac /
+   admin / internal / training / travel / leave. This answers "where did the
+   time go", feeds the capacity card's internal hold and the brief's
+   category breakdown, and is deliberately NOT the utilisation figure.
 
 Queries go through the Salesforce CLI (``sf``) directly, same as
 refresh_salesforce_hours.py: auth is the cached CLI login (alias ``prod``), so
 it runs headless with no tam-ops dependency. ``sf org login web --alias prod``
 is only needed when the cached session expires.
 
-Run weekly, alongside refresh_salesforce_hours.py, on plain python3:
+Run weekly alongside refresh_salesforce_hours.py for the full pull; the
+wrapper (run-daily-brief.sh) runs ``--official-only`` every morning so the
+official CSV is never more than a day old:
 
     python3 "<DRIVE>/.claude/scripts/refresh_personal_utilisation.py" [--dry-run]
+    python3 "<DRIVE>/.claude/scripts/refresh_personal_utilisation.py" --official-only
 """
 
 import argparse
+import calendar
 import csv
 import datetime as dt
 import json
@@ -180,6 +194,113 @@ def query_timecards(since, today):
     return rows
 
 
+def query_utilization_results(since, today):
+    """Official daily utilisation rows from Certinia's Utilization Result
+    object: the finished figures behind the official reports. Capacity is
+    Certinia's own calendar model (contracted hours less public holidays,
+    sick, medical and Recharge; annual leave stays in the denominator), so
+    nothing here is recomputed locally. Days with zero calendar hours
+    (weekends) carry nothing worth keeping."""
+    q = (
+        "SELECT pse__Date__c, pse__Calendar_Hours__c, "
+        "pse__Billable_Timecard_Hours__c, pse__Credited_Timecard_Hours__c, "
+        "pse__Non_Billable_Timecard_Hours__c, pse__Time_Excluded_Timecard_Hours__c "
+        "FROM pse__Utilization_Result__c "
+        f"WHERE pse__Resource__r.Name = '{RESOURCE}' "
+        f"AND pse__Date__c >= {since.isoformat()} "
+        f"AND pse__Date__c <= {today.isoformat()} "
+        "ORDER BY pse__Date__c ASC"
+    )
+    df = run_sf_query(q)
+    rows = []
+    for r in df:
+        date = str(r.get("pse__Date__c") or "")[:10]
+        if not date:
+            continue
+        cal = float(r.get("pse__Calendar_Hours__c") or 0)
+        if cal <= 0:
+            continue
+        rows.append({
+            "Date": date,
+            "Calendar Hours": f"{cal:.2f}",
+            "Time Excluded": f"{float(r.get('pse__Time_Excluded_Timecard_Hours__c') or 0):.2f}",
+            "Billable": f"{float(r.get('pse__Billable_Timecard_Hours__c') or 0):.2f}",
+            "Credited": f"{float(r.get('pse__Credited_Timecard_Hours__c') or 0):.2f}",
+            "Non Billable": f"{float(r.get('pse__Non_Billable_Timecard_Hours__c') or 0):.2f}",
+        })
+    return rows
+
+
+def write_official_csv(rows, today, dry_run):
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    name = f"official_utilisation_as_at_{today.strftime('%d%b%Y')}.csv"
+    path = OUT_DIR / name
+    if dry_run:
+        print(f"  [dry-run] would write {name} ({len(rows)} daily rows)")
+        return
+    pattern = re.compile(r"^official_utilisation_as_at_.*\.csv$")
+    for old in OUT_DIR.iterdir():
+        if old.is_file() and pattern.match(old.name) and old.name != name:
+            old.unlink()
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=["Date", "Calendar Hours", "Time Excluded",
+                                          "Billable", "Credited", "Non Billable"])
+        w.writeheader()
+        w.writerows(rows)
+    print(f"  ✅ wrote {name} ({len(rows)} daily rows) → {OUT_DIR.relative_to(ROOT)}")
+
+
+def summarise_official(rows, today):
+    """Print the official figures: weekly, monthly and rolling 8 weeks,
+    billable against the 70% target and total customer against 80.
+
+    Weeks and months are cut at today (the pull runs to month end since
+    10 November 2026 so the capacity card has the whole month; future
+    calendar rows would otherwise print as zero-billable weeks and corrupt
+    the rolling 8). The whole-month capacity lives in the dashboard's
+    official_utilisation month block, not in this summary."""
+    if not rows:
+        print("  no official utilisation rows in window")
+        return
+    weeks = {}
+    months = {}
+    for r in rows:
+        d = dt.date.fromisoformat(r["Date"])
+        if d > today:
+            continue  # future calendar rows: capacity for the card, never a utilisation week
+        wk = d - dt.timedelta(days=d.weekday())
+        w = weeks.setdefault(wk, {"cal": 0.0, "excl": 0.0, "bill": 0.0, "cred": 0.0})
+        months_d = months.setdefault(d.strftime("%Y-%m"), {"cal": 0.0, "excl": 0.0, "bill": 0.0, "cred": 0.0})
+        cal, excl = float(r["Calendar Hours"]), float(r["Time Excluded"])
+        bill, cred = float(r["Billable"]), float(r["Credited"])
+        for tgt in (w, months_d):
+            tgt["cal"] += cal; tgt["excl"] += excl
+            tgt["bill"] += bill; tgt["cred"] += cred
+
+    print("\n=== official utilisation (Certinia Utilization Result) ===")
+    print(f"  {'week':12s} {'denom':>6s} {'bill':>6s} {'bill%':>6s} {'total%':>7s}")
+    for wk in sorted(weeks):
+        w = weeks[wk]
+        denom = w["cal"] - w["excl"]
+        bp = w["bill"]/denom*100 if denom else 0
+        tp = (w["bill"]+w["cred"])/denom*100 if denom else 0
+        print(f"  {wk.isoformat():12s} {denom:6.1f} {w['bill']:6.1f} {bp:5.0f}% {tp:6.0f}%")
+    print("\n  monthly:")
+    for m in sorted(months):
+        w = months[m]
+        denom = w["cal"] - w["excl"]
+        bp = w["bill"]/denom*100 if denom else 0
+        tp = (w["bill"]+w["cred"])/denom*100 if denom else 0
+        print(f"    {m}: billable {w['bill']:.1f}/{denom:.1f} = {bp:.0f}% | total customer {tp:.0f}%")
+    last8 = sorted(weeks)[-8:]
+    c8 = sum(weeks[w]["cal"] - weeks[w]["excl"] for w in last8)
+    b8 = sum(weeks[w]["bill"] for w in last8)
+    r8 = sum(weeks[w]["cred"] for w in last8)
+    if c8:
+        print(f"\n  rolling 8 weeks: billable {b8:.1f}/{c8:.1f} = {b8/c8*100:.0f}% "
+              f"(target 70) | total customer {(b8+r8)/c8*100:.0f}% (target 80)")
+
+
 def write_csv(rows, today, dry_run):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     name = f"utilisation_as_at_{today.strftime('%d%b%Y')}.csv"
@@ -271,17 +392,34 @@ def summarise(rows, today):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="query and print, write nothing")
+    ap.add_argument("--official-only", action="store_true",
+                    help="refresh only the official Utilization Result CSV (the cheap "
+                         "daily pull the wrapper runs); skip the timecard pull")
     args = ap.parse_args()
 
     today = dt.date.today()
     since = today - dt.timedelta(days=DAYS_BACK)
+    # The official pull runs to month end (10 Nov 2026, the capacity card
+    # needs the whole month): Certinia already holds the future calendar
+    # rows, and every rolling-figure reader (brief_utilisation,
+    # gather_dashboard) filters future weeks out, so the extension changes
+    # the CSV's coverage, never the figures.
+    month_end = today.replace(day=calendar.monthrange(today.year, today.month)[1])
     print(f"Refreshing personal utilisation for {RESOURCE}, "
-          f"{since} → {today}{' [dry-run]' if args.dry_run else ''}:\n")
+          f"{since} → {month_end} (official, to month end)"
+          f"{' [dry-run]' if args.dry_run else ''}"
+          f"{' [official-only]' if args.official_only else ''}:\n")
 
-    rows = query_timecards(since, today)
-    print(f"  {len(rows)} non-zero timecards across all projects")
-    summarise(rows, today)
-    write_csv(rows, today, args.dry_run)
+    official = query_utilization_results(since, month_end)
+    print(f"  {len(official)} official utilisation days in window")
+    summarise_official(official, today)
+    write_official_csv(official, today, args.dry_run)
+
+    if not args.official_only:
+        rows = query_timecards(since, today)
+        print(f"\n  {len(rows)} non-zero timecards across all projects")
+        summarise(rows, today)
+        write_csv(rows, today, args.dry_run)
     print("\nDone.")
 
 

@@ -62,10 +62,13 @@ def call(method, path, token, body=None):
         return None, {"error": str(e)}
 
 
-def fetch_tasks(token, proj, id_field, status_field_gid=None):
-    """Return list of {gid, name, completed, item_id, status, modified_at} for all
-    tasks on the board. Status is the board's Status custom field enum, when the
-    board has one; modified_at is the last time the card changed in any way."""
+def fetch_tasks(token, proj, id_field, status_field_gid=None, project_field_gid=None):
+    """Return list of {gid, name, completed, item_id, status, initiative,
+    modified_at} for all tasks on the board. Status is the board's Status
+    custom field enum, when the board has one; initiative is the board's
+    Project custom field (its own name and gid per board, e.g. 'GYG PX
+    Project'), an enum on every board configured so far; modified_at is the
+    last time the card changed in any way."""
     fields = "name,completed,custom_fields,modified_at"
     # Paginate: the API caps at 100 tasks a page, and boards over 100 cards
     # (PRA has 136) silently lost the rest before this loop.
@@ -82,15 +85,20 @@ def fetch_tasks(token, proj, id_field, status_field_gid=None):
         for t in data.get("data", []):
             item_id = ""
             card_status = ""
+            initiative = ""
             for cf in t.get("custom_fields", []):
                 if field_gid and cf.get("gid") == field_gid:
                     item_id = cf.get("text_value") or ""
                 if status_field_gid and cf.get("gid") == status_field_gid:
                     ev = cf.get("enum_value") or {}
                     card_status = ev.get("name") or ""
+                if project_field_gid and cf.get("gid") == project_field_gid:
+                    ev = cf.get("enum_value") or {}
+                    initiative = ev.get("name") or cf.get("text_value") or ""
             out.append({"gid": t["gid"], "name": t["name"],
                         "completed": t.get("completed", False), "item_id": item_id,
-                        "status": card_status, "modified_at": t.get("modified_at", ""),
+                        "status": card_status, "initiative": initiative,
+                        "modified_at": t.get("modified_at", ""),
                         "project": proj})
         nxt = (data.get("next_page") or {}).get("offset")
         if not nxt:
@@ -123,7 +131,9 @@ def sibling_project_gids(label, id_field):
 def cmd_list(args):
     token, proj, id_field, defaults = load_config(args.label)
     sfg = (defaults or {}).get("status_field_gid")
-    tasks = fetch_tasks(token, proj, id_field, status_field_gid=sfg)
+    pfg = (defaults or {}).get("project_field_gid")
+    tasks = fetch_tasks(token, proj, id_field, status_field_gid=sfg,
+                        project_field_gid=pfg)
     if getattr(args, "json", False):
         print(json.dumps(tasks, indent=1))
         return
@@ -132,8 +142,9 @@ def cmd_list(args):
         mark = "x" if t["completed"] else " "
         iid = t["item_id"] or "(none)"
         st = t["status"] or "-"
+        init = t["initiative"] or "-"
         mod = (t["modified_at"] or "")[:10]
-        print(f"[{mark}] {iid:12}  {t['gid']}  {t['name']}  |  {st}  |  moved {mod}")
+        print(f"[{mark}] {iid:12}  {t['gid']}  {t['name']}  |  {st}  |  {init}  |  moved {mod}")
 
 
 def cmd_create(args):

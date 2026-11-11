@@ -292,3 +292,74 @@
 }
 .snav-link:hover { background: var(--blue-lt); color: var(--blue); border-color: var(--blue); }
 .scroll-target { scroll-margin-top: 105px; }
+
+/* ── Official-basis rebuild (10 Nov 2026): util strip, donut card, flipped capacity card ── */
+/* two-block tile row on the portfolio tab: donut card ~2.3 flex + narrow stacked column */
+.tile-row2 { display: flex; gap: 14px; align-items: stretch; margin-bottom: 12px; flex-wrap: wrap; }
+.tile-donut { flex: 2.3 1 0; min-width: 0; }
+.tile-stack { flex: 1 1 0; min-width: 210px; display: flex; flex-direction: column; gap: 14px; }
+.tile-stack .stat-tile { flex: 1 1 0; }
+/* donut legend */
+.pie-leg { display: flex; align-items: center; gap: 8px; font-size: 11.5px; padding: 2.5px 0; }
+.chip { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; }
+.pl-n { color: var(--text-secondary); white-space: nowrap; }
+.pl-v { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.pl-p { width: 30px; text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* flipped capacity card (POC_capacity-flipped) */
+.cap-lr { display: flex; gap: 34px; flex-wrap: wrap; }
+.cap-hero { flex: 0 1 230px; }
+.hero-n { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.hero-l { font-size: 13px; color: var(--text-secondary); margin-top: 5px; font-weight: 600; }
+.hero-split { border-top: 1px solid var(--gridline); margin: 16px 0 12px; }
+.hero-n2 { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.hero-l2 { font-size: 11.5px; color: var(--text-secondary); margin-top: 4px; font-weight: 600; }
+.hero-s { font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.7; }
+.cap-bd { flex: 1 1 340px; min-width: 0; }
+.grp-h { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 6px; }
+.v-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
+.v-line + .v-line { border-top: 1px solid var(--gridline); }
+.v-l { color: var(--text-secondary); }
+.v-note { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+.v-v { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.v-total { border-top: 2px solid var(--gridline); margin-top: 2px; }
+.v-total .v-l, .v-total .v-v { color: var(--text-primary); }
+
+/* ── Workstreams & Pipeline card (10 Nov 2026, POC_asana-pipeline-final) ── */
+/* notebook tabs along the card's top edge, not sticky (cap 10 keeps every pane short) */
+.ptabs { display: flex; gap: 4px; padding: 8px 10px 0; background: var(--surface-2);
+         border-bottom: 1px solid var(--gridline); flex-wrap: wrap; }
+.ptab { font-size: 12px; font-weight: 500; color: var(--text-secondary); background: var(--surface-2);
+        border: 1px solid var(--gridline); border-bottom: none; padding: 5px 12px;
+        border-radius: 6px 6px 0 0; cursor: pointer; }
+.ptab .ptab-n { margin-left: 5px; font-size: 11px; color: var(--text-muted); }
+.ptab.on { background: var(--surface-1); color: var(--text-primary); font-weight: 600;
+           border-bottom: 1px solid var(--surface-1); margin-bottom: -1px;
+           border-top: 2px solid var(--blue); }
+.ptab.zero { color: var(--text-muted); }
+.pane-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+.port-table td.emg-row { background: var(--surface-2); }
+tr.emg-row td { background: var(--surface-2); }
+.tier-head { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+             padding: 10px 10px 4px; }
+.tier-head.tier-active { color: var(--text-primary); }
+.tier-head.tier-emerging { color: var(--text-muted); font-weight: 600; }
+.tier-div td { border-top: 2px solid var(--gridline); }
+.tcount { font-weight: 500; color: var(--text-muted); text-transform: none; letter-spacing: 0;
+          margin-left: 6px; }
+.card-id { font-weight: 600; color: var(--blue); text-decoration: none; white-space: nowrap; }
+.st-plain { color: var(--text-secondary); font-size: 12px; }
+.st-plain.st-live { color: var(--text-primary); }
+.init-name { color: var(--text-secondary); font-size: 12px; }
+.inst-chip { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px;
+             background: var(--surface-1); color: var(--text-secondary);
+             border: 1px solid var(--gridline); white-space: nowrap; }
+.moved { color: var(--text-secondary); white-space: nowrap; }
+.moved .age { color: var(--text-muted); }
+.moved .age.stale { color: var(--warn-text); font-weight: 700; }
+.moved .age.crit { color: var(--crit-text); font-weight: 700; }
+.tag-chip { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 8px;
+            font-size: 10px; font-weight: 500; vertical-align: 1px; }
+.tag-live { background: var(--blue-lt); color: var(--blue); }
+.tag-emerging { border: 1px solid var(--blue); color: var(--blue); }
+.empty-inst { font-size: 12px; color: var(--text-muted); padding: 6px 10px; }
+.board-link { color: var(--blue); }

@@ -48,12 +48,14 @@ def stacked(text):
 
 def fmt_h(x):
     x = x or 0.0
-    return f"{x:g}h"
+    # Fixed 2dp (Lexie's call, 11 Nov 2026): :g stripped trailing zeros, so
+    # 31.0 read "31h" beside "40.25h" on the same card.
+    return f"{x:.2f}h"
 
 
 def fmt_opt(x):
     """fmt_h that keeps None visible as an em dash, never a confident 0h."""
-    return f"{x:g}h" if x is not None and x != "" else "—"
+    return f"{x:.2f}h" if x is not None and x != "" else "—"
 
 
 def pct(h, cap=CAP):
@@ -238,39 +240,167 @@ def streams_cell(acct):
     return " ".join(parts), len(watch)
 
 
-def ws_cards_for(parts, asana, muted=False):
+def ws_cards_for(parts, muted=False):
+    """Summary-pane narrative cards: text only, no per-card Asana status
+    lines (that job moved to the pipeline panes, locked 10 November 2026)."""
     out = []
     for part in parts:
-        ids = seg_ids(part)
         text = ASANA_TAG_RE.sub("", part)
         cls = " ws-card muted" if muted else ""
-        out.append(f'<div class="ws-card{cls}"><div class="ws-detail">{e(text)}</div>'
-                   f'{asana_line(ids, asana)}</div>')
+        out.append(f'<div class="ws-card{cls}"><div class="ws-detail">{e(text)}</div></div>')
     return out
 
 
-def workstreams_card(acct, snap):
-    """Split three ways (9 Oct design): Active and Emerging from the markers,
-    Watching muted from the watch task rows, never counted as capacity. A
-    watch row whose card is already active or emerging is skipped, because
-    the marker already carries that workstream."""
-    asana = snap.get("asana", {})
+PIPELINE_CAP = 10   # per tier per pane
+AGE_AMBER = 30      # days before an Active row's age goes amber bold
+AGE_RED = 60        # days before it goes red bold
+
+
+def marker_chips(acct):
+    """item_id -> chip, read from the profile markers: 'live' (solid) for
+    cards tagged in Live now, 'emerging' (outline) for the Emerging marker.
+    Live wins where both tag the same card. The chip reads the profile while
+    the tier reads the board, so a chip and a tier that disagree flag a
+    stale board status or marker (both directions seen on AMY). That is the
+    feature, not a fault."""
+    chips = {}
+    for key, chip in (("Live now", "live"), ("Emerging", "emerging")):
+        for part in split_marker(acct.get("markers", {}).get(key, "")):
+            for iid in seg_ids(part):
+                chips.setdefault(iid, chip)
+    return chips
+
+
+def age_span(modified, today, tier):
+    """'9 Nov · 1d'. Colour on Active rows only (Emerging and On Hold
+    sitting still is normal): amber bold at 30 days, red bold at 60."""
+    try:
+        d = dt.date.fromisoformat((modified or "")[:10])
+    except ValueError:
+        return '<span class="moved">—</span>'
+    days = (today - d).days
+    age_txt = "today" if days <= 0 else f"{days}d"
+    cls = ""
+    if tier == "active":
+        if days >= AGE_RED:
+            cls = " crit"
+        elif days >= AGE_AMBER:
+            cls = " stale"
+    return (f'<span class="moved">{e(human(modified))} '
+            f'<span class="age{cls}">· {age_txt}</span></span>')
+
+
+def pipeline_row(card, chips, with_inst, tier, today):
+    """One pipeline row. Card takes the remainder; fixed widths elsewhere:
+    Inst 52, Status 115 (Awaiting Client Feedback wraps to two lines,
+    accepted), Initiative 140, Last moved 85."""
+    link = (f'<a href="{ASANA_BASE}{quote(str(card.get("project_gid", "")))}/'
+            f'{quote(str(card.get("gid", "")))}" class="card-id">{e(card["item_id"])}</a>')
+    chip = ""
+    c = chips.get(card["item_id"])
+    if c == "live":
+        chip = '<span class="tag-chip tag-live">live</span>'
+    elif c == "emerging":
+        chip = '<span class="tag-chip tag-emerging">emerging</span>'
+    emg = ' class="emg-row"' if tier == "emerging" else ""
+    inst = (f'<td{emg}><span class="inst-chip">{e(card.get("board_suffix", ""))}</span></td>'
+            if with_inst else "")
+    st_cls = "st-plain st-live" if tier == "active" else "st-plain"
+    return (f'<tr{emg}><td{emg}>{link} <span class="card-name">{e(card["name"])}</span>{chip}</td>'
+            f'{inst}'
+            f'<td{emg}><span class="{st_cls}">{e(card["status"] or "—")}</span></td>'
+            f'<td{emg}><span class="init-name">{e(card.get("initiative") or "")}</span></td>'
+            f'<td{emg}>{age_span(card.get("modified"), today, tier)}</td></tr>')
+
+
+def tier_rows(cards, tier, chips, with_inst, ncols, today, more_gid, first=False):
+    """One tier's heading plus its rows, most recently moved first, capped at
+    10 with a '+N more in this tier · open the board' line. The tier is
+    readable from the row, not just the nearest header: Active carries
+    darker status text, Emerging tinted rows, and the heavier rule between
+    the tiers sits on the Emerging heading unless it leads the table."""
+    rows = sorted([c for c in cards if c.get("tier") == tier],
+                  key=lambda c: (c.get("modified") or "", c.get("item_id") or ""),
+                  reverse=True)
+    if not rows:
+        return ""
+    head = ("⚙️ Active workstreams" if tier == "active" else "🧭 Emerging")
+    div = ' class="tier-div"' if (tier == "emerging" and not first) else ""
+    out = [f'<tr{div}><td colspan="{ncols}" class="tier-head tier-{tier}">{head} '
+           f'<span class="tcount">{len(rows)}</span></td></tr>']
+    for c in rows[:PIPELINE_CAP]:
+        out.append(pipeline_row(c, chips, with_inst, tier, today))
+    if len(rows) > PIPELINE_CAP:
+        emg = ' class="emg-row"' if tier == "emerging" else ""
+        gid = more_gid(tier) if callable(more_gid) else more_gid
+        out.append(f'<tr{emg}><td colspan="{ncols}" class="empty-inst">'
+                   f'+ {len(rows) - PIPELINE_CAP} more in this tier · '
+                   f'<a href="{ASANA_BASE}{quote(str(gid))}" class="board-link">'
+                   f'open the board</a></td></tr>')
+    return "".join(out)
+
+
+def pipeline_table(cards, chips, with_inst, today, more_gid, show_init=True):
+    """The tier table one pane holds: both tiers when both have rows, a
+    single tier keeping its heading when the pane is one tier. Column widths
+    are locked (10 Nov 2026): Card takes the remainder, Inst 52px, Status
+    115px (Awaiting Client Feedback wraps to two lines, accepted),
+    Initiative 140px, Last moved 85px. The Initiative column renders
+    whenever the board's project field is configured, even when every value
+    is blank (the PRA hygiene signal)."""
+    ncols = 2 + (1 if with_inst else 0) + (1 if show_init else 0)
+    inst_head = '<th style="width:52px">Inst</th>' if with_inst else ""
+    init_head = '<th style="width:140px">Initiative</th>' if show_init else ""
+    head = (f'<table class="port-table"><thead><tr><th>Card</th>{inst_head}'
+            f'<th style="width:115px">Status</th>{init_head}'
+            f'<th style="width:85px">Last moved</th></tr></thead><tbody>')
+    has_active = any(c.get("tier") == "active" for c in cards)
+    body = (tier_rows(cards, "active", chips, with_inst, ncols, today, more_gid)
+            + tier_rows(cards, "emerging", chips, with_inst, ncols, today, more_gid,
+                        first=not has_active))
+    return head + body + "</tbody></table>" if body else ""
+
+
+def pane(key, title, body, visible=False):
+    style = "" if visible else "display:none"
+    return (f'<div class="tabpane" data-pane="{e(key)}" style="{style}">'
+            f'<div class="pane-title">{title}</div>{body}</div>')
+
+
+def summary_pane(acct, key, asana):
+    """Profile narrative only: Active / Emerging / Watching exactly as the
+    old Workstreams card, live and emerging as text with no per-card Asana
+    lines (the pipeline panes do that for every card, tagged or not), watch
+    rows keeping their Asana line because a watch card can live on a board
+    outside the account's own. Each group capped at 3 with a more-card
+    pointing at the profile."""
     m = acct.get("markers", {})
     live = split_marker(m.get("Live now", ""))
     emerg = split_marker(m.get("Emerging", ""))
     watch = [r for r in acct.get("watch", [])
              if not set(r.get("cards") or []) & marker_ids(acct)]
     date = (acct.get("marker_dates") or {}).get("Live now", "")
+    title = (f'Workstreams <span style="font-size:11px;color:var(--text-muted);'
+             f'text-transform:none">as at {e(date)}</span> · narrative from the profile; '
+             f'board status lives in the pipeline tabs')
     groups = []
+
+    def capped(parts):
+        out = ws_cards_for(parts[:3])
+        if len(parts) > 3:
+            out.append(f'<div class="ws-card muted"><div class="ws-detail">'
+                       f'+{len(parts) - 3} more · full list in the profile</div></div>')
+        return out
+
     if live:
         groups.append('<div class="ws-group-label first">Active</div>')
-        groups.append(f'<div class="two-col">{"".join(ws_cards_for(live, asana))}</div>')
+        groups.append(f'<div class="two-col">{"".join(capped(live))}</div>')
     if emerg:
         groups.append(f'<div class="ws-group-label{" first" if not live else ""}">Emerging</div>')
-        groups.append(f'<div class="two-col">{"".join(ws_cards_for(emerg, asana))}</div>')
+        groups.append(f'<div class="two-col">{"".join(capped(emerg))}</div>')
     if watch:
         cards = []
-        for r in watch[:8]:
+        for r in watch[:3]:
             text = re.sub(r"^Watch:\s*", "", r.get("text") or "")
             tail = ""
             if r.get("owner"):
@@ -280,9 +410,9 @@ def workstreams_card(acct, snap):
             cards.append(f'<div class="ws-card muted"><div class="ws-detail">'
                          f'{e(text)}{tail}</div>'
                          f'{asana_line(r.get("cards") or [], asana)}</div>')
-        if len(watch) > 8:
+        if len(watch) > 3:
             cards.append(f'<div class="ws-card muted"><div class="ws-detail">'
-                         f'+{len(watch) - 8} more watch items · the full list lives in the '
+                         f'+{len(watch) - 3} more watch items · the full list lives in the '
                          f'profile\'s task rows and Watch bullets</div></div>')
         groups.append(f'<div class="ws-group-label{" first" if not (live or emerg) else ""}">'
                       f'Watching · not yours, never counted as capacity</div>')
@@ -290,9 +420,108 @@ def workstreams_card(acct, snap):
     if not groups:
         groups = ['<div class="ws-group-label first">Active</div><div class="two-col">'
                   '<div class="ws-card"><div class="ws-detail">not recorded</div></div></div>']
-    sub = (f' <span style="font-size:11px;color:var(--text-muted);text-transform:none">'
-           f'as at {e(date)}</span>') if date else ""
-    return card("", "".join(groups), title_html=f"Workstreams{sub}")
+    return pane(key, title, "".join(groups), visible=True)
+
+
+def workstreams_pipeline_card(acct, snap):
+    """The merged Workstreams & Pipeline card (locked 10 November 2026,
+    POC_asana-pipeline-final): one card where the old Workstreams card sat,
+    after Milestones, before Upcoming tasks, in the standard scard spacing.
+    Notebook tabs along the card's top edge, not sticky. First tab Summary,
+    no count; multi-instance accounts get All (count of open across boards,
+    instance chip column present) plus one tab per instance board, a
+    zero-open instance keeping a muted tab and a no-open-cards pane;
+    single-instance accounts get the two tier tabs instead. Tab strip and
+    tier tables are one component with two slicing modes: all row logic is
+    shared, the modes differ only in pane assembly."""
+    pipe = acct.get("pipeline") or {}
+    boards = pipe.get("boards") or []
+    cards = [c for c in (pipe.get("cards") or []) if c.get("tier")]
+    today = dt.date.fromisoformat(snap["today"])
+    chips = marker_chips(acct)
+    asana = snap.get("asana", {})
+    code = acct["code"]
+    tabs = [f'<button class="ptab on" data-pkey="{e(code)}-sum">Summary</button>']
+    panes = [summary_pane(acct, f"{code}-sum", asana)]
+
+    def instance_name(suffix):
+        for inst in (acct.get("instances") or {}).get("instances", []):
+            if suffix == inst.get("code") or suffix in (inst.get("tokens") or []):
+                return inst.get("name", "")
+        return ""
+
+    def board_gid(label):
+        for b in boards:
+            if b["label"] == label:
+                return b.get("project_gid", "")
+        return ""
+
+    def fixed(gid):
+        return lambda tier: gid
+
+    if len(boards) > 1:
+        order = {b["label"]: i for i, b in enumerate(boards)}
+
+        def all_more_gid(tier):
+            """The All pane's more-line links the board holding the most
+            hidden cards of that tier; config order breaks ties."""
+            hidden = {}
+            for c in sorted([c for c in cards if c["tier"] == tier],
+                            key=lambda c: (c.get("modified") or "",
+                                           c.get("item_id") or ""),
+                            reverse=True)[PIPELINE_CAP:]:
+                hidden[c["board"]] = hidden.get(c["board"], 0) + 1
+            if not hidden:
+                return boards[0].get("project_gid", "")
+            best = sorted(hidden, key=lambda l: (-hidden[l], order.get(l, 99)))[0]
+            return board_gid(best)
+
+        tabs.append(f'<button class="ptab" data-pkey="{e(code)}-all">All'
+                    f'<span class="ptab-n">{len(cards)}</span></button>')
+        panes.append(pane(
+            f"{code}-all",
+            f'All instances · {len(cards)} open · grouped by tier, '
+            f'most recently moved first',
+            pipeline_table(cards, chips, True, today, all_more_gid,
+                           show_init=any(b.get("initiative_field") for b in boards))))
+        for b in boards:
+            key = f'{code}-{b["suffix"]}'
+            bcards = [c for c in cards if c["board"] == b["label"]]
+            name = instance_name(b["suffix"])
+            name_txt = f' · {e(name)}' if name else ""
+            tabs.append(f'<button class="ptab{" zero" if not bcards else ""}" '
+                        f'data-pkey="{e(key)}">{e(b["suffix"])}'
+                        f'<span class="ptab-n">{len(bcards)}</span></button>')
+            if not bcards:
+                body = (f'<div class="empty-inst" style="padding:8px 10px 4px">'
+                        f'No open cards · {b.get("closed", 0)} closed</div>')
+            else:
+                body = pipeline_table(bcards, chips, False, today,
+                                      fixed(b.get("project_gid", "")),
+                                      show_init=bool(b.get("initiative_field")))
+            panes.append(pane(key, f'{e(b["suffix"])}{name_txt}'
+                              + (f' · {len(bcards)} open' if bcards else ""), body))
+    elif boards:
+        gid = boards[0].get("project_gid", "")
+        show_init = bool(boards[0].get("initiative_field"))
+        for tier, key, tab_label in (("active", "act", "⚙️ Active"),
+                                     ("emerging", "emg", "🧭 Emerging")):
+            tcards = [c for c in cards if c["tier"] == tier]
+            tabs.append(f'<button class="ptab" data-pkey="{e(code)}-{key}">{tab_label}'
+                        f'<span class="ptab-n">{len(tcards)}</span></button>')
+            title = (f'Active workstreams · {len(tcards)} open · most recently moved first'
+                     if tier == "active" else
+                     f'Emerging · {len(tcards)} open · most recently moved first')
+            panes.append(pane(f"{code}-{key}", title,
+                              pipeline_table(tcards, chips, False, today,
+                                             fixed(gid), show_init=show_init)))
+
+    sub = (f' <span style="font-size:11px;color:var(--text-muted);text-transform:none;'
+           f'font-weight:500">· summary + pipeline · Asana boards as at '
+           f'{e(human(snap["today"]))}</span>')
+    return (f'<div class="scard"><div class="scard-head"><h2>Workstreams{sub}</h2></div>'
+            f'<div class="ptabs">{"".join(tabs)}</div>'
+            f'<div class="scard-body">{"".join(panes)}</div></div>')
 
 
 def split_top(text):
@@ -906,7 +1135,7 @@ def section_nav(acct):
         ("entitlements", "Entitlements"),
         ("capacity", "Capacity"),
         ("milestones", "Milestones"),
-        ("workstreams", "Workstreams"),
+        ("pipeline", "Workstreams"),
         ("tasks", "Tasks"),
         ("activity", "Activity"),
         ("radar", "Radar"),
@@ -938,7 +1167,7 @@ def account_tab(acct, month_label, prev_label, snap):
   {anchored(acct, "capacity", capacity_card(acct, month_label, prev_label, snap))}
   {per_resource_card(acct)}
   {ms_section}
-  {anchored(acct, "workstreams", workstreams_card(acct, snap))}
+  {anchored(acct, "pipeline", workstreams_pipeline_card(acct, snap))}
   {anchored(acct, "tasks", tasks_card(acct))}
   {anchored(acct, "activity", activity_card(acct))}
   {anchored(acct, "radar", radar_card(acct))}
@@ -952,48 +1181,232 @@ def stat_tile(label, value, meta, cls="", breakdown=""):
             f'<div class="sval">{e(value)}</div><div class="smeta">{e(meta)}</div>{breakdown}</div>')
 
 
-def utilisation_tile(snap):
-    u = snap.get("utilisation") or {}
-    if not u:
-        return stat_tile("Consultant utilisation (rolling 4-wk)", "—",
-                         "Certinia CSV not yet available")
-    p = u.get("rolling_pct")
-    cls = "good" if u.get("above_floor") else "warn"
-    floor = f"{'🟢 Above' if u.get('above_floor') else '🔴 Below'} {snap['floor_pct']}% floor"
-    weeks = u.get("window_weeks") or []
-    window = f"{human(weeks[-1])} – {human(weeks[0])}" if len(weeks) > 1 else ""
-    meta = f"{floor} · Certinia as at {snap.get('certinia_as_at', '—')} · window: {window}"
-    breakdown = ""
-    lw = u.get("latest_week")
-    if lw:
-        cats = lw.get("categories", {})
-        week = lw["week"]
-        bob = cats.get("own-accounts", 0.0)
-        nb_total = cats.get("eac", 0.0) + cats.get("helping-others", 0.0)
-        named = []
-        for nb in snap.get("nonbob", []):
-            h = sum(w["hours"] for w in nb.get("certinia_weeks", []) if w["week"] == week)
-            if h > 0:
-                named.append((nb["code"], h))
-        named.sort(key=lambda kv: -kv[1])
-        parts = [f"{e(c)} {fmt_h(h)}" for c, h in named[:2]]
-        if len(named) > 2:
-            parts.append(f"+{len(named) - 2} more")
-        other = round(nb_total - sum(h for _, h in named), 2)
-        if other > 0.005:
-            parts.append(f"other {fmt_h(other)}")
-        sub = f" ({' · '.join(parts)})" if parts else ""
-        internal = (cats.get("admin", 0.0) + cats.get("internal", 0.0)
-                    + cats.get("training", 0.0) + cats.get("customer-travel", 0.0))
-        lines = [f"<strong style='color:var(--text-secondary)'>Wk {human(week)} breakdown</strong><br>",
-                 f"BoB: {fmt_h(bob)}<br>",
-                 f"Non-BoB: {fmt_h(nb_total)}{sub}<br>",
-                 f"Internal / Admin: {fmt_h(internal)}"]
-        breakdown = ('<div style="margin-top:8px;padding-top:8px;border-top:1px solid '
-                     f'var(--gridline);font-size:11px;color:var(--text-muted);line-height:1.7">'
-                     + "".join(lines) + "</div>")
-    return stat_tile("Consultant utilisation (rolling 4-wk)",
-                     f"{p}%" if p is not None else "—", meta, cls, breakdown)
+def util_trend_svg(weekly, target):
+    """Wide 8-week bar trend for the utilisation strip (Variant B, locked
+    10 November 2026): per-week labels under every bar, the latest bar
+    direct-labelled, native <title> tooltips on the .ms-bar hover pattern,
+    one hue --blue, dashed target line in muted ink. Single series, so no
+    legend: the strip's own label names it."""
+    if not weekly:
+        return ""
+    W, H, top, base, labels_y = 560, 92, 8, 74, 90
+
+    def y(v):
+        v = max(0, min(100, v))
+        return top + (100 - v) / 100 * (base - top)
+
+    n = len(weekly)
+    slot = (W - 8) / n
+    bw = slot - 6
+
+    parts = [f'<svg viewBox="0 0 {W} {H}" style="width:100%;height:auto;display:block" '
+             f'role="img" aria-label="Weekly billable percentage, last {n} weeks">']
+    ty = y(target)
+    parts.append(f'<line x1="2" x2="{W-2}" y1="{ty:.1f}" y2="{ty:.1f}" '
+                 f'stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4 3"/>')
+    parts.append(f'<text x="{W-2}" y="{max(9, ty-4):.1f}" text-anchor="end" '
+                 f'font-size="10" fill="var(--text-muted)">{target}% target</text>')
+    for i, wk in enumerate(weekly):
+        pct = wk.get("pct") or 0
+        h = max(3.0, base - y(pct))
+        x = 4 + slot * i
+        cx = x + bw / 2
+        parts.append(
+            f'<rect class="ms-bar" x="{x:.1f}" y="{base - h:.1f}" width="{bw:.1f}" '
+            f'height="{h:.1f}" rx="3" fill="var(--blue)">'
+            f'<title>Wk {e(human(wk["week"]))}: {pct}% billable '
+            f'({fmt_h(wk.get("billable"))} of {fmt_h(wk.get("denominator"))} capacity)</title></rect>')
+        parts.append(f'<text x="{cx:.1f}" y="{labels_y}" text-anchor="middle" font-size="9.5" '
+                     f'fill="var(--text-muted)">{e(human(wk["week"]))}</text>')
+    last = weekly[-1]
+    last_pct = last.get("pct") or 0
+    last_h = max(3.0, base - y(last_pct))
+    last_cx = 4 + slot * (n - 1) + bw / 2
+    parts.append(f'<text x="{last_cx:.1f}" y="{base - last_h - 5:.1f}" text-anchor="middle" '
+                 f'font-size="11" fill="var(--text-secondary)">{last_pct}%</text>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def util_state(p, target):
+    """The strip's state line: 🟢 at/above target, 🟡 within 5, 🔴 more than 5
+    under (locked 10 November 2026, same thresholds as the brief's fire
+    rule)."""
+    if p >= target:
+        return "🟢", f"At/above the {target}% billable target"
+    if p >= target - 5:
+        return "🟡", f"Within 5 points of the {target}% target"
+    return "🔴", f"{target - p} points under the {target}% target"
+
+
+def util_breakdown_html(snap):
+    """The strip's right column: the latest week's category split from the
+    timecard CSV, which answers where the time went. The official figures in
+    the strip's left column answer where she stands; the two questions stay
+    on their own sources."""
+    lw = (snap.get("utilisation") or {}).get("latest_week")
+    if not lw:
+        return ('<div style="font-size:11px;color:var(--text-muted)">the category split '
+                'lands with the weekly timecard pull</div>')
+    cats = lw.get("categories", {})
+    bob = cats.get("own-accounts", 0.0)
+    nb = cats.get("eac", 0.0) + cats.get("helping-others", 0.0)
+    internal = (cats.get("admin", 0.0) + cats.get("internal", 0.0)
+                + cats.get("training", 0.0) + cats.get("customer-travel", 0.0))
+    lines = [f"<strong>Wk {human(lw['week'])} breakdown</strong>",
+             f"BoB: {fmt_h(bob)}",
+             f"Non-BoB: {fmt_h(nb)}",
+             f"Internal / Admin: {fmt_h(internal)}"]
+    return ('<div style="font-size:11px;color:var(--text-muted);line-height:1.8">'
+            + "<br>".join(lines) + "</div>")
+
+
+def approval_flag_html(o):
+    """Variant A of the approval-lag flag (Lexie's call, 10 November 2026,
+    POC_approval-lag-flag.html): one footnote line at the bottom of the card.
+    The figures stay exactly what Certinia says (approved timecards only);
+    the flag names the submitted-but-unapproved billable time and the
+    accounts holding it, so the gap is visible at the numbers it distorts.
+    Empty when nothing is waiting, so it self-removes on approval."""
+    lag = (o or {}).get("approval_lag") or {}
+    h = lag.get("hours")
+    if not h:
+        return ""
+    parts = [f"{e(c)} {fmt_h(v)}" for c, v in
+             sorted(lag.get("by_account", {}).items(), key=lambda kv: -kv[1])]
+    split = f" · {' · '.join(parts)}" if parts else ""
+    return (f'<div style="border-top:1px solid var(--gridline);margin-top:12px;'
+            f'padding-top:8px;font-size:11.5px;color:var(--warn-text)">'
+            f'⏳ {fmt_h(h)} billable submitted, awaiting approval, not yet '
+            f'counted{split}</div>')
+
+
+def utilisation_strip(snap):
+    """The utilisation strip (Variant B, locked 10 November 2026): the util
+    card promoted to its own full-width strip above the tile row. Big
+    rolling figure + state left, the wide 8-week bar trend centre, category
+    breakdown right. Official basis only."""
+    o = snap.get("official_utilisation") or {}
+    label = "Consultant utilisation (official, rolling 8-wk)"
+    if not o:
+        return card(label, '<div class="activity-box">official Certinia CSV not yet '
+                           'available; the daily pull runs inside the brief wrapper</div>')
+    p = o.get("rolling_pct")
+    target = o.get("target", 70)
+    as_at = o.get("as_at", "—")
+    if p is None:
+        return card(label, f'<div class="activity-box">no capacity rows in the window · '
+                           f'Certinia as at {e(as_at)}</div>')
+    dot, state = util_state(p, target)
+    left = (f'<div style="flex:0 0 150px">'
+            f'<div style="font-size:40px;font-weight:600;line-height:1">{p}%</div>'
+            f'<div style="font-size:12px;color:var(--text-secondary);margin-top:4px">'
+            f'{dot} {e(state)}</div>'
+            f'<div style="font-size:11px;color:var(--text-muted);margin-top:4px">'
+            f'rolling {o.get("rolling_weeks", 8)} wks · {fmt_h(o.get("billable_hours"))} of '
+            f'{fmt_h(o.get("denominator_hours"))} capacity · Certinia as at {e(as_at)}</div></div>')
+    centre = (f'<div style="flex:1 1 340px;min-width:0;border-left:1px solid var(--gridline);'
+              f'border-right:1px solid var(--gridline);padding:0 18px">'
+              f'{util_trend_svg(o.get("weekly") or [], target)}</div>')
+    right = f'<div style="flex:0 0 170px">{util_breakdown_html(snap)}</div>'
+    body = (f'<div style="display:flex;gap:22px;align-items:stretch;flex-wrap:wrap">'
+            f'{left}{centre}{right}</div>'
+            f'{approval_flag_html(o)}')
+    return card(label, body)
+
+
+# The donut's six slices of the month's capacity, in ring order (relocked
+# 11 November 2026, approved POC donut_colour_poc.html): client elapsed and
+# booked first in the two blues, annual leave amber, then the elapsed greys,
+# remaining last. Value keys read the official month block plus the donut-only
+# approval-lag fold; a slice with no value (ad hoc rebuild without the
+# calendar) is omitted rather than drawn empty.
+DONUT_SLICES = [
+    ("Client work (elapsed)", "#17457f", "elapsed_billable", ""),
+    ("Client work booked", "#87bef5", "booked", ""),
+    ("Annual leave", "#d97706", "leave_hours", ""),
+    ("Internal & admin (elapsed)", "#4a4842", "elapsed_internal", ""),
+    ("Held internal", "#b0ada6", "hold_hours", ""),
+    ("Remaining", "#e1e0d9", "remaining", "dashed"),
+]
+
+
+def capacity_donut_card(snap):
+    """The capacity donut card, left block of the portfolio tab's two-block
+    tile row (~2.3 flex, locked 10 November 2026). Six slices of the month's
+    capacity, centre carries the remaining figure, percentages only in the
+    legend and only as shares of capacity. No sick callout: the ring starts
+    at post-exclusion capacity, so excluded time never appears on it."""
+    o = snap.get("official_utilisation") or {}
+    m = o.get("month") or {}
+    cap = m.get("capacity") or 0.0
+    if not cap:
+        return (f'<div class="stat-tile"><div class="slabel">Your capacity · this month</div>'
+                f'<div class="activity-box">no official capacity rows for the month yet; '
+                f'the daily pull runs inside the brief wrapper</div></div>')
+    cx = 77.5
+    circ = 2 * 3.141592653589793 * 58
+    start = circ * 0.25  # the ring starts at 12 o'clock
+    svg = [f'<svg viewBox="0 0 155 155" style="width:170px;height:170px;flex:0 0 auto" '
+           f'role="img" aria-label="Month capacity by share">']
+    svg.append(f'<circle cx="{cx}" cy="{cx}" r="58" fill="none" '
+               f'stroke="var(--surface-1)" stroke-width="22"/>')
+    # Donut-only approval-lag fold (approved 11 November 2026): the official
+    # month block is approved-timecard only, so submitted client time lands in
+    # elapsed_internal. For the ring, move it back where it belongs. The
+    # official figures everywhere else are untouched.
+    lag_h = (o.get("approval_lag") or {}).get("hours") or 0.0
+    vals = dict(m)
+    if lag_h:
+        if vals.get("elapsed_billable") is not None:
+            vals["elapsed_billable"] = round(vals["elapsed_billable"] + lag_h, 2)
+        if vals.get("elapsed_internal") is not None:
+            vals["elapsed_internal"] = round(vals["elapsed_internal"] - lag_h, 2)
+    legend, cum = [], 0.0
+    for name, colour, key, chip_style in DONUT_SLICES:
+        v = vals.get(key)
+        if v is None or v <= 0:
+            continue
+        arc = v / cap * circ
+        # Seam fix (approved 11 November 2026): solid arcs draw 1px long so
+        # each segment tucks under the next one drawn; remaining draws exact.
+        draw = arc + (0.0 if chip_style == "dashed" else 1.0)
+        off = start - cum
+        pct = round(v / cap * 100)
+        svg.append(f'<circle cx="{cx}" cy="{cx}" r="58" fill="none" stroke="{colour}" '
+                   f'stroke-width="22" stroke-dasharray="{draw:.2f} {circ - draw:.2f}" '
+                   f'stroke-dashoffset="{off:.2f}"><title>{e(name)}: {fmt_h(v)} '
+                   f'({pct}% of capacity)</title></circle>')
+        cum += arc
+        chip = (f'style="background:#f4f4f1;border:1.5px dashed var(--text-muted)"'
+                if chip_style == "dashed" else f'style="background:{colour};"')
+        # Hold-basis label (11 Nov 2026 switch): one word on the slice whose
+        # basis it is, so a mid-month calendar/rolling switch is visible on
+        # the card, never a derivation paragraph.
+        label = e(name)
+        if key == "hold_hours" and m.get("hold_basis"):
+            label += (f' <span style="color:var(--text-muted);font-weight:400">'
+                      f'· {e(m["hold_basis"])}</span>')
+        legend.append(f'<div class="pie-leg"><span class="chip" {chip}></span>'
+                      f'<span class="pl-n">{label}</span><span class="pl-v">{fmt_h(v)}</span>'
+                      f'<span class="pl-p">{pct}%</span></div>')
+    rem = m.get("remaining")
+    centre_val = fmt_h(rem) if rem is not None else "—"
+    svg.append(f'<text x="{cx}" y="74" text-anchor="middle" font-size="19" font-weight="600" '
+               f'fill="var(--text-primary)">{e(centre_val)}</text>')
+    svg.append(f'<text x="{cx}" y="89" text-anchor="middle" font-size="9" '
+               f'fill="var(--text-muted)">remaining</text>')
+    svg.append("</svg>")
+    note = ""
+    if m.get("leave_hours") is None or m.get("booked") is None:
+        note = ('<div class="hours-note" style="margin-top:8px">booked and leave need the '
+                'month\'s calendar, present after a brief run; the missing slices are '
+                'omitted, never guessed</div>')
+    return (f'<div class="stat-tile tile-donut"><div class="slabel">Your capacity · this '
+            f'month</div><div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;'
+            f'margin-top:4px"><div style="flex:0 0 auto">{"".join(svg)}</div>'
+            f'<div style="flex:1 1 150px;min-width:0">{"".join(legend)}{note}</div>'
+            f'</div></div>')
 
 
 def packs_tile(snap, prev_month_key, due_date):
@@ -1126,19 +1539,6 @@ def deliverables_grid(snap, codes):
     return "".join(grid), prev_key, prev_due
 
 
-def your_capacity_tile(snap):
-    """The small guard number on the Portfolio tab pointing at the Capacity
-    tab, which carries the calculation."""
-    c = snap.get("capacity") or {}
-    if c.get("free") is not None:
-        val = f"~{round(c['free']):d}h free"
-        meta = "for client work · the Capacity tab carries the calculation"
-    else:
-        val = "—"
-        meta = "booked and free need the month's calendar, present after a brief run"
-    return stat_tile("Your capacity · this month", val, meta)
-
-
 def portfolio_tab(snap, month_label, prev_label):
     codes = [a["code"] for a in snap["accounts"]]
     grid_html, prev_key, prev_due = deliverables_grid(snap, codes)
@@ -1166,10 +1566,14 @@ def portfolio_tab(snap, month_label, prev_label):
                                 yours_date_in_header=shared_through is not None)
                    for a in snap["accounts"])
     accounts_meta = " · ".join(codes)
-    tiles = (f'<div class="stat-row">{utilisation_tile(snap)}'
-             f'{your_capacity_tile(snap)}'
+    # Two rows since 10 November 2026 (the official-basis rebuild): the util
+    # strip full-width on its own, then the two-block tile row, capacity
+    # donut card at ~2.3 flex with a narrow stacked column beside it.
+    tiles = (f'{utilisation_strip(snap)}'
+             f'<div class="tile-row2">{capacity_donut_card(snap)}'
+             f'<div class="tile-stack">'
              f'{stat_tile("Active accounts", str(len(codes)), accounts_meta)}'
-             f'{packs_tile(snap, prev_key, prev_due)}</div>')
+             f'{packs_tile(snap, prev_key, prev_due)}</div></div>')
     return f"""
 <div id="portfolio" class="tab-panel active">
   {tiles}
@@ -1193,49 +1597,69 @@ def portfolio_tab(snap, month_label, prev_label):
 </div>"""
 
 
+def v_line(label, value, note=None, total=False):
+    """One breakdown line of the flipped capacity card. Blank sublines are
+    omitted, never left as gaps (locked 10 November 2026)."""
+    note_html = f'<span class="v-note">{e(note)}</span>' if note else ""
+    cls = "v-line v-total" if total else "v-line"
+    return (f'<div class="{cls}"><span class="v-l">{e(label)}{note_html}</span>'
+            f'<span class="v-v">{e(value)}</span></div>')
+
+
 def your_capacity_card(snap):
-    """Your capacity: her own 37.5h week, never the pooled account caps. The
-    internal hold is the rolling Certinia split (history, not calendar); C|
-    prep blocks are billable so they sit in booked, never in the hold; free
-    subtracts each hour once."""
-    c = snap.get("capacity") or {}
-    if not c:
-        return card("Your capacity", '<div class="activity-box">capacity block missing from the snapshot</div>')
-    ml = c.get("month", "")
+    """The flipped capacity card (POC_capacity-flipped, locked 10 November
+    2026, official basis): remaining capacity at the large size on top, the
+    month's capacity smaller beneath with the derivation as its subline;
+    right, one breakdown in two labelled groups whose headers carry their
+    totals. Every figure is a share of Certinia's own capacity and the
+    column sums to it: elapsed client work + elapsed internal = elapsed;
+    held internal + annual leave + booked + remaining = left."""
+    o = snap.get("official_utilisation") or {}
+    m = o.get("month") or {}
+    if not m:
+        return card("Your capacity", '<div class="activity-box">official month block '
+                                     'missing from the snapshot; the daily pull runs '
+                                     'inside the brief wrapper</div>')
+    ml = m.get("month", "")
     month_name = dt.date.fromisoformat(ml + "-01").strftime("%B") if ml else ""
-    hols = c.get("holidays") or []
-    hol_txt = f" ({', '.join(hols)} excluded)" if hols else ""
-    wt = c.get("working_time") or 0.0
-    left = c.get("left_hours") or 0.0
-    rows = [
-        hours_row(f"{month_name} working time", "width:100%", "safe",
-                  f"{fmt_h(wt)} · {c.get('working_days')} working days{hol_txt}"),
-        hours_row("Elapsed", f"width:{round((c.get('elapsed_hours') or 0.0) / wt * 100):.0f}%", "",
-                  f"{fmt_h(c.get('elapsed_hours'))} · {c.get('elapsed_days')} days gone"),
-        hours_row("Working time left", "width:100%", "safe",
-                  f"{fmt_h(left)} · {c.get('left_days')} days × 7.5h"),
-    ]
-    if c.get("hold_pct") is not None:
-        rows.append(hours_row("Held for internal/admin",
-                              f"width:{round(c.get('hold_pct') or 0):.0f}%", "",
-                              f"~{fmt_h(c.get('hold_hours'))} · {c['hold_pct']}% rolling split"))
-    if c.get("booked") is not None:
-        bw = round((c.get("booked") or 0.0) / left * 100) if left else 0
-        rows.append(hours_row("Booked to clients", f"width:{bw}%", "safe",
-                              f"{fmt_h(c.get('booked'))} · all billable bookings, EAC and non-BoB included"))
-    body = "".join(rows)
-    if c.get("free") is not None:
-        body += (f'<div style="font-size:16px;font-weight:600;margin-top:10px">'
-                 f'~{round(c["free"]):d}h free for client work · {c.get("committed_pct")}% committed</div>')
+    excl = m.get("excluded_hours") or 0.0
+    if excl > 0:
+        days = excl / 7.5
+        days_txt = f"{days:g} day" + ("s" if days != 1 else "")
+        excl_txt = f" · {fmt_h(excl)} excluded ({days_txt})"
     else:
-        body += ('<div class="hours-note" style="margin-top:10px">Booked and free need the '
-                'month\'s calendar, present after a brief run; this ad hoc rebuild shows the '
-                'working-time lines only.</div>')
-    body += ('<div class="hours-note" style="margin-top:8px">The internal share is a rolling '
-             'average of Lexie\'s own Certinia actuals; an internal-heavy month moves it, by '
-             'telling Drax. Colleague estimates draw on the account caps, not on these hours, '
-             'and never reduce the free figure. Prep blocks are billable (Certinia actuals '
-             'categorise them so), so they sit in booked and are never held twice.</div>')
+        excl_txt = " · nothing excluded"
+    derivation = (f"{fmt_h(m.get('calendar_hours'))} calendar{excl_txt}"
+                  f" · holidays and Recharge already off")
+    rem = m.get("remaining")
+    hero_rem = fmt_h(rem) if rem is not None else "—"
+    elapsed_cap = m.get("elapsed_capacity") or 0.0
+    ebill = m.get("elapsed_billable") or 0.0
+    target = o.get("target", 70)
+    bill_note = (f"billable to date · {r0(ebill / elapsed_cap * 100) if elapsed_cap else 0}%"
+                 f" vs target {target}%")
+    fmt_opt_h = lambda x: fmt_h(x) if x is not None else "—"
+    hero = (f'<div class="cap-hero"><div class="hero-n">{e(hero_rem)}</div>'
+            f'<div class="hero-l">remaining capacity</div>'
+            f'<div class="hero-split"></div>'
+            f'<div class="hero-n2">{fmt_h(m.get("capacity"))}</div>'
+            f'<div class="hero-l2">capacity for the month</div>'
+            f'<div class="hero-s">{e(derivation)}</div></div>')
+    bd = (f'<div class="cap-bd">'
+          f'<div class="grp-h">Elapsed · {fmt_h(elapsed_cap)}</div>'
+          f'{v_line("Client work", fmt_h(ebill), note=bill_note)}'
+          f'{v_line("Internal & admin", fmt_h(m.get("elapsed_internal")))}'
+          f'<div class="grp-h" style="margin-top:14px">Left · {fmt_h(m.get("left_hours"))}</div>'
+          f'{v_line("Held internal", fmt_opt_h(m.get("hold_hours")), note=m.get("hold_basis"))}'
+          f'{v_line("Annual leave", fmt_opt_h(m.get("leave_hours")))}'
+          f'{v_line("Client work booked", fmt_opt_h(m.get("booked")), note="diary sessions, EAC and non-BoB included")}'
+          f'{v_line("Remaining", hero_rem, note="for client work", total=True)}'
+          f'</div>')
+    body = f'<div class="cap-lr">{hero}{bd}</div>' + approval_flag_html(o)
+    if m.get("leave_hours") is None or m.get("booked") is None:
+        body += ('<div class="hours-note" style="margin-top:10px">booked and leave need the '
+                 'month\'s calendar, present after a brief run; their rows read blank rather '
+                 'than guessed, and remaining reads blank with them.</div>')
     return card(f"Your capacity · {month_name}", body)
 
 
@@ -1521,6 +1945,17 @@ def main():
     document.getElementById(id).classList.add('active');
     event.currentTarget.classList.add('active');
   }}
+  // Pipeline card's notebook tabs (10 Nov 2026): switch panes inside the
+  // card, never the page tab. Scoped to the card the button sits in.
+  document.querySelectorAll(".ptab").forEach(function (btn) {{
+    btn.addEventListener("click", function () {{
+      var wrap = btn.closest(".scard");
+      wrap.querySelectorAll(".ptab").forEach(function (b) {{ b.classList.remove("on"); }});
+      wrap.querySelectorAll(".tabpane").forEach(function (p) {{ p.style.display = "none"; }});
+      btn.classList.add("on");
+      wrap.querySelector('.tabpane[data-pane="' + btn.dataset.pkey + '"]').style.display = "";
+    }});
+  }});
 </script>
 </body>
 </html>

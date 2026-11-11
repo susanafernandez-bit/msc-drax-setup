@@ -33,6 +33,17 @@ done
 
   cd "$PROJECT_DIR" || { echo "cd failed"; exit 1; }
 
+  # --- Daily official utilisation pull (added 10 Nov 2026) ---
+  # One cheap Certinia query (Utilization Result object) so the morning's
+  # utilisation figures are never more than a day old. Best-effort by
+  # design: a failed pull (expired sf session, Certinia slow) logs a
+  # warning and the brief reads the previous copy, because a live query
+  # must never be able to fail the morning run.
+  python3 "$PROJECT_DIR/.claude/scripts/refresh_personal_utilisation.py" \
+      --official-only >/dev/null 2>&1 \
+    && echo "Official utilisation CSV refreshed" \
+    || echo "WARN: official utilisation pull failed; brief reads the previous copy (fix: sf org login web --alias prod)"
+
   # --- Run with a watchdog so a hung run can never stall forever ---
   # macOS has no `timeout` binary, so run claude in the background and
   # kill it if it exceeds the limit. A hang (e.g. an MCP server waiting on
