@@ -296,18 +296,17 @@ def classify(ev, cfg):
         res["kind"] = prefix
         return res
 
-    # 3a. Absence keywords catch UNPREFIXED absence blocks only ('ZM is off',
-    #     'lunch', a bare 'travel' day). A billable 'C |'/'EAC |' prefix is
-    #     Lexie's own statement that the block is client work, and it wins,
-    #     same principle as booking_notices below. This was a real bug: the
-    #     week of 2 Nov 2026 billed 33.00h of Amaysim onsite+travel to the
-    #     timesheet while the ledger dropped 14.50h of 'C | Travel to +
-    #     Onsite at Amaysim' / 'C | AMY Travel to BGC + ...' blocks and
-    #     'C | COT 25 Nov onsite plan | ... Travel request' (0.50h) on the
-    #     'travel' keyword. Found 9 Nov 2026 while force-refreshing the
-    #     fixed calendar. Non-billable prefixes never reach here (step 2
-    #     already returned), so this guard only affects billable-prefixed
-    #     titles, which is exactly the intent.
+    # 3a. Absence keywords catch UNPREFIXED absence blocks only ('[client]
+    #     is off', 'lunch', a bare 'travel' day). A billable 'C |'/'EAC |'
+    #     prefix is Lexie's own statement that the block is client work, and
+    #     it wins, same principle as booking_notices below. This was a real
+    #     bug, found 9 Nov 2026 while force-refreshing the fixed calendar:
+    #     an onsite week (early Nov 2026) billed to the timesheet while the
+    #     ledger dropped its prefixed travel and onsite blocks, plus one
+    #     prefixed travel-request block (0.50h), on the 'travel' keyword.
+    #     Non-billable prefixes never reach here (step 2 already returned),
+    #     so this guard only affects billable-prefixed titles, which is
+    #     exactly the intent.
     low = title.lower()
     if prefix not in cfg["_billable_prefixes"]:
         for kw in cfg["exclude_keywords"]:
