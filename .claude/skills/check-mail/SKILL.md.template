@@ -58,6 +58,7 @@ Any email that is client work or involves an account you hold. All of the follow
 - From @zendesk.com with account keywords in subject/body
 - Subject contains an account name, ticket ID, file name, or project name that maps to a live account
 - **Account admin actions you own.** Anything asking you to approve, sign off or action something in another system on an account's behalf. These are small and easy to lose, but they are yours alone and they carry a deadline
+- **"Action Required" emails with a dated deadline, from any sender, whether or not a reply is owed.** The action test here is task-shaped, not reply-shaped: an email that asks you to *do* something by a date belongs in this tier even when nobody is waiting on a response. Automated HR and system mail (Workday, HRIS) is the shape to watch, because it reads like an organisational announcement and lands in 📢 Read, No Action on exactly that misread. The email attention block is the one leg that never depends on another system having caught the item, so redundant coverage from Slack or the calendar does not downgrade the email. Write the deadline date in the triage row.
 
 **Loop-ins stay in this tier but are never tasks.** An email whose own wording shows the sender is only keeping you informed ("so they're across this", "looping you in", "keeping you in the loop", an FYI aimed at the account team) and which directs no ask at you still qualifies as account-related and sits in NEEDS ATTENTION. It must be written up as awareness, never as work:
 
@@ -95,6 +96,8 @@ Company and leadership communications. **No reply owed, but you need to know it 
 One line each on **what changed**, not just the subject. "Organisation update" tells you nothing; "three-region structure replaces the current two, effective September" tells you everything.
 
 **Read status is irrelevant here.** Already-read leadership mail still belongs in this category, not in Can Skip. Read means you opened it, not that you took in what it said.
+
+**Carve-out:** an email with "Action Required" in the subject and a dated deadline never sits here, whatever the sender. That is a task with a date, so it belongs in 📧 NEEDS ATTENTION (see the rule there).
 
 ### 📋 FYI / PRODUCT UPDATES
 - From: Zendesk Product, Seismic, Learning Hub, product announcement addresses

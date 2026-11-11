@@ -4,7 +4,7 @@
 >
 > **Why a ledger and not inference**: these land in systems Drax cannot see, such as the account management spreadsheet, the learning system and Asana. A drafted file on this filesystem proves a draft exists, not that anything was submitted. The tick is the only reliable signal.
 >
-> **How to use it**: put the date in the cell when you submit. The brief goes quiet on anything with a date, and keeps raising anything without one past its due date.
+> **How to use it**: put the date in the cell when you submit. The brief goes quiet on anything with a date, and keeps raising anything without one past its due date. **Cell format**: a done cell reads ✅ plus the date (for example `✅ 7 Aug`), never a reference to where the artefact is saved. The ledger records that it happened and when, not the filing. A short note of what happened or the agreed route is fine where it carries live state.
 >
 > **Maintained by**: you, by hand. The `daily-brief` skill only reads it.
 
