@@ -1470,11 +1470,15 @@ def overview_row(acct, month_label, sf_date_in_header=False, yours_date_in_heade
                       + subline % e(f"calendar to {human(ledger.get('through'))}"))
     sub = f'<div class="acct-code">{e(acct["code"])}' + (f' · {e(acct["sub"])}' if acct.get("sub") else '') + '</div>'
     risk = acct.get("markers", {}).get("Top risk", "")
+    # 12 Nov 2026 (Lexie's call): the overview column carries bullet one only,
+    # no "+N more" and no count. The full block stays on the account tab and
+    # in the profile, where the ranking is decided.
+    risk_first = next((l.strip() for l in str(risk or "").split("\n") if l.strip()), "")
     renewal = acct.get("markers", {}).get("Renewal", "not recorded")
     return (f'<tr><td><div class="acct-name">{e(acct["name"])}</div>{sub}</td>'
             f'<td>{badge}</td><td>{sf_cell}</td><td>{yours_cell}</td>'
             f'<td style="font-size:12px;color:var(--text-secondary)">{e(renewal)}</td>'
-            f'<td class="risk-cell">{stacked(risk)}</td></tr>')
+            f'<td class="risk-cell">{e(risk_first)}</td></tr>')
 
 
 def nonbob_overview_rows(snap):
@@ -1634,10 +1638,25 @@ def your_capacity_card(snap):
     rem = m.get("remaining")
     hero_rem = fmt_h(rem) if rem is not None else "—"
     elapsed_cap = m.get("elapsed_capacity") or 0.0
+    # Approval-lag fold, applied to this card 12 November 2026 at Lexie's
+    # call: the same fold the donut has carried since 11 Nov. The official
+    # month block is approved-timecard only, so submitted client time lands
+    # in elapsed_internal; here it moves back where it belongs, with the
+    # amount named in the Client work note and the ⏳ flag below the
+    # breakdown still carrying the raw lag figure. The fold is zero once the
+    # timecards approve, so the card then reads the same either way.
+    lag_h = (o.get("approval_lag") or {}).get("hours") or 0.0
     ebill = m.get("elapsed_billable") or 0.0
+    eint = m.get("elapsed_internal")
+    if lag_h:
+        ebill = round(ebill + lag_h, 2)
+        if eint is not None:
+            eint = round(eint - lag_h, 2)
     target = o.get("target", 70)
-    bill_note = (f"billable to date · {r0(ebill / elapsed_cap * 100) if elapsed_cap else 0}%"
-                 f" vs target {target}%")
+    pct = r0(ebill / elapsed_cap * 100) if elapsed_cap else 0
+    bill_note = f"billable to date · {pct}% vs target {target}%"
+    if lag_h:
+        bill_note += f", incl. {fmt_h(lag_h)} awaiting approval"
     fmt_opt_h = lambda x: fmt_h(x) if x is not None else "—"
     hero = (f'<div class="cap-hero"><div class="hero-n">{e(hero_rem)}</div>'
             f'<div class="hero-l">remaining capacity</div>'
@@ -1648,7 +1667,7 @@ def your_capacity_card(snap):
     bd = (f'<div class="cap-bd">'
           f'<div class="grp-h">Elapsed · {fmt_h(elapsed_cap)}</div>'
           f'{v_line("Client work", fmt_h(ebill), note=bill_note)}'
-          f'{v_line("Internal & admin", fmt_h(m.get("elapsed_internal")))}'
+          f'{v_line("Internal & admin", fmt_opt_h(eint))}'
           f'<div class="grp-h" style="margin-top:14px">Left · {fmt_h(m.get("left_hours"))}</div>'
           f'{v_line("Held internal", fmt_opt_h(m.get("hold_hours")), note=m.get("hold_basis"))}'
           f'{v_line("Annual leave", fmt_opt_h(m.get("leave_hours")))}'
