@@ -194,6 +194,7 @@ This whole setup is Claude Code running in this folder with these instructions, 
 ## Working rules that trip people up
 
 - **Billable hours**: billable = a calendar event prefixed `C|` or named for an account, regardless of organiser. The account's monthly Assist package hours per client (28h default, per-account override in the ledger config), 37.5h per week total. Exclude un-accepted invites. Salesforce is the source of truth.
+- **Any hours or pace question outside the morning brief follows the brief's Hours method** (the `daily-brief` skill's hours steps, which point at the `weekly-timesheet` rules, including the plain-titled-internal-meeting fallback). Never answer an ad hoc "where am I at" or "how many hours this week" question by running events straight through the ledger's `classify()`: that classifier's job is deciding which client account gets billed, so it drops internal meetings that belong to no client, and the total comes out light.
 - **Billing across accounts you don't own**: the monthly package cap is tied to account ownership. A consultant pulled into another consultant's account as SME bills against that account's project, but it does not sit against your own cap.
 - **PDFs** on this Mac use a Swift PDFKit script (the built-in Read tool has no poppler).
 - **Client terminology matters**: use the customer's own words, not generic ones.
