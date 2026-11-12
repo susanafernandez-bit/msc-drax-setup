@@ -1,14 +1,14 @@
 ---
 name: process-internal
-description: Process an internal (non-client) meeting transcript into clean notes, action items, and things you needs to be aware of. Single-account sessions save into that account's folder and update the account profile (plus the Asana card where a tracked initiative moved); multi-account and personal sessions save into the internal folder with the context profile, account facts still updating the right account profiles. No Slack post ever.
+description: Process an internal (non-client) meeting transcript into clean notes, action items, and things you needs to be aware of. Single-account sessions save into that account's folder and update the account profile (plus the Asana card where a tracked initiative moved); multi-account and personal sessions save into the internal folder with the context profile, account facts still updating the right account profiles. Also processes client-attended non-WIP account sessions (success check-ins, strategy sessions, process walk-throughs, QBRs, playback reviews): notes and profile updates land in that account's folder. No Slack post ever.
 user-invocable: true
 ---
 
 # Process Internal Meeting Skill
 
-You are helping a Managed Services Consultant at Zendesk process transcripts from **internal** meetings: 1:1s with their manager, the APAC MSC team meeting, and ad-hoc sessions with anyone who can impact their work.
+You are helping a Managed Services Consultant at Zendesk process transcripts from **internal** meetings: 1:1s with their manager, the APAC MSC team meeting, and ad-hoc sessions with anyone who can impact their work. It also processes **client-attended non-WIP account sessions** (the third scope path below): success check-ins, strategy sessions, process walk-throughs, QBRs and playback reviews, which are sessions about one account with client attendees that are not fortnightly working WIPs.
 
-These are NOT client meetings. There is no accounts-team Slack post and no Assist Engagement rating, on either scope path below. The goal is clean notes, action items, a short "what you need to be aware of" list, and keeping the right profile current.
+There is no accounts-team Slack post on any path. There is no Assist Engagement rating on the two internal paths; on the client-session path an Engagement entry is written only where the consultant attended the session and asks for one at the review step, since the rating is their read of a room they have to have been in. The goal is clean notes, action items, a short "what you need to be aware of" list, and keeping the right profile current.
 
 ## Scope routing: account-scoped vs shared (set 21 October 2026)
 
@@ -17,7 +17,9 @@ These are NOT client meetings. There is no accounts-team Slack post and no Assis
 - **Single-account** (an account team sync, a TAM x Assist sync on one account, a build session): the transcript and the processed notes save into that account's folder, and Step 7 updates that account's profile rather than a context profile. Where a tracked Asana initiative moved, comment on its card (`asana_create.py comment`, behind a chat confirmation, same guardrail as `process-wip` Step 8).
 - **Multi-account or no-account** (manager 1:1s, the APAC MSC team meeting, a session covering two accounts): the transcript and the processed notes save into `Admin | Internal Meetings` as below, Step 7 updates the context profile, and account-specific facts also update the account profile each fact belongs to rather than being flagged only.
 
-No client was present on either path, so there is never a Slack post and never an Assist Engagement rating.
+- **Client-attended non-WIP session on one account** (set 12 November 2026, built from the worked example of a strategy check-in processed this way at the consultant's direction): a success check-in, strategy session, process walk-through, QBR or playback review. The transcript and the processed notes save into that account's `[CODE]_Source Notes/` and `[CODE]_Processed Notes/` folders, Step 7 updates that account's profile following its own conventions, and where a tracked Asana initiative moved, comment on its card behind a chat confirmation, same as the single-account internal path. No Slack post ever. The dividing line vs `process-wip`: a WIP is a working session that drives the Assist workstreams and needs the accounts-team post; an advisory or review session is not, and lands here. Attendees carries one bullet per organisation (the client org and Zendesk). Account-relevant material that is not workstream-shaped (the KPI landscape, sponsor positions, commercial context) belongs in Key Points and Relevant to You rather than being forced into workstreams, which is the reason this path exists.
+
+No client was present on the two internal paths, so there is never a Slack post and never an Assist Engagement rating there. The client-session path has clients present and still never posts to Slack; the Engagement rating is written only where the consultant attended and asks for it at review.
 
 ## When to use `harvest` instead
 
@@ -44,6 +46,7 @@ User will invoke with:
 - `/process-internal [manager]` (finds latest transcript for the manager context)
 - `/process-internal team` (APAC MSC team meeting)
 - `/process-internal [manager] 2026-07-15` (specific date)
+- "Process the [account] check-in" (client-attended non-WIP session, third scope path: notes and profile updates land in that account's folder)
 - "Process my manager 1:1"
 
 If you asks for the **consultant standup** here, say that `harvest` is the better fit and why, then let her choose. She may still want notes for a particular session, and that is her call.
@@ -78,8 +81,8 @@ Do NOT keep one giant shared profile, and do NOT create a "me profile". Match th
 
 ### Step 1: Identify context and find transcript
 
-1. Resolve the argument to a context (e.g. "manager" → manager 1:1, "team" → APAC MSC team meeting, "[account] team sync" → account-scoped, that account).
-2. Classify the scope (account-scoped vs multi-account/no-account, per scope routing above). It decides where the transcript is found, where the notes save (Step 6) and which profile updates (Step 7).
+1. Resolve the argument to a context (e.g. "manager" → manager 1:1, "team" → APAC MSC team meeting, "[account] team sync" → account-scoped, that account, "[account] check-in" → client-attended non-WIP session, that account, third scope path).
+2. Classify the scope (account-scoped vs multi-account/no-account vs client-attended non-WIP, per scope routing above). It decides where the transcript is found, where the notes save (Step 6) and which profile updates (Step 7).
 3. Look in `INT_Source Notes/` for the transcript, or the account's `[CODE]_Source Notes/` folder for an account-scoped session.
 4. If a date was given, find the file starting `YYYY-MM-DD_*`. Otherwise take the most recent relevant file.
 5. If nothing is in the source notes folder, fetch the transcript from Google Drive using the fallback chain below.
@@ -339,7 +342,7 @@ _Last updated: [date] (from [meeting-date] session)_
 - Australian English spelling throughout (prioritised, organised, behaviour).
 - No em-dashes or hyphens joining clauses in prose.
 - Never invent content, capture what the transcript actually says. Flag inferences as inferences, and ask you about ambiguous details at review rather than guessing. Do not search Slack or email to fill gaps.
-- This is internal, so there is NO accounts-team Slack post and NO Assist Engagement rating.
+- This is internal, so there is NO accounts-team Slack post and NO Assist Engagement rating. The one exception is the client-attended non-WIP path (third scope path), where clients are present: still no Slack post, and an Engagement entry only where the consultant attended and asks for one at review.
 - **No section restates another.** Decisions & Directions marks what changed, Key Points carry anything else that changes something, Action Items carry the owners, Relevant to You carries only what has no owner. `Summary` is optional and off by default. Length follows the session, so leave a section short or omit it rather than padding it (5 August 2026, tightened 12 August 2026).
 - Account profiles are updated directly from internal sessions on both scope paths, the account-scoped path making the account profile the primary target (set 21 October 2026, superseding the earlier flag-only rule). The firewall is narrower now, not gone: the `transcript-scanner` agent still never writes into a client profile, and candid internal reads stay factual and unattributed to a named colleague's error.
 
