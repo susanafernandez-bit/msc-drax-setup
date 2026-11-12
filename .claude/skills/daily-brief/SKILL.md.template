@@ -84,7 +84,17 @@ Unmatched client work is a signal: if `append` reports a `C |`-prefixed event th
 
 ## Step 1c: Utilisation exception line
 
-A separate metric from the calendar tally above. **Certinia actuals**, pulled from the CSV that `refresh_personal_utilisation.py` writes weekly. It is consultant-level, never client-facing, and exists so the consultant knows their own rolling billable % before their manager asks.
+A separate metric from the calendar tally above. **Certinia actuals**, pulled from the CSV that `refresh_personal_utilisation.py` writes. It is consultant-level, never client-facing, and exists so the consultant knows their own rolling billable % before their manager asks.
+
+Refresh the CSV first, so the figures are current no matter how the brief was started. The headless wrapper refreshes it every morning, but a manually run brief has no wrapper, so the skill does the pull itself (set 12 November 2026):
+
+```bash
+python3 .claude/scripts/refresh_personal_utilisation.py
+```
+
+Best-effort, same rule as the wrapper: a failed pull (expired sf session, Certinia slow) never blocks the brief, the step below reads the previous copy and carries its as-at date.
+
+Then run the helper:
 
 ```bash
 python3 .claude/scripts/brief_utilisation.py
