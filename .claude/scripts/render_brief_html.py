@@ -160,10 +160,27 @@ def _split_lists(md_text: str) -> str:
     return "\n".join(out)
 
 
+def _escape_leading_hash(md_text: str) -> str:
+    # python-markdown reads "#word" (no space) as an ATX heading, so a Slack
+    # channel name opening a line ("#cx-gyg", "#ps-amaysim-...") renders as
+    # an h1 in the middle of the brief. Real headings in the brief are always
+    # "# " with a space, so escape any other leading "#" render-side only;
+    # the master md keeps its plain channel names. Found 12 Nov 2026, when
+    # the third health-line bullet rendered as a giant h1.
+    return re.sub(
+        r"^((?:>\s*)*(?:-\s*)?)#(?=[^ #\t])",
+        r"\1\\#",
+        md_text,
+        flags=re.MULTILINE,
+    )
+
+
 def render(md_text: str) -> str:
     m = re.search(r"^#\s+(.+)$", md_text, re.MULTILINE)
     title = html.escape(m.group(1).strip()) if m else "Daily Brief"
-    body = markdown.markdown(_split_lists(md_text), extensions=["tables"])
+    body = markdown.markdown(
+        _escape_leading_hash(_split_lists(md_text)), extensions=["tables"]
+    )
     body = _fix_links(body)
     return PAGE.format(title=title, css=CSS, body=body)
 
