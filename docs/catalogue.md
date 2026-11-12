@@ -1,6 +1,6 @@
 # Drax catalogue (borrow mode)
 
-If you already have a Claude Code setup and want to take specific pieces rather than the whole thing, this is the list. The `/setup` wizard reads from here when you choose borrow.
+If you already have a Claude Code setup and want to take specific pieces rather than the whole thing, this is the list. The `/setup` wizard reads from here when you choose borrow. The file-by-file list of what ships, and what each template becomes on your machine, is the generated [manifest](manifest.md); this page is what each piece does.
 
 Each row says what the piece does and what it needs. "Standalone" means copy it and it works. "Needs" means it pulls in something else.
 

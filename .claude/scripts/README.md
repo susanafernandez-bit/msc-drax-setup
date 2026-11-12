@@ -659,6 +659,19 @@ python3 asana_test.py
 
 ---
 
+### build_manifest.py
+Generates `docs/manifest.md`, the file-by-file list of what the shared repo ships and what each template becomes on an adopter's machine. Reads `git ls-files`; a tracked file no section rule claims fails the build, so a new file cannot ship unlisted. A missing note prints as "(no note yet)" in the committed doc, visible rather than silent.
+
+**Usage:**
+```bash
+python3 build_manifest.py           # write docs/manifest.md
+python3 build_manifest.py --check   # report only, exit 1 on unclaimed files
+```
+
+**Reusable:** Yes, any git repo with a templates-to-real-files convention. Regenerate and commit alongside any change to the tracked file set.
+
+---
+
 ## Configuration Files
 
 ### public_holidays.json
