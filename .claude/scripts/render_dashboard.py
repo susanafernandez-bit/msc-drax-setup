@@ -856,18 +856,30 @@ def sf_month_cell(acct):
     carries ⏳ and a one-line state note, so the number is never read as this
     calendar month's spend (set 2 Nov 2026, Lexie's call: hourglass over
     warning triangle, because it is timing between milestones, not a problem
-    with the hours)."""
+    with the hours).
+    The figure carries the same cap banding as the portfolio bars (set 13 Nov
+    2026, Lexie's call): bar_class, so red and bold over the cap, amber past
+    75% of it. The open milestone is partial by definition, so amber partway
+    through a month reads as trending over, not a verdict."""
     cur = acct.get("sf_current")
     if cur is None:
         return '<span class="nb-hours">—</span>'
     h = acct["sf"]["months"].get(str(cur), 0.0)
+    cap = acct.get("cap", CAP)
+    cls = bar_class(pct(h, cap))
+    style = ""
+    if cls == "over":
+        style = "color:var(--crit);font-weight:600"
+    elif cls == "warn":
+        style = "color:var(--warn)"
+    style_attr = f' style="{style}"' if style else ""
     as_at = sf_as_at(acct["sf"].get("as_at"))
     lag, line = lagging_open(acct)
     pre = "⏳ " if lag else ""
     note = f"all resources · {e(as_at)}"
     if lag:
         note += f'</div><div style="font-size:10px;color:var(--text-muted)">{e(line)}'
-    return (f'<span class="nb-hours">{pre}{fmt_h(h)} · Month {cur}</span>'
+    return (f'<span class="nb-hours"{style_attr}>{pre}{fmt_h(h)} · Month {cur}</span>'
             f'<div style="font-size:10px;color:var(--text-muted)">'
             f'{note}</div>')
 
