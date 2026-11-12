@@ -44,6 +44,8 @@ If any of these are missing, say so and stop. Do not guess a channel or a window
    This step is the only place the window gets applied to threads, which is why step 1 must not filter the fetch. A filtered fetch removes the old-parent-recent-reply case before this rule can see it, and the rule then reports a clean empty read.
 
    **Two conditions on that shortcut, and both must be reported.** If the channel listing does not give a reliable latest-reply timestamp for a message, do not assume the thread is stale. Open it, or record in `Truncated` that you could not tell. And if you skip threads on this basis, say how many in `Threads skipped (stale)`. A count of skipped threads is what lets you tell a deliberate shortcut from a missed thread.
+
+   **Open a thread with the parent's exact `Message TS`, copied verbatim from the detailed listing.** Slack matches a thread request against the full timestamp of the parent message, fractions of a second included, so a value that is off in the decimals, reconstructed from the displayed wall-clock time, or taken from a permalink or a reply returns `thread_not_found` even though the message plainly exists in the listing. Never retry the same value either: if a thread read fails, re-fetch the channel listing in detailed format, take the `Message TS` exactly as printed, and try once with that. Three identical failures mean the identifier is wrong, not that the thread is unreadable.
 4. Count only messages inside the window, top-level plus thread replies. Report the count honestly.
 5. If a name is unclear, `mcp__slack__slack_read_user_profile` can resolve it. Don't bother for names already obvious from context.
 
