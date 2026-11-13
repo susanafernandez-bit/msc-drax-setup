@@ -206,6 +206,17 @@
   .activity-blurb { font-size: 11px; line-height: 1.45; }
   .activity-blurb.action { color: #92400e; font-weight: 500; }
   .activity-blurb.fyi { color: var(--text-muted); font-style: italic; }
+  /* Per-point rows, new _LATEST.md format (13 Nov 2026, Lexie-approved
+     layout): channel pill and open link on the top line, note beneath
+     flush left. Full text; the two-line clamp variant is the held backup
+     (agent-roadmap.md). */
+  .activity-points { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .activity-point { background: var(--surface-2); border-left: 3px solid var(--gridline); padding: 7px 12px; border-radius: 0 4px 4px 0; }
+  .activity-point-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .activity-point-channel { display: inline-block; font-size: 10.5px; font-weight: 600; white-space: nowrap; background: var(--blue-lt); color: #1a5faa; border-radius: 999px; padding: 2px 9px; }
+  .activity-point-link { font-size: 10.5px; color: var(--blue); text-decoration: none; white-space: nowrap; background: var(--surface-1); border: 1px solid var(--gridline); border-radius: 999px; padding: 1px 8px; }
+  .activity-point-text { font-size: 12px; color: var(--text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
+  .activity-action-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 
   /* ── Health banner ── */
   .health-banner { border-radius: 6px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; }

@@ -486,10 +486,17 @@ def parse_deliverables():
 
 
 def parse_latest(acct):
+    """The top _LATEST.md entry. Two bullet generations exist side by side:
+    legacy entries carry plain ▸ key-point lines, entries from 13 November
+    2026 carry `▸ #channel — text · [link](permalink)` bullets (the scanner
+    ts build). Points are extracted only from the new shape: a bullet needs
+    both a #channel tag and a trailing [link](...) to count, so a legacy
+    bullet, a coverage note or the Action/Watch line never lands in points,
+    and old entries fall back to headline-only rendering."""
     path = BOB / acct["folder"] / acct["latest"]
     if not path.exists():
         return None
-    headline, meta, action_line = None, None, None
+    headline, meta, action_line, points = None, None, None, []
     for line in path.read_text(encoding="utf-8").splitlines():
         if headline is None:
             m = re.match(r"^## \[(.+?)\] — (.+)$", line)
@@ -504,6 +511,15 @@ def parse_latest(acct):
         if headline and action_line is None and line.startswith("▸ Action:"):
             action_line = line[len("▸ Action:"):].strip()
             break
+        if headline:
+            m = re.match(r"^▸ (#\S+) — (.+)$", line)
+            if m:
+                text = m.group(2)
+                lm = re.search(r"\s*·\s*\[link\]\((https?://\S+?)\)\s*$", text)
+                if lm:
+                    points.append({"channel": m.group(1),
+                                   "text": text[:lm.start()].rstrip(),
+                                   "link": lm.group(1)})
     if not headline:
         return None
 
@@ -519,7 +535,8 @@ def parse_latest(acct):
                 first_item = first_item[:87].rstrip() + "…"
             blurb = first_item
 
-    return {"headline": headline, "meta": meta, "has_action": has_action, "blurb": blurb}
+    return {"headline": headline, "meta": meta, "has_action": has_action,
+            "blurb": blurb, "points": points}
 
 
 def parse_radar(acct):

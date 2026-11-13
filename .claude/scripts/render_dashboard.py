@@ -990,18 +990,44 @@ def tasks_card(acct):
 
 
 def activity_card(acct):
+    """New-format entries (13 Nov 2026, scanner ts build) render every
+    key-point bullet as its own row: channel pill with the open link beside
+    it on the top line, the note beneath flush left, full text (the held
+    backup is the two-line clamp with expand, recorded in agent-roadmap.md).
+    The card head carries no channel links: each row names its own channel,
+    so the head link was duplicate (dropped 13 Nov 2026, Lexie's read).
+    Legacy entries without points render headline-only as before."""
     lat = acct.get("latest")
-    chans = channel_links(acct) or "no channel"
-    title_html = f'Recent activity · {chans}'
+    title_html = "Recent activity"
     if not lat:
         return card("", '<div class="activity-box">no _LATEST.md entry</div>',
                     title_html=title_html)
     head = lat["headline"]
     meta = lat.get("meta") or {}
     count = meta.get("count", "")
-    date = f'{e(head["date"])}' + (f' · {e(count)}' if count else "")
+    date = f'Summary · {e(head["date"])}' + (f' · {e(count)}' if count else "")
     has_action = lat.get("has_action", False)
-    if has_action:
+    points = lat.get("points") or []
+    if points:
+        rows = []
+        for p in points:
+            rows.append(
+                f'<div class="activity-point">'
+                f'<div class="activity-point-top">'
+                f'<span class="activity-point-channel">{e(p.get("channel", ""))}</span>'
+                f'<a class="activity-point-link" href="{e(p.get("link", ""))}">open ↗</a>'
+                f'</div>'
+                f'<div class="activity-point-text">{e(p.get("text", ""))}</div>'
+                f'</div>')
+        body = (f'<div class="activity-box"><div class="activity-date">{date}</div>'
+                f'<div>{e(head["text"])}</div></div>'
+                f'<div class="activity-points">{"".join(rows)}</div>')
+        if has_action:
+            blurb = e(lat.get("blurb", ""))
+            body += (f'<div class="activity-action-row">'
+                     f'<div class="activity-icon action">!</div>'
+                     f'<div class="activity-blurb action">{blurb}</div></div>')
+    elif has_action:
         blurb = e(lat.get("blurb", ""))
         body = (
             f'<div class="activity-row">'
@@ -1020,9 +1046,10 @@ def activity_card(acct):
 def radar_card(acct):
     """Radar rows: the item links are the announcement permalinks and, where
     the source carried one, the Help Centre article. The card head carries no
-    channel link: the activity card head already links the channels, and a
-    second channel link on the radar head read as the same link again
-    (dropped at checkpoint 2, 9 Oct, Lexie's read on the live page)."""
+    channel link: a channel link on the radar head read as a duplicate of the
+    activity card's (dropped at checkpoint 2, 9 Oct, Lexie's read on the live
+    page), and the activity card head dropped its channel links on 13 Nov
+    2026 because every point row now names its own channel."""
     radar = acct.get("radar")
     title = "Product radar · matched updates"
     if not radar:
