@@ -72,14 +72,14 @@ HEADLINE
 [one line, max ~12 words, naming the two or three things that actually happened]
 
 KEY UPDATES
-- [What happened, who said it, when. Decisions, progress, changes. Name the person and the date/time. Enough detail that you doesn't need to open Slack.]
+- [What happened, who said it, when. Decisions, progress, changes. Name the person and the date/time. Enough detail that you doesn't need to open Slack. Every bullet ends with ` · ts <ts>`, the timestamp of the message it came from, copied verbatim.]
 
 ACTION ITEMS FOR YOU
-- [Only things she owns or must respond to: named directly, asked for Assist/consultant support, or a Managed Services follow-up. If something is owned by another team, say so explicitly rather than listing it here.]
+- [Only things the consultant owns or must respond to: named directly, asked for Assist/consultant support, or a Managed Services follow-up. If something is owned by another team, say so explicitly rather than listing it here. Ends with ` · ts <ts>` as in KEY UPDATES.]
 - [If none: "None owned" plus a one-line note on anything she should merely be aware of.]
 
 WATCH, OWNER NAMED ELSEWHERE
-- [Anything that affects the account but that somebody else owns. Give the owner's name. If the source names nobody, write "owner not named in source" and, separately, who you believe holds it marked "(inferred)".]
+- [Anything that affects the account but that somebody else owns. Give the owner's name. If the source names nobody, write "owner not named in source" and, separately, who you believe holds it marked "(inferred)". Ends with ` · ts <ts>` as in KEY UPDATES.]
 - [If none: "None".]
 
 IMPORTANT CONTEXT
@@ -92,6 +92,7 @@ PEOPLE
 
 ## Rules
 
+- **Every key point, action item and watch item ends with ` · ts <ts>`, the timestamp of the message it came from, copied verbatim from the read.** A top-level point carries the parent's `Message TS`; a point from a thread reply carries that reply's ts, falling back to the parent's when the point spans the whole thread. The caller builds Slack permalinks from these (channel ID plus ts), so a point reported without a ts can never open the message it describes.
 - **Report coverage honestly.** If you could not paginate far enough, or a thread failed to read, say so in `Truncated`. A summary that looks complete but isn't is worse than one that admits a gap. This block is how you tells "quiet day" from "the read failed".
 - **Report your method, not just your result.** If you retried, paged differently, or skipped anything, that goes in `Method notes`. On the first live run the 100-message fetch came back too large to render and the range had to be re-read in smaller pages. Disclosing that is the behaviour wanted, because a shortcut nobody knows about is indistinguishable from a gap.
 - **Don't editorialise urgency.** Flag what was said and who owns it. The calling skill decides what is urgent and what goes in a task list.
