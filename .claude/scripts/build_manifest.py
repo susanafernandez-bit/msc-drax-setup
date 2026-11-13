@@ -68,6 +68,8 @@ NOTES = {
     ".claude/settings.template.json": "Claude Code permissions and settings",
     ".claude/slack-webhook-config.template.json": "Webhook for the locked Slack posting helper",
     ".claude/scripts/hours_ledger_config.template.json": "Hours prefixes, accounts and budgets",
+    ".claude/scripts/week_pace.py": "Weekly 37.5h pace and projection tally for the brief and ad hoc hours questions",
+    ".claude/skills/week-pace/SKILL.md.template": "The /week-pace slash command: thin wrapper on week_pace.py",
     ".claude/scripts/dashboard_config.json.template": "Dashboard account registry, one entry per account",
     ".claude/scripts/public_holidays.json.template": "Region holiday list, filled by holiday_sync",
     ".claude/scripts/com.drax.daily-brief.plist.template": "The launchd job for the scheduled 8:45am brief",

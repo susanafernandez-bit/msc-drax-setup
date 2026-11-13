@@ -98,7 +98,7 @@ Read `.claude/PROSE_RULES.md` before filling any blank that takes a sentence. It
 
 | | |
 |---|---|
-| **This week** | [X.X]h logged ([completed days]), [🟢/🟡/🔵] [on track / behind / ahead] (target [Y.Y]h by [Day]) |
+| **This week** | [X.X]h logged ([completed days]), [🟢/🟡/🔵] [on track / behind / ahead] ([+/-X.X]h) · [Y.Y]h booked today → [Z.Z]h projected |
 | **Billable** | [X]% billable / [Y]% non-billable this week (calendar estimate) |
 | **Certinia 4-wk** | [X.X]% billable ([date range], CSV as at [date]) |
 | **Split** | BoB [A]% · Non-BoB [B]% · Internal / Admin [C]% |

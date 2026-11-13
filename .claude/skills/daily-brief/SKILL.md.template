@@ -28,8 +28,14 @@ The full triage is written to the single rolling file `Claude | Admin/Daily Tria
 
 Produce a running timesheet tally for the CURRENT week (Monday to Friday), paced against a 37.5h target. This is a glance-check on whether the consultant is on pace, NOT the formal timesheet (that stays as the separate Monday `weekly-timesheet` job).
 
-1. Fetch this week's calendar (Monday morning's fetch covers Monday to Friday; other weekdays fetch from the Monday just gone).
-2. **Categorise + round using the exact rules from the `weekly-timesheet` skill**: exclude OOO/lunch/personal/declined/not-accepted; merge back-to-back same-category events into one block; round each block to the nearest quarter hour. Categories: Client (billable), Admin, Internal Meetings, Training.
+1. Fetch this week's calendar (Monday morning's fetch covers Monday to Friday; other weekdays fetch from the Monday just gone). Where the full-month fetch of Step 1b-iii has already run, the same `/tmp/brief_calendar.json` file works as-is, because the script filters to the requested week.
+2. **Run the tally by script, never by hand** (`week_pace.py`, built 13 November 2026 after a hand-summed figure reached a published brief wrong):
+
+   ```bash
+   python3 .claude/scripts/week_pace.py --json /tmp/brief_calendar.json
+   ```
+
+   It implements the exact rules from the `weekly-timesheet` skill mechanically: exclude OOO/lunch/personal/declined/not-accepted/tentative; merge back-to-back same-category events into one block, summing actual worked minutes (never the gap); round each block to the nearest quarter hour; categories Client (billable), Admin, Internal Meetings, Training; prefix precedence over account names; active-first alias matching from `hours_ledger_config.json`; the plain-titled internal-meeting fallback. Its output prints per-day totals, completed-days pace, billable share, today's booked hours, the week projection with current bookings, and flags (tentative `C |` blocks, unaccepted client-named invites, uncategorisable events) that belong in the brief, never silently dropped. The sub-rules below describe what the script does and stay as the audit definition:
    - **Plain-titled internal meetings count**: any surviving event with attendees but no prefix and no client keyword is an Internal Meeting; do NOT drop it.
    - **RSVP EXCLUSION (invited meetings only).** For any event with attendees where the consultant is an invitee, drop it unless their `responseStatus` is `accepted`. Exclude both `declined` AND `needsAction`. BUT this applies only to invited events. Self-owned focus/work blocks (prefixed `C |`, `EAC |`, `A |`, `T |`, `IM |`, typically no attendees and `self:true` organiser) have no RSVP and represent actual worked time, always keep them.
    - **OVERLAP RESOLUTION (count each clock-minute once).** The calendar routinely double-books. Do NOT sum overlapping events. For any span covered by more than one surviving event, count it ONCE, choosing the event actually worked using precedence: (1) a client/billable `C |` event over a non-billable block; (2) an accepted meeting over a focus/admin block; (3) if still tied, the more specific/client-named event. Resolve overlaps BEFORE merging and rounding.

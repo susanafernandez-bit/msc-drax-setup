@@ -134,6 +134,7 @@ The machinery the skills drive. The catalogue's Scripts section describes the se
 | `.claude/scripts/sweep_completed.py` | Completed rows sweep to the archive |
 | `.claude/scripts/transcribe_audio.py` | Meeting recording transcription |
 | `.claude/scripts/verify_brief.py` | The brief self-check |
+| `.claude/scripts/week_pace.py` | Weekly 37.5h pace and projection tally for the brief and ad hoc hours questions |
 | `.claude/scripts/zdeck.py` | Presentation builder, retired for new decks, kept for history |
 | `.claude/scripts/zendesk_config_summary.py` | Compact config summariser with SLA audits |
 

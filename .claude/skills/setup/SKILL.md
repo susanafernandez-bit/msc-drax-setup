@@ -76,6 +76,7 @@ Copy each `.template` file to its real filename:
 - `.consultant.template` → `.consultant` (fill in your email, Certinia resource name and Salesforce Contact ID)
 - `.claude/skills/menu/SKILL.md.template` → `.claude/skills/menu/SKILL.md` (generic menu; the live one is gitignored so your portfolio's skill list stays private)
 - `.claude/skills/check-mail/SKILL.md.template` → `.claude/skills/check-mail/SKILL.md` (generic triage rules; fill in your client domains, legal entities and leadership names)
+- `.claude/skills/week-pace/SKILL.md.template` → `.claude/skills/week-pace/SKILL.md` (the `/week-pace` slash command: a thin wrapper that fetches the week and runs week_pace.py)
 - `.claude/skills/daily-brief/SKILL.md.template` → `.claude/skills/daily-brief/SKILL.md` (generic brief procedure; the live one is gitignored so your portfolio-specific procedure stays private)
 - `.claude/skills/daily-brief/BRIEF_TEMPLATE.md.template` → `.claude/skills/daily-brief/BRIEF_TEMPLATE.md` (generic layout; fill in your account codes and profile paths)
 - `.claude/skills/process-wip/skill.md.template` → `.claude/skills/process-wip/skill.md` (generic WIP procedure; the live one is gitignored)

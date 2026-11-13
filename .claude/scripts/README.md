@@ -367,6 +367,22 @@ Runs the daily-brief skill headlessly for launchd, the unattended morning run. S
 
 ## Hours & Ledgers
 
+### week_pace.py
+The 37.5-hour week computed rather than hand-summed: per-day totals, completed-days pace, billable share, today's bookings and the week projection with current bookings. Applies the weekly-timesheet categorisation rules (RSVP and tentative exclusions, prefix precedence, active-first alias matching from the shared config, internal-meeting fallback, overlap resolution, lunch-gap merging on actual minutes, quarter rounding). Flags tentative C| blocks, unaccepted client-named invites and uncategorisable events.
+
+**Usage:**
+```bash
+python3 week_pace.py --json /tmp/brief_calendar.json [--week-start YYYY-MM-DD]
+```
+
+**Config:** `hours_ledger_config.json`
+
+**Called by:** daily-brief skill (Step 1b Part 1), the `/week-pace` slash command, and ad hoc "where am I at" questions.
+
+**Reusable:** Yes, rules and accounts all come from the config.
+
+---
+
 ### hours_ledger.py
 Manages billable hours ledger per account, monthly totals.
 
