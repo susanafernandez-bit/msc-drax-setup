@@ -216,8 +216,13 @@ def parse_workbook(path):
         if not label or label.upper() == "DAILY TOTALS":
             break
         hours = {d: float(row[day_cols[d]] or 0) for d in DAYS if d in day_cols}
+        # Detail cell sits immediately right of each day's hours column; kept
+        # because it is the fallback note when the Detailed-tab titles run
+        # past Certinia's 255-character cap (see row_to_card).
+        details = {d: str(row[day_cols[d] + 1] or "").strip()
+                   for d in DAYS if d in day_cols}
         summary.append({"label": label, "hours": hours,
-                        "total": float(row[sum_col] or 0)})
+                        "total": float(row[sum_col] or 0), "details": details})
 
     ws = wb["Detailed"]
     events = {}
@@ -428,7 +433,19 @@ def row_to_card(row, by_internal, by_account, events, flags):
             if t not in seen:
                 seen.add(t)
                 ordered.append(t)
-        day_notes[day_idx] = " / ".join(ordered)
+        note = " / ".join(ordered)
+        if len(note) > 255:
+            # Certinia caps notes at 255 and the write refuses the card rather
+            # than truncating. Fall back to the Summary tab's detail cell for
+            # that day, which the weekly-timesheet skill keeps under 255 by
+            # combining a heavy day's titles into one workstream line. If the
+            # cell is empty or still over, the refusal below fires as before.
+            cell = (row.get("details") or {}).get(DAYS[day_idx], "")
+            cell_note = " / ".join(l.strip() for l in cell.splitlines()
+                                   if l.strip())
+            if cell_note:
+                note = cell_note
+        day_notes[day_idx] = note
 
     return {"label": label, "project": proj, "account": code, "notes": day_notes}
 
