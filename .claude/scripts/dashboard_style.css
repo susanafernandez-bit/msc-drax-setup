@@ -206,9 +206,9 @@
   .activity-blurb { font-size: 11px; line-height: 1.45; }
   .activity-blurb.action { color: #92400e; font-weight: 500; }
   .activity-blurb.fyi { color: var(--text-muted); font-style: italic; }
-  /* Per-point rows, new _LATEST.md format (13 Nov 2026, Lexie-approved
-     layout): channel pill and open link on the top line, note beneath
-     flush left. Full text; the two-line clamp variant is the held backup
+  /* Per-point rows, new _LATEST.md format (approved 13 November 2026):
+     channel pill and open link on the top line, note beneath flush left.
+     Full text; the two-line clamp variant is the held backup
      (agent-roadmap.md). */
   .activity-points { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
   .activity-point { background: var(--surface-2); border-left: 3px solid var(--gridline); padding: 7px 12px; border-radius: 0 4px 4px 0; }
