@@ -32,10 +32,13 @@ This skill uses the `slack-scanner` agent to do the reading, and the channel reg
    ```markdown
    ## [D Mon YYYY] — [headline]
    [N] msgs · #channel
-   [2-3 key points from other-people's posts, one line each]
+   ▸ #[channel] — [key point from another poster's post, one line] · [link](https://zendesk.slack.com/archives/[channel ID]/p[ts, decimal removed])
+   [one ▸ bullet per key point, 2-3 of them]
    ▸ Action: [action item by another poster, one line] · Watch: [watch item by another poster, one line]
    People: Zendesk — [names]; [ACCOUNT] — [names]
    ```
+
+   **Every key-point bullet carries its channel and a Slack permalink (set 13 November 2026, with the scanner ts build).** The channel ID comes from that channel's row in the channel registry (`Claude | Admin/slack-channels.md`, or the adopter's equivalent); the ts comes from the `· ts <ts>` the scanner ends every key point with. Drop the decimal point from the ts to build the permalink: `1794450627.073549` becomes `https://[workspace].slack.com/archives/[channel ID]/p1794450627073549`, and the link opens the exact message the point describes. On single-channel accounts the `#channel —` prefix is redundant and can be left off; on multi-channel accounts it is the main value, because it says which channel each point came from. The dashboard's `parse_latest` reads this exact shape for the activity card, so do not improvise it: `▸`, the channel tag, ` — `, the point text, ` · `, then the markdown link. A coverage note or other meta bullet carries no link. The Action/Watch line is unchanged.
 
    `_LATEST.md` is a short, recent, other-people-only working file. It does not keep history — Slack is the permanent channel record, and by the time the profile is updated the substance is already captured there. Old entries drop out rather than compressing to a one-line form.
 
