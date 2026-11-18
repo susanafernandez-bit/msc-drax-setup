@@ -1528,6 +1528,8 @@ def nonbob_overview_rows(snap):
     keys = [prev_m.strftime("%Y-%m"), today.strftime("%Y-%m")]
     rows = []
     for nb in snap.get("nonbob", []):
+        if not nb.get("live", True):
+            continue  # closed/dormant entries never sit in the working table
         months = nb.get("util_months", {})
         cells = []
         for mk in keys:
@@ -1883,6 +1885,8 @@ def nonbob_tab(snap):
              'Accounts where you are an Assist resource but do not own the account. Hours count '
              'toward your 37.5h week and your billable % but not against your BoB cap.</div>')
     for nb in snap.get("nonbob", []):
+        if not nb.get("live", True):
+            continue  # closed entries render in the closed section below
         certs = nb.get("certinia_weeks", [])
         cert_txt = ", ".join(f"Wk {human(w['week'])}: {fmt_h(w['hours'])}" for w in certs) or "no recent hours"
         asana_html = asana_line([nb["asana_id"]], snap.get("asana")) if nb.get("asana_id") else ""
@@ -1923,7 +1927,27 @@ def nonbob_tab(snap):
                           f'text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);'
                           f'margin-bottom:8px">{e(heading)}</div>{action}</div>',
                           extra_head=open_profile_btn(nb.get("profile_path"))))
-    return f'<div id="nonbob" class="tab-panel">{intro}{"".join(cards)}</div>'
+    # Closed non-BoBs: involvement ended, profile kept. One muted row each,
+    # after the live cards, so the tab shows current work and the closed list
+    # stays reachable without competing with it.
+    closed_rows = []
+    for c in snap.get("nonbob_closed", []):
+        closed_rows.append(
+            f'<div style="padding:10px 14px;background:var(--surface-2);border:1px solid '
+            f'var(--gridline);border-radius:6px;font-size:12px;color:var(--text-muted);'
+            f'margin-top:8px"><div style="display:flex;justify-content:space-between;'
+            f'align-items:center;gap:10px"><div><strong style="color:var(--text-secondary);'
+            f'font-size:13px">{e(c["title"])}</strong>'
+            f' <span style="white-space:nowrap">· {e(c.get("sub", ""))}</span></div>'
+            f'{open_profile_btn(c.get("profile_path"))}</div>'
+            f'<div style="margin-top:4px;line-height:1.5">{e(c.get("outcome", ""))}</div></div>')
+    closed_html = ""
+    if closed_rows:
+        closed_html = (f'<div class="block-label" style="border-top:2px solid var(--gridline);'
+                       f'margin-top:14px">Closed · involvement ended, profiles kept</div>'
+                       + "".join(closed_rows))
+    return (f'<div id="nonbob" class="tab-panel">{intro}{"".join(cards)}'
+            f'{closed_html}</div>')
 
 
 def tab_bar(snap):

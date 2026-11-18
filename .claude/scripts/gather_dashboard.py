@@ -1289,6 +1289,14 @@ def main():
         snap["accounts"].append(entry)
 
     snap["nonbob"] = CONFIG.get("nonbob", [])
+    # Closed non-BoBs (involvement ended, profile kept): carried through for
+    # the tab's closed section, never processed for hours or tasks. The live
+    # list above is a working view; the closed list is the machine-readable
+    # archive, mirroring the EAC tab's active/closed split.
+    snap["nonbob_closed"] = CONFIG.get("nonbob_closed", [])
+    for c in snap["nonbob_closed"]:
+        if c.get("profile_path"):
+            c["profile_path"] = str((ROOT / c["profile_path"]).resolve())
     eac = dict(CONFIG.get("eac", {}))
     for c in eac.get("closed", []) + eac.get("active", []):
         if c.get("profile_path"):
