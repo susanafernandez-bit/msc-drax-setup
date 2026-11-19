@@ -31,6 +31,7 @@ For each attendee and topic:
    - Search for messages from attendees
    - Search for topic/account keywords in relevant channels
    - Pull recent discussions or decisions
+   - **Capture the permalink of every message or thread that feeds a bullet (added 19 November 2026).** The channel read already returns each message's timestamp, and a permalink is the channel ID plus that timestamp, so nothing is fetched twice. The permalink rides with the finding into the brief, per the source-link rule in Step 3. Discarding it is what sends you hunting for threads mid-meeting when the prep named a discussion without its address.
 
 2. **Check email** (last 7 days):
    - Recent emails from attendees
@@ -48,6 +49,8 @@ For each attendee and topic:
 2. Read the most recent processed notes for this account (the last WIP, plus any other session, e.g. a QA review, since that WIP). These are the sessions the "What's changed" section reports on.
 3. Cross-check: list live profile items that were **not** raised in those recent sessions. These get folded into the prep separately, because they are the things you would otherwise walk into the room without. A missed Flow Builder date correction, an undiscussed named objective, or a broken Zendesk commitment the customer might raise are all in this category.
 4. **Check open Z2 tickets for the account (added 28 October 2026).** Read the "Z2 ticket search keys" block in the profile (production org ID, requester domain, primary admin requester). Run two `mcp__zendesk-search-mcp__search_tickets` searches in parallel, each filtered to open statuses (`status:new status:open status:pending status:hold`): one on `organization:{org_id}`, one on `requester:*@{domain}`, then dedupe by ticket ID. Hits become a bullet in the **Watch** section, with the subject and live status in the bold lead and the ticket linked on the lead as `https://support.zendesk.com/agent/tickets/{id}` (Z2's own instance; the subdomain is `support`, not `z2`). Requester, assignee and last update go underneath as sub-bullets. Zero hits means the section stays silent, because a standing "no open tickets" line becomes wallpaper. If the profile carries no Z2 keys, say that in one line rather than reading as "no tickets". Where the live status disagrees with the profile (a ticket recorded "open" that is now pending), quote the live one and note the correction.
+
+5. **Run the z3n layer when an item needs a product position in the room (added 19 November 2026, trigger widened the same day).** Two triggers, one query per item either way: (a) a live profile item, an agenda item or a Watch item turns on an unverified product detail (a capability question, an entitlement boundary, a "can Zendesk do X", a known dissatisfaction with a product area), or (b) an item needs a product position in the room and the profile's version carries no citation to hand over. The second trigger exists because a verified position with no link is a gap when the customer will ask for the article, and because dated product facts go stale: where the fresh answer disagrees with the profile's dated version, quote the fresh one and note the correction, the same rule as the live Z2 status in item 4. No query for items that do not qualify: most WIPs are execution on prioritised tasks, and a standing z3n pass would pad routine preps with generic documentation. What survives into the brief is governed by the compression rules in Step 3.
 
 The lesson this step exists for: a prep built only from session activity reported "nothing new" on OAuth, the deadline the customer still believes, and Contact Center readiness, when all three were live in the profile and none had come up in the last two sessions. The profile sweep is what stops that.
 
@@ -133,6 +136,29 @@ The lesson this step exists for: a prep built only from session activity reporte
 - **Watch**: things to be careful about in the room. Sensitive framings (a non-disruptive mandate, a declined project, a date that must not be quoted), colleague-sensitive topics, and customer-side risks that could surface. Open Z2 tickets from the Step 2a check (item 4) land here, linked on the bold lead. Be aware, do not lead with.
 - **Hold in reserve**: live but lower-priority items that would overload a short meeting. Carried so you can raise them if time allows. Omit if empty.
 
+**Every bullet carries its source link on the lead (added 19 November 2026, set after preps that still needed manual thread and article hunting mid-meeting).** The prep exists to be scanned mid-meeting, and a bullet that names a discussion without its address makes you leave the prep to go find it. The rule:
+
+- A bullet built from a Slack message or thread links that thread's permalink on its bold lead, captured during the Step 2 read.
+- A bullet sourced from the profile carries the link the profile holds: the Asana card, the processed-note file, or a Slack permalink where one is recorded.
+- A product position carries its article link, per the z3n fold rules below.
+- Where a room-bound item has no link anywhere, one targeted fallback search (a Slack keyword search for the thread) before giving up. If it fails, the bullet says "no link recorded" plainly, so the gap is visible as a real gap rather than reading as a missed step.
+- An internal-only item with no external source carries no link and no "no link recorded" marker; it never had one.
+
+**How z3n findings fold into the brief (added 19 November 2026).** Findings from a Step 2a product query land as sub-bullets under the existing bold lead for that item, in Agenda or Watch. No new section, so a prep with no qualifying item is identical in shape to one that never ran the query. These rules also govern the product-position line in Step 2b (EAC). Compression rules, because z3n's full answer is prep-unfriendly in size:
+
+- The bold lead stays account-shaped: the item and who raised it, never the product topic on its own.
+- Only findings relevant to that account's actual question carry over. z3n's full table does not, and a generic product dump under an account bullet is the padding this layer exists to avoid.
+- One citation per item, maximum, as a full Help Centre URL on the sub-bullet it supports.
+- An entitlement finding (a feature the account has not bought) outranks a configuration finding and goes first, because it changes what the meeting can discuss.
+
+Example, where the sweep surfaced a stakeholder's live dissatisfaction with a product area that the last session did not raise:
+
+- **QA dissatisfaction: position before [stakeholder] raises it**
+  - Their evaluation is live and unaddressed since the last WIP. Check the likeliest documented causes in the instance before defending the product
+  - Indefensible scores: a critical category rated below 50% zeroes the whole review, so check which categories are marked Critical
+  - Silently dead categories: four of the eight AutoQA categories stop scoring if the LLM-based AutoQA setting is off, so check the account setting
+  - If they are close to walking away: review data exports via the QA Export API, so a switch does not mean losing the review history. Voice transcripts and dashboard data do not export ([QA data export](https://support.zendesk.com/hc/en-us/articles/7043724806810-Exporting-data-from-Zendesk-QA))
+
 **EAC brief format** (use this instead of the format above when Step 1 resolved to Expert Access):
 
 ```markdown
@@ -179,6 +205,8 @@ The lesson this step exists for: a prep built only from session activity reporte
 ### Step 4: Display, then offer to save
 
 **A prep is ephemeral.** It is built to be scanned mid-meeting, and once the meeting is over the processed notes are the record. So the default is to put the brief in chat and not save a file. Do not assume a save is wanted.
+
+**Keep the session that built the prep open through the meeting (set 19 November 2026).** Everything it read (the profile, the notes, the live items) stays available in that session while it is open, so a product question typed into it mid-meeting needs only the product half of the answer, via z3n, rather than re-reading the profile first. This is a usage pattern, not a build: run the prep, leave the window open, ask into it.
 
 1. Display the full brief in chat.
 2. End with a single one-line offer, such as "Say the word if you want this saved." Do not use the AskUserQuestion tool for this; a plain inline line is lighter and matches how the user works.
