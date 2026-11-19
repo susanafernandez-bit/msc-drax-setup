@@ -185,6 +185,7 @@ Key reference files in `Claude | Admin/`:
 | `ADMIN_TASKS.md` | Your own open work |
 | `slack-channels.md` | Single source of truth for every monitored Slack channel (ID, type, output path) |
 | `client-interests.md` | Drives the product update radar. Keep current when a client's roadmap shifts |
+| `project-delivery-method.md` | The lifecycle map for project work on an Assist account: stages, outputs, the skill that covers each, and the on-demand templates built from real runs |
 | `DELIVERABLES.md` | The measured deliverables ledger, hand-ticked |
 | `Admin | Assist Documents/` | Assist reference PDFs: health notes format, Value Playback template, kickoff deck |
 

@@ -84,6 +84,9 @@ NOTES = {
     "Claude | Admin/DELIVERABLES.md.template": "Deliverables ledger, one column per account",
     "Claude | Admin/client-interests.md.template": "The product radar's interest map",
 
+    # method templates
+    "Claude | Admin/project-delivery-method.md.template": "Project lifecycle map: stages, outputs, on-demand templates",
+
     # skill templates
     ".claude/skills/menu/SKILL.md.template": "Generic skill menu",
     ".claude/skills/check-mail/SKILL.md.template": "Email triage rules; fill in client domains",

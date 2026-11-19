@@ -10,7 +10,7 @@ Each row says what the piece does and what it needs. "Standalone" means copy it 
 |---|---|
 | meeting-prep | - Pre-meeting brief from the account profile, transcripts and a live open-Z2-ticket check, for client meetings and internal ones<br>- Where an item turns on an unverified product question, one targeted z3n query folds a compressed, cited product position into that item's bullet<br>- Every bullet carries its source link on the lead (Slack permalink, Asana card or article), with a capped fallback search and an honest "no link recorded" where none exists |
 | draft-email | Create an email draft in Gmail (google-gmail server) from a WIP recap or a prompt |
-| draft-recommendation | Client-facing recommendation doc from a problem and the account profile |
+| draft-recommendation | Client-facing recommendation doc from a problem and the account profile. The implementation plan, UAT approach, timeline and effort sections appear only when they have content, so a thin engagement gets a thin proposal |
 | hours-check | A pull tool: where does the month land against the account's Assist package cap if I commit to this work |
 | menu | Show all available skills and pick one to run |
 | drax-health | Self-check for silent failures:<br>- MCP auth<br>- the scheduled brief job<br>- Slack token expiry<br>- output freshness<br>- the channel registry<br>- profile staleness markers<br>- the prose-rule wiring across live skills and shipped templates |
@@ -67,6 +67,15 @@ The `[code]-summary` skills (e.g. `acme-summary`) are per-account Slack summaris
 ## Adoption skills
 
 `setup` and `personalise` are part of the pickup flow rather than pieces you borrow. `/setup` is the wizard itself, full or borrow mode, and it reads this catalogue. `/personalise` swaps the original consultant's name, email and channels for yours. They ship with the repo and you get them by definition when you pick anything up, which is why they are not in the tables above.
+
+## Method docs
+
+Reference docs that ship as templates and are materialised by the setup step:
+
+| Template | What it becomes | What it holds |
+|---|---|---|
+| `Claude | Admin/project-delivery-method.md.template` | `project-delivery-method.md` | The lifecycle map for project work: which stage produces which output, which skill covers it, and the on-demand templates (test script, UAT, run sheet, hypercare, close-out) built from real runs |
+| `Claude | BoB/ACCOUNT-REVIEW-METHOD.md.template` | `ACCOUNT-REVIEW-METHOD.md` | The end-to-end method for a Zendesk configuration review |
 
 ## Agents
 

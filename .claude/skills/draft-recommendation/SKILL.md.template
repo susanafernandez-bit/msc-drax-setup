@@ -62,6 +62,12 @@ Wrap z3n's design assessment output in the six-section client-facing format:
 
 [Optional: a "Detailed build design..." line pointing to a separate Technical Architect scoping document, if the build detail sits outside the recommendation.]
 
+## Implementation plan
+[ONLY when the recommendation covers a build with more than one stage. The staged sequence in client language: what happens in each stage, and what must be settled before the next starts. A single-object change has no implementation plan; its sequence lives in the internal build check.]
+
+## UAT approach
+[ONLY when the work has a distinct test phase or the client runs the testing themselves. What gets tested, by whom, what a pass looks like, and the sign-off that closes the stage. Where the change lands inside a standing WIP with no distinct test phase, the section is omitted.]
+
 ## Decisions we need from you
 [Numbered list. Each decision the client owes an answer on before build, in client language, with a named owner never "the account team".]
 
@@ -105,6 +111,8 @@ Save to `Claude | BoB/NN CB | ACCOUNT/CB_[CODE] | Projects/[Project Name]/[Proje
 ## Notes
 
 - **The recommendation doc never sends.** Sending is `draft-email`'s job. This skill drafts only.
+- **The conditional sections appear only when they have content (set 20 November 2026).** Implementation plan, UAT approach and the other ONLY-when sections are omitted entirely when their condition is not met, so a thin engagement gets a thin proposal. A proposal that pads empty stages reads as process for its own sake.
+- **The doc is a proposal, not a statement of work.** Assist Core scope is governed by the Description of Professional Services. The recommendation proposes an approach, a plan and an estimate; it never carries scope, fee or term language.
 - **The flow diagram renders as HTML embedded in the doc.** The Markdown ASCII version is the editable source. If the doc goes to the customer as a PDF, use `.claude/scripts/html_to_pdf.sh` to render the HTML.
 - **Multi-channel problems get a channel-difference note.** After the Recommendation table, add one line noting where the approach differs by channel (e.g. "On voice and email, the verification is human-driven rather than bot-driven, possibly via a custom app"). Only when the problem is multi-channel.
 - **The Mindful notes are problem-type-specific.** Source them from the z3n knowledge base (e.g. `guides/ocr-cutover-playbook.md` for OCR routing problems) or a per-problem knowledge file, tagged by problem type, so when a similar problem is raised on another account the skill pulls the relevant Mindful notes from the common folder rather than re-deriving them each time.

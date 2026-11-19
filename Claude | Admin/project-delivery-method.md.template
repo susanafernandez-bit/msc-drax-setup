@@ -1,0 +1,46 @@
+# Project Delivery Method
+
+The lifecycle map for a piece of project work on an Assist account: which stage produces which output, which existing skill or file covers it, and which formats get built on demand. Set 20 November 2026.
+
+**Projects take the stages they need; the archetype table says which.** Not every piece of work runs the full chain, and padding a thin engagement with empty stages is the failure this doc exists to prevent.
+
+## The stages
+
+| Stage | What it is | What covers it | The output, and where it lives |
+|---|---|---|---|
+| Discovery | Initiation and requirements | `process-wip` where a WIP runs as discovery; `process-discovery` for a dedicated discovery or onsite session | Discovery record or WIP notes, feeding the project master record (`[Project]_Master.md`) |
+| Analysis and design | The solution, grounded in product capability | The z3n design assessment, opening with Identified problem and What done looks like | The assessment in session; its Decision required rows and effort estimate land in the master record, the profile Size line and your estimate log in the same turn |
+| Solution sign-off | The client approves the design | The mockup or design session, processed as a WIP | Processed notes; the decisions closed in the master record |
+| Proposal | The client-facing solution, plan and estimate | `draft-recommendation`, whose conditional sections carry the implementation plan, UAT approach, timeline and effort only when they have content | `[Project]_Recommendation.md` in the project folder |
+| Pre-build gate | Grading the change before anything is created or deleted in the instance | The z3n build check, which reads a prior assessment's open decisions and reports each closed or open | `Build check | <change> | D Mon YYYY.md` in the project folder |
+| Build | The work itself | Assist within the sized hours | The master record's activity log and Pick up here |
+| Test | Proving it before the client sees it | On demand: the test script template, built from a real run | Test script in the project folder |
+| UAT sign-off | The client accepts | On demand: the UAT template | UAT record in the project folder |
+| Go-live and hypercare | The cutover and the week after | On demand: the run sheet and hypercare tracker, built from your own past go-lives | Project folder |
+| Post-implementation | Value and outcomes | The BAU machinery: monthly pack, Value Playback, wins file | Their existing homes |
+| Close | Settling the record | On demand: the close-out, which feeds the playback and the wins file | Close-out note in the project folder, with the master record's stage tracker showing every stage settled |
+
+## The archetype rule
+
+| Archetype | Stages it takes |
+|---|---|
+| Quick config change (one or two objects) | Analysis as a chat answer, the build check, the build, validation inside the standing WIP. No proposal, no distinct test stage |
+| Standard build (a workstream over weeks) | The full chain from discovery to close, with the proposal scoped to what the engagement actually carries |
+| Programme (multi-team, quarters) | The full chain, with per-team sessions at the stages that own team decisions |
+
+## The stage tracker
+
+The project master record carries a stage tracker beside Pick up here: one line per stage, its date and its state, updated in the same turn as any stage completes. Anyone opening the record sees where the project is without reading the activity log.
+
+## Templates on demand
+
+The formats that do not exist yet (test script, UAT sign-off, run sheet, hypercare tracker, close-out) are built when a real run needs them, from that run, and folded into this doc as they land. Until a template exists, the stage runs on judgement and the master record records what happened. **Nothing is pre-built speculatively.**
+
+## Scope boundary
+
+This doc is delivery method only. Behaviour rules live in CLAUDE.md and product behaviour in the z3n knowledge base. If an edit wants to add a working rule rather than a stage or an output, it is drifting.
+
+## Two cautions recorded up front
+
+- **A proposal is a proposal, not an SOW.** Assist Core scope is governed by the Description of Professional Services. The recommendation doc proposes an approach, a plan and an estimate; it never carries scope, fee or term language.
+- **The forecast precedes the date.** Any chain that reaches a build carries a size at the analysis stage, and no delivery date goes to the client before the size does.
