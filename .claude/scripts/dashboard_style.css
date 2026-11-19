@@ -68,6 +68,7 @@
   .tab-btn .hdot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
   .hdot.green  { background: var(--good); }
   .hdot.amber  { background: var(--warn); }
+  .hdot.red    { background: var(--crit); }
   .hdot.unk    { background: #c3c2b7; }
 
   .tab-panel { display: none; padding: 20px 0 0; }
@@ -85,6 +86,8 @@
   .hbadge.amber  .dot { background: var(--warn); }
   .hbadge.unk    { background: var(--unk-bg);  color: var(--unk-text); }
   .hbadge.unk    .dot { background: #c3c2b7; }
+  .hbadge.red    { background: var(--crit-bg); color: var(--crit-text); }
+  .hbadge.red    .dot { background: var(--crit); }
 
   /* ── Section card ── */
   .scard {
@@ -223,6 +226,7 @@
   .health-banner.green  { background: var(--good-bg); border: 1px solid #b2deb2; color: var(--good-text); }
   .health-banner.amber  { background: var(--warn-bg); border: 1px solid #f9d97a; color: var(--warn-text); }
   .health-banner.unk    { background: var(--unk-bg);  border: 1px solid var(--gridline); color: var(--unk-text); }
+  .health-banner.red    { background: var(--crit-bg); border: 1px solid #f2bcbc; color: var(--crit-text); }
   .health-banner .hb-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
   .health-banner .hb-reason { color: var(--text-secondary); font-size: 12px; margin-top: 4px; }
 
@@ -374,3 +378,33 @@ tr.emg-row td { background: var(--surface-2); }
 .tag-emerging { border: 1px solid var(--blue); color: var(--blue); }
 .empty-inst { font-size: 12px; color: var(--text-muted); padding: 6px 10px; }
 .board-link { color: var(--blue); }
+
+/* ── Top risk / Renewal cell popovers (19 Nov 2026, from the POC iteration) ──
+   The portfolio overview's risk and renewal cells trim per the render's
+   trim_cell with a blue italic "more" cue; the full text rides in data-tip
+   (migrated from title by the page JS) and shows as a cursor-following,
+   body-anchored popover. Dark tip, bullet lines, normal arrow cursor. */
+.risk-pop { position: fixed; z-index: 999; max-width: 360px; background: #26282d;
+  color: #f2f1ec; font-size: 12px; line-height: 1.5; padding: 10px 12px;
+  border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+  pointer-events: none; }
+.risk-pop-line { padding-left: 13px; position: relative; }
+.risk-pop-line + .risk-pop-line { margin-top: 5px; }
+.risk-pop-line::before { content: "\00b7"; position: absolute; left: 2px; color: #9aa0a8; }
+td.risk-cell[data-tip]:hover { background: rgba(0,0,0,.035); }
+td.risk-cell .risk-more { color: var(--blue); margin-left: 4px;
+  font-size: 11px; font-style: italic; }
+
+/* ── Top risk strip on the account tab (19 Nov 2026, Lexie's call, from the
+   POC iteration): the full block, every bullet complete and untrimmed, sits
+   beneath the health banner. The banner carries only the rating's reason,
+   so a risk never appears under a green badge. ── */
+.risk-strip { background: var(--surface-1); border: 1px solid var(--gridline);
+  border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+.risk-strip .rs-label { font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 6px; }
+.risk-strip .rs-asat { font-weight: 500; text-transform: none; letter-spacing: 0;
+  color: var(--text-muted); margin-left: 6px; }
+.risk-strip .stacked div { margin-top: 4px; line-height: 1.45; font-size: 12px;
+  color: var(--text-secondary); }
+.risk-strip .stacked div:first-child { margin-top: 0; }

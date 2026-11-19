@@ -42,6 +42,9 @@ Claude | BoB/*
 !Claude | BoB/ACCOUNT-REVIEW-METHOD.md.template
 !Claude | BoB/TEMPLATE_Configuration-Review.md
 !Claude | BoB/TEMPLATE_Client-Facing-Deliverable.md
+# The NonBoB tree is personal (pre-sales, resource and other non-Assist-Core
+# workstreams); no templates ship yet, so the whole tree stays local.
+Claude | NonBoB/*
 # The Admin tree is personal (briefs, ledgers with real client columns, notes);
 # the three registry templates are generic and ship. Star, not trailing slash,
 # so the ! exceptions below can work: git cannot re-include a file under an

@@ -171,6 +171,7 @@ Out of portfolio, files kept in place rather than archived:
 |------|--------------|
 | `Claude | BoB/` | One numbered folder per account. Each holds `CB_[CODE] | Profile/` (account profile, Slack summaries), `CB_[CODE] | Meeting Notes/`, `CB_[CODE] | Hours Reports/`, `CB_[CODE] | Presentations/` and `CB_[CODE] | Playbacks/` |
 | `Claude | EAC/` | Expert Access engagements. One folder per client, with profile, notes, presentations and deliverables. No Slack, no WIP cadence, no health note, no monthly pack, no Value Playback |
+| `Claude | NonBoB/` | Workstreams that are neither Assist Core nor EAC (pre-sales, resource engagements). One folder per client, `NN NB | NAME`, with profile, notes, presentations, projects and deliverables. Same exclusions as EAC |
 | `Claude | Admin/` | Your own material: daily brief, task list, triage, timesheets, wins, internal meeting notes, Assist reference docs |
 | `.claude/skills/` | The skills that do the work |
 | `.claude/agents/` | Subagents |

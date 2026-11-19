@@ -215,8 +215,15 @@ def main():
         diff = tot - target
         icon = "🟢 on track" if abs(diff) <= 0.5 else ("🔵 ahead" if diff > 0 else "🟡 behind")
         last = names[completed[-1]]
-        print(f"Completed ({names[completed[0]]}–{last}): {tot:.2f} total, {bill:.2f} billable "
-              f"({(bill / tot * 100):.0f}%), target {target:.2f} by {last} → {diff:+.2f} {icon}")
+        if tot == 0:
+            # Guard added 17 Nov 2026: a week whose completed days hold no logged
+            # hours (e.g. sick leave with an empty calendar) zeroed the billable
+            # share denominator and crashed the summary line before it printed.
+            print(f"Completed ({names[completed[0]]}–{last}): 0.00 total logged, no billable share "
+                  f"to compute; target {target:.2f} by {last} → {diff:+.2f} {icon}")
+        else:
+            print(f"Completed ({names[completed[0]]}–{last}): {tot:.2f} total, {bill:.2f} billable "
+                  f"({(bill / tot * 100):.0f}%), target {target:.2f} by {last} → {diff:+.2f} {icon}")
 
     ti = (today - monday).days
     if 0 <= ti < 5:

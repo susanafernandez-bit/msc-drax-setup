@@ -46,6 +46,63 @@ def stacked(text):
             + "".join(f"<div>{e(l)}</div>" for l in lines) + "</div>")
 
 
+def trim_cell(text, lo=30, hi=140):
+    """Portfolio-overview cell trim, 19 November 2026, Lexie's calls from the
+    POC iteration: cut at the first colon when it lands between lo and hi
+    characters, else at the last word boundary before hi; the ellipsis shows
+    only when something was actually cut. No semicolon-split rule: the
+    profiles now hand the render clean bullets (the Stage 1 rewrite), so the
+    cell trims one clean line rather than splitting chained facts.
+    Paren-aware (same day, off the ZIP cell): a cut that would land inside an
+    open bracket backs up to before the opening one, so a cell never ends on
+    a dangling half-parenthetical."""
+    t = str(text or "").strip()
+    if len(t) <= hi:
+        return t, False
+    colon = t.find(":")
+    if lo <= colon <= hi:
+        cut = t[:colon]
+    else:
+        cut = t[:hi]
+        if " " in cut:
+            cut = cut[:cut.rfind(" ")].rstrip()
+    # If the cut leaves an unmatched opening bracket, back up to before it.
+    depth = 0
+    for ch in cut:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+    if depth > 0:
+        op = cut.rfind("(")
+        if op >= 20:
+            cut = cut[:op].rstrip()
+    return cut, True
+
+
+def tip_cell(text, cls, style=""):
+    """A portfolio-table cell with the Top-risk treatment, 19 November 2026,
+    from the POC (POC_top_risk_cells.html): the display text trimmed per
+    trim_cell, a small blue italic 'more' cue, and the full text in the title
+    attribute, which the page JS migrates to data-tip at load and shows as a
+    cursor-following, body-anchored popover (so no native tooltip
+    double-fires and the scard container cannot clip it). Cue-on-cut-only,
+    Lexie's call the same day off the non-BoB rows: the cue signals hidden
+    content, so it appears (with the title and the popover) only when the
+    trim actually cut something. A line that fits shows in full with no cue,
+    no title and nothing to hover, so TNG and KTI never carry a tooltip that
+    repeats the visible cell."""
+    t = str(text or "").strip()
+    st = f' style="{style}"' if style else ""
+    if not t:
+        return f'<td class="{cls}"{st}></td>'
+    disp, cut = trim_cell(t)
+    if not cut:
+        return f'<td class="{cls}"{st}>{e(t)}</td>'
+    return (f'<td class="{cls}"{st} title="{e(t)}">{e(disp)} …'
+            f'<span class="risk-more">more</span></td>')
+
+
 def fmt_h(x):
     x = x or 0.0
     # Fixed 2dp (Lexie's call, 11 Nov 2026): :g stripped trailing zeros, so
@@ -86,14 +143,20 @@ def first_friday_after_month_end(y, m):
 
 def health_class(rating):
     r = (rating or "").lower()
+    if "red" in r:
+        return "red"
     if "green" in r:
         return "green"
     if "amber" in r or "yellow" in r:
         return "amber"
     return "unk"
+    # Red added 19 Nov 2026: COT's rating had always fallen through to unk
+    # and rendered "Not recorded" on the banner and the portfolio badge,
+    # surfaced by the banner round. Red checks first so "moved up from
+    # Yellow" tails and similar never mask a red rating.
 
 
-HEALTH_LABEL = {"green": "Green", "amber": "Amber", "unk": "Not recorded"}
+HEALTH_LABEL = {"green": "Green", "amber": "Amber", "red": "Red", "unk": "Not recorded"}
 
 
 def human(iso):
@@ -122,15 +185,37 @@ def health_banner(acct):
     cls = health_class(acct.get("health_rating"))
     label = HEALTH_LABEL[cls]
     as_at = human_long(acct.get("health_as_at"))
-    reason = acct.get("health_note") or acct.get("markers", {}).get("Top risk", "")
-    lab = f"{'🟢' if cls == 'green' else '🟡' if cls == 'amber' else '⚪'} {label}"
+    # 19 Nov 2026, Lexie's call: the banner carries only the rating's own
+    # reason (the bracket on the profile's Assist Health line, one sentence
+    # per the Step 6-G rule). The Top risk block no longer falls back into
+    # the banner, so a risk never appears under a green badge; the full
+    # block lives in the risk strip beneath the banner, the portfolio
+    # column's bullet one, and the profile.
+    reason = acct.get("health_note") or ""
+    lab = f"{'🟢' if cls == 'green' else '🟡' if cls == 'amber' else '🔴' if cls == 'red' else '⚪'} {label}"
     if as_at:
         lab += f" · as at {as_at}"
     if cls == "unk":
         lab += " · rating not recorded"
+    reason_html = f'<div class="hb-reason">{stacked(reason)}</div>' if reason else ""
     return (f'<div class="health-banner {cls}">'
-            f'<div class="hb-label">{e(lab)}</div>'
-            f'<div class="hb-reason">{stacked(reason)}</div></div>')
+            f'<div class="hb-label">{e(lab)}</div>{reason_html}</div>')
+
+
+def risk_strip(acct):
+    """The account tab's home of the full Top risk block (19 Nov 2026,
+    Lexie's call, POC_account_tab_risk_strip.html): every bullet, complete
+    and untrimmed, beneath the health banner. This replaces the banner's old
+    fallback, which showed the risk block under the rating and read as a
+    contradiction on green accounts."""
+    risk = str(acct.get("markers", {}).get("Top risk", "") or "").strip()
+    if not risk:
+        return ""
+    as_at = human_long((acct.get("marker_dates") or {}).get("Top risk"))
+    as_html = f'<span class="rs-asat">· as at {e(as_at)}</span>' if as_at else ""
+    return (f'<div class="risk-strip">'
+            f'<div class="rs-label">Top risk{as_html}</div>'
+            f'{stacked(risk)}</div>')
 
 
 def frow(key, val, warn=False, strong=False):
@@ -1201,6 +1286,7 @@ def account_tab(acct, month_label, prev_label, snap):
   {tab_header(acct, snap)}
   {section_nav(acct)}
   {anchored(acct, "health", health_banner(acct))}
+  {risk_strip(acct)}
   {anchored(acct, "entitlements", entitlements_card(acct))}
   <div class="two-col">{team_card(acct)}{contacts_card(acct)}</div>
   {anchored(acct, "capacity", capacity_card(acct, month_label, prev_label, snap))}
@@ -1512,12 +1598,30 @@ def overview_row(acct, month_label, sf_date_in_header=False, yours_date_in_heade
     # 12 Nov 2026 (Lexie's call): the overview column carries bullet one only,
     # no "+N more" and no count. The full block stays on the account tab and
     # in the profile, where the ranking is decided.
+    # 19 Nov 2026 (Lexie's calls, POC iteration): the cell trims per
+    # trim_cell with a 'more' cue, and the popover carries bullet one in
+    # full; the Renewal cell gets the same treatment.
     risk_first = next((l.strip() for l in str(risk or "").split("\n") if l.strip()), "")
     renewal = acct.get("markers", {}).get("Renewal", "not recorded")
+    # 19 Nov 2026, Lexie's call: the renewal cell is a plain snapshot, date
+    # and term only, no cue and no popover (the Step 6-G marker rule now
+    # carries the same shape, so conforming markers never need hovering).
+    # One silent backstop: a marker past 60 characters trims with a plain
+    # ellipsis, no "more", so drift shows as a cut cell instead of turning
+    # the column back into paragraphs. The full text lives in the profile
+    # and on the account tab's entitlements card.
+    if renewal and renewal != "not recorded":
+        r_disp, r_cut = trim_cell(renewal, lo=30, hi=60)
+        r_txt = e(r_disp) + (" …" if r_cut else "")
+        renewal_cell = (f'<td style="font-size:12px;color:var(--text-secondary">'
+                        f'{r_txt}</td>')
+    else:
+        renewal_cell = (f'<td style="font-size:12px;color:var(--text-secondary)'
+                        f'>{e(renewal)}</td>')
     return (f'<tr><td><div class="acct-name">{e(acct["name"])}</div>{sub}</td>'
             f'<td>{badge}</td><td>{sf_cell}</td><td>{yours_cell}</td>'
-            f'<td style="font-size:12px;color:var(--text-secondary)">{e(renewal)}</td>'
-            f'<td class="risk-cell">{e(risk_first)}</td></tr>')
+            f'{renewal_cell}'
+            f'{tip_cell(risk_first, "risk-cell")}</tr>')
 
 
 def nonbob_overview_rows(snap):
@@ -1544,7 +1648,7 @@ def nonbob_overview_rows(snap):
             f'<div class="acct-code">{e(nb["code"])} · {e(nb["sub"])}</div></td>'
             f'<td style="font-size:12px;color:var(--text-secondary)">{e(nb["type"])}</td>'
             f'<td><span class="nb-hours-strong">{e(hours_txt)}</span>{note}</td>'
-            f'<td class="risk-cell">{e(nb.get("risk", ""))}</td></tr>')
+            f'{tip_cell(nb.get("risk", ""), "risk-cell")}</tr>')
     return "".join(rows)
 
 
@@ -2038,6 +2142,72 @@ def main():
       wrap.querySelector('.tabpane[data-pane="' + btn.dataset.pkey + '"]').style.display = "";
     }});
   }});
+</script>
+<script>
+  // Top risk cell popovers (19 Nov 2026, Lexie's calls from the POC
+  // iteration, POC_top_risk_cells.html): the popover shows the cell's full
+  // text as bullet lines, follows the cursor, and is script-built and
+  // body-anchored so the scard container cannot clip it. Each cell's title
+  // attribute moves to data-tip at load so no native tooltip double-fires.
+  // The cursor stays a normal arrow: no help cursor anywhere. The tip splits
+  // on newlines and on semicolons that sit OUTSIDE brackets (paren-aware,
+  // off the ZIP cell: splitting inside a parenthetical list left unbalanced
+  // brackets and fragments that read as nothing), so a long single bullet
+  // breaks into readable bullet lines only where the semicolon genuinely
+  // separates clauses. Each line's first letter is capitalised, because a
+  // semicolon fragment is mid-sentence in the source and the popover lines
+  // read as standalone bullets. The renewal cell carries no popover: it is
+  // date and term only, per Lexie's call.
+  (function(){{
+    var tip = null;
+    function splitTop(line){{
+      var out = [], cur = '', depth = 0;
+      for (var i = 0; i < line.length; i++){{
+        var c = line[i];
+        if (c === '(') depth++;
+        else if (c === ')') depth = Math.max(0, depth - 1);
+        if (c === ';' && depth === 0) {{ out.push(cur); cur = ''; continue; }}
+        cur += c;
+      }}
+      out.push(cur);
+      return out;
+    }}
+    function show(cell, ev){{
+      hide();
+      tip = document.createElement('div');
+      tip.className = 'risk-pop';
+      var lines = [];
+      cell.getAttribute('data-tip').split('\\n').forEach(function(line){{
+        splitTop(line).forEach(function(frag){{
+          frag = frag.trim();
+          if(frag) lines.push(frag.charAt(0).toUpperCase() + frag.slice(1));
+        }});
+      }});
+      lines.forEach(function(l){{
+        var d = document.createElement('div');
+        d.className = 'risk-pop-line';
+        d.textContent = l;
+        tip.appendChild(d);
+      }});
+      document.body.appendChild(tip);
+      move(ev);
+    }}
+    function move(ev){{
+      if(!tip) return;
+      var w = tip.offsetWidth, h = tip.offsetHeight;
+      var x = Math.min(ev.clientX + 14, window.innerWidth - w - 12);
+      var y = (ev.clientY + 20 + h > window.innerHeight) ? ev.clientY - h - 12 : ev.clientY + 20;
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    }}
+    function hide(){{ if(tip){{ tip.remove(); tip = null; }} }}
+    document.querySelectorAll('td.risk-cell[title]').forEach(function(td){{
+      td.setAttribute('data-tip', td.getAttribute('title'));
+      td.removeAttribute('title');
+      td.addEventListener('mouseenter', function(ev){{ show(td, ev); }});
+      td.addEventListener('mousemove', move);
+      td.addEventListener('mouseleave', hide);
+    }});
+  }})();
 </script>
 </body>
 </html>
