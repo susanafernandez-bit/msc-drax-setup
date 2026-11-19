@@ -68,15 +68,6 @@ The `[code]-summary` skills (e.g. `acme-summary`) are per-account Slack summaris
 
 `setup` and `personalise` are part of the pickup flow rather than pieces you borrow. `/setup` is the wizard itself, full or borrow mode, and it reads this catalogue. `/personalise` swaps the original consultant's name, email and channels for yours. They ship with the repo and you get them by definition when you pick anything up, which is why they are not in the tables above.
 
-## Method docs
-
-Reference docs that ship as templates and are materialised by the setup step:
-
-| Template | What it becomes | What it holds |
-|---|---|---|
-| `Claude | Admin/project-delivery-method.md.template` | `project-delivery-method.md` | The lifecycle map for project work: which stage produces which output, which skill covers it, and the on-demand templates (test script, UAT, run sheet, hypercare, close-out) built from real runs |
-| `Claude | BoB/ACCOUNT-REVIEW-METHOD.md.template` | `ACCOUNT-REVIEW-METHOD.md` | The end-to-end method for a Zendesk configuration review |
-
 ## Agents
 
 | Agent | What it does |

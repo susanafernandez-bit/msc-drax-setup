@@ -53,7 +53,6 @@ Claude | Admin/*
 !Claude | Admin/slack-channels.md.template
 !Claude | Admin/DELIVERABLES.md.template
 !Claude | Admin/client-interests.md.template
-!Claude | Admin/project-delivery-method.md.template
 # The brand sheet and its font files are generic deliverable assets and ship
 # (the monthly-pack skill renders packs from them). The Admin | Templates
 # directory is re-included then its contents excluded except these, because

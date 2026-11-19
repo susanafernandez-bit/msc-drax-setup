@@ -76,7 +76,6 @@ Every file here becomes a real file on the adopter's machine when `/setup` runs.
 | `Claude | Admin/Admin | Templates/playback-brand.css` | `Claude | Admin/Admin | Templates/playback-` | Brand sheet for packs and playbacks |
 | `Claude | Admin/DELIVERABLES.md.template` | `Claude | Admin/DELIVERABLES.md` | Deliverables ledger, one column per account |
 | `Claude | Admin/client-interests.md.template` | `Claude | Admin/client-interests.md` | The product radar's interest map |
-| `Claude | Admin/project-delivery-method.md.template` | `Claude | Admin/project-delivery-method.md` | Project lifecycle map: stages, outputs, on-demand templates |
 | `Claude | Admin/slack-channels.md.template` | `Claude | Admin/slack-channels.md` | Channel registry, one row per monitored channel |
 | `Claude | BoB/ACCOUNT-REVIEW-METHOD.md.template` | `Claude | BoB/ACCOUNT-REVIEW-METHOD.md` | The account-review rulebook |
 | `Claude | BoB/TEMPLATE_Client-Facing-Deliverable.md` | `Claude | BoB/TEMPLATE_Client-Facing-Deliv` | Generic client-facing deliverable layout |
