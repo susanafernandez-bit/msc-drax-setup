@@ -140,6 +140,9 @@ Read the ATTENTION REQUIRED block, the **Plan & Entitlements** table in Section 
 ## What done looks like
 [The outcome written as a result, not a list of things to build. Sourced the same way as the Identified problem, and where no file states the outcome, that is an open question, not a sentence to write. This is what the Delivery plan gets checked against for scope creep, so it stands at its own heading rather than sitting inside the problem section. Added 20 November 2026.]
 
+## Account fit
+[ONLY when an account code was given. What the general answer means for this client: who does the build, what is currently blocking, whether the account is entitled, any approval process, what the client has already been told. Omit for general questions. Sits third, before Solution overview, so the account context reads ahead of the design. Order set 20 November 2026.]
+
 ## Solution overview
 [The recommended approach, grounded in current Zendesk capabilities. Lead with the approach, then the why.]
 
@@ -152,14 +155,11 @@ Read the ATTENTION REQUIRED block, the **Plan & Entitlements** table in Section 
 ## Decision required
 [The choices the client owes an answer on before build. Each with a named owner, never "the account team".]
 
-## Estimated effort
-[T-shirt or hours, with what drives it up. Say plainly whether it is a commitment or a scoping estimate.]
-
 ## Delivery plan
 [The staged sequence: what to do first and why that order, including a pilot and a native-vs-bespoke decision point where applicable.]
 
-## Account fit
-[ONLY when an account code was given. What the general answer means for this client: who does the build, what is currently blocking, whether the account is entitled, any approval process, what the client has already been told. Omit for general questions.]
+## Estimated effort
+[A table breaking the hours down by task or stage of the work, each row carrying its hours and what drives them up, with a total row and the t-shirt size beside the total where one exists. The rows come from the recorded size detail (the account profile's Size line, the estimate log); where that splits the job into buckets, those buckets are the rows, and no per-stage split is invented beyond them. Sits after the Delivery plan, sizing the stages it just laid out. Say plainly whether it is a commitment or a scoping estimate. Set 20 November 2026.]
 ```
 
 **Evidence discipline:** the shared rules in "Rules for every build check" apply (nothing specific that was not read; a gap is an open question; carry the source's own faults; sweep the profile for requirements; where two sources disagree, keep both), except rule 1 (one verdict once) which is build-check-specific. Section sizing applies (see Response Format).
