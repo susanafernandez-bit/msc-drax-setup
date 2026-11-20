@@ -1197,24 +1197,51 @@ def capacity_card(acct, month_label, prev_label, snap):
             f'<td>{pace_cell(acct)}</td></tr>')
     else:
         streams, _ = streams_cell(acct)
-        # Shared-cap accounts (a cap_group): the same per-member calendar
-        # split line as the overview, so the capacity tab answers "who used
-        # the shared package" without flipping tabs (the consultant's call,
-        # 20 Nov 2026).
-        sub = f'<div class="acct-code">{e(acct["code"])}</div>'
-        if acct.get("group_split"):
-            parts = " / ".join(f"{c} {v:g}%" for c, v in acct["group_split"].items())
-            sub += (f'<div class="acct-code" style="color:var(--text-secondary)">'
-                    f'{e(parts)} · calendar attribution</div>')
-        rows.append(
-            f'<tr><td><div class="acct-name">{e(acct["name"])}</div>'
-            f'{sub}</td>'
-            f'<td>{streams}</td>'
-            f'<td>{sf_month_cell(acct)}</td>'
-            f'<td>{yours_cell_sources(acct)}</td>'
-            f'<td>{sf_prev_cell(acct, prev_label)}</td>'
-            f'<td>{projected_cell(acct)}</td>'
-            f'<td>{pace_cell(acct)}</td></tr>')
+        gsh = acct.get("group_split_hours") or {}
+        gnames = acct.get("group_split_names") or {}
+        if len(gsh) > 1:
+            # Shared-cap accounts: one line per member of the subscription
+            # (the consultant's call, 20 Nov 2026) — per-airline calendar
+            # time in Yours; the shared package figures (SF, Prev,
+            # projection, pace) sit on the first member's line, the others
+            # point at it.
+            shared = {"sf": sf_month_cell(acct),
+                      "prev": sf_prev_cell(acct, prev_label),
+                      "proj": projected_cell(acct),
+                      "pace": pace_cell(acct)}
+            dash = '<span class="nb-hours">— shared, see above —</span>'
+            first = True
+            for mcode, mhours in gsh.items():
+                mname = gnames.get(mcode, mcode)
+                msub = f'<div class="acct-code">{e(mcode)}'
+                if first:
+                    parts = " / ".join(f"{c} {v:g}%"
+                                       for c, v in (acct.get("group_split") or {}).items())
+                    msub += (f'</div><div class="acct-code" '
+                             f'style="color:var(--text-secondary)">'
+                             f'{e(parts)} · calendar attribution</div>')
+                else:
+                    msub += ' · same Assist Core subscription</div>'
+                rows.append(
+                    f'<tr><td><div class="acct-name">{e(mname)}</div>{msub}</td>'
+                    f'<td>{streams if first else ""}</td>'
+                    f'<td>{shared["sf"] if first else dash}</td>'
+                    f'<td>{yours_cell(mhours, "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
+                    f'<td>{shared["prev"] if first else dash}</td>'
+                    f'<td>{shared["proj"] if first else dash}</td>'
+                    f'<td>{shared["pace"] if first else dash}</td></tr>')
+                first = False
+        else:
+            sub = f'<div class="acct-code">{e(acct["code"])}</div>'
+            rows.append(
+                f'<tr><td><div class="acct-name">{e(acct["name"])}</div>'
+                f'{sub}</td>'
+                f'<td>{streams}</td>'
+                f'<td>{sf_month_cell(acct)}</td>'
+                f'<td>{yours_cell_sources(acct)}</td>'
+                f'<td>{sf_prev_cell(acct, prev_label)}</td>'
+                f'<td>{projected_cell(acct)}</td>'
+                f'<td>{pace_cell(acct)}</td></tr>')
     note = ("Salesforce is total account consumption, all resources, as at its "
             "weekly export; 'Yours' is Certinia-submitted month-to-date (source of truth), the calendar figure beneath it, so the "
             "two columns carry their own dates. "
@@ -1258,6 +1285,7 @@ def tasks_card(acct):
         undated = sorted([c for c in pipe_cards if not c.get("due")],
                          key=lambda c: c.get("modified") or "", reverse=True)
         ordered = [c for c in pipe_cards if c.get("due")] + undated[:4]
+        multi = len({c.get("board_suffix") for c in pipe_cards}) > 1
         items = []
         for c in ordered[:8]:
             d = c.get("due") or ""
@@ -1270,8 +1298,10 @@ def tasks_card(acct):
                     when = f'<div class="task-when">due {e(d)}</div>'
             else:
                 when = f'<div class="task-when">{e(c.get("section") or "")}</div>'
+            label = (f'<span class="inst-chip">{e(c.get("board_suffix", ""))}</span> '
+                     if multi else "")
             items.append(f'<div class="task-item"><span class="task-icon">→</span>'
-                         f'<div><div class="task-text">{e(c["name"])}</div>{when}</div></div>')
+                         f'<div><div class="task-text">{label}{e(c["name"])}</div>{when}</div></div>')
         sub = (f' <span style="font-size:11px;color:var(--text-muted);'
                f'text-transform:none">in progress, awaiting and blocked · '
                f'{len(pipe_cards)} from the Asana board</span>')

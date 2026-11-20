@@ -845,10 +845,13 @@ def pipeline_tier(status, active, excluded, section="", active_sections=None,
     return "emerging"
 
 
-def asana_account_boards():
+def asana_account_boards(hl_cfg=None):
     """Per-account board list from the Asana config, in config order (which
     holds the natural instance order for ABC). A label belongs to an account
-    when it is the code (XYZ) or code-prefixed (ABC-PX)."""
+    when it is the code (XYZ) or code-prefixed (ABC-PX). A shared-cap
+    account additionally carries its cap_group members' boards (20 Nov 2026,
+    the consultant's call: the shared tab shows both airlines' boards, each
+    card labelled by its board)."""
     cfg_path = Path.home() / ".claude" / "asana-config.json"
     if not cfg_path.exists():
         return {}
@@ -856,8 +859,15 @@ def asana_account_boards():
     out = {}
     for acct in CONFIG["accounts"]:
         code = acct["code"]
-        out[code] = [{"label": l, "project_gid": str(projects[l])}
-                     for l in projects if l == code or l.startswith(code + "-")]
+        labels = [l for l in projects if l == code or l.startswith(code + "-")]
+        grp = next((a.get("cap_group") for a in (hl_cfg or {}).get("accounts", [])
+                    if a.get("code") == code and a.get("cap_group")), None)
+        if grp:
+            for m in (hl_cfg or {}).get("accounts", []):
+                if m.get("cap_group") == grp and m["code"] != code:
+                    labels += [l for l in projects
+                               if l == m["code"] or l.startswith(m["code"] + "-")]
+        out[code] = [{"label": l, "project_gid": str(projects[l])} for l in labels]
     return out
 
 
@@ -1533,7 +1543,7 @@ def main():
 
     snap["asana"], asana_warns = asana_boards()
     snap["warnings"].extend(asana_warns)
-    account_boards = asana_account_boards()
+    account_boards = asana_account_boards(hl_cfg)
 
     deliverables = parse_deliverables()
     snap["deliverables"] = deliverables
@@ -1566,7 +1576,8 @@ def main():
                     if a.get("code") == acct["code"] and a.get("cap_group")), None)
         if grp:
             hours = {}
-            for m in [a for a in hl_cfg["accounts"] if a.get("cap_group") == grp]:
+            members = [a for a in hl_cfg["accounts"] if a.get("cap_group") == grp]
+            for m in members:
                 # ledger-config folders are ROOT-relative ("Claude | BoB/NN ..."),
                 # unlike the dashboard config's BOB-relative ones
                 spath = (ROOT / m["folder"] / "Monthly Ledgers" / ".store"
@@ -1580,6 +1591,8 @@ def main():
                 entry["group_split_hours"] = hours
                 entry["group_split"] = {c: round(v / sum(hours.values()) * 100)
                                        for c, v in hours.items()}
+                entry["group_split_names"] = {
+                    m["code"]: m.get("name", m["code"]) for m in members}
         entry.update(parse_profile(acct))
         entry["watch"] = watch_rows(harvest, acct["code"])
         entry["instances"] = instance_split(acct, args.month, entry.get("markers", {}))
