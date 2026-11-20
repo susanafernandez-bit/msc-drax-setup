@@ -1212,12 +1212,11 @@ def capacity_card(acct, month_label, prev_label, snap):
             gmk = acct.get("group_split_markers") or {}
             for mcode, mhours in gsh.items():
                 mname = gnames.get(mcode, mcode)
-                msub = (f'<div class="acct-code">{e(mcode)} · '
-                        f'shares one Assist Core subscription</div>')
                 mstreams, _ = streams_cell({"markers": gmk.get(mcode) or {},
                                             "watch": []})
                 rows.append(
-                    f'<tr><td><div class="acct-name">{e(mname)}</div>{msub}</td>'
+                    f'<tr><td><div class="acct-name">{e(mname)}</div>'
+                    f'<div class="acct-code">{e(mcode)}</div></td>'
                     f'<td>{mstreams}</td>'
                     f'<td>{shared["sf"]}</td>'
                     f'<td>{yours_cell(mhours, "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
@@ -1278,22 +1277,33 @@ def tasks_card(acct):
             d = c.get("due") or ""
             return (0, d) if d else (1, "")
         pipe_cards.sort(key=due_key)
-        ordered = ([c for c in pipe_cards if c.get("due")]
-                   + sorted([c for c in pipe_cards if not c.get("due")],
-                            key=lambda c: c.get("modified") or "", reverse=True))
+        # In Progress leads for every member, On Hold/blocked trails for
+        # every member (the consultant's call, 20 Nov 2026); within each
+        # stage, due-dated first then most recently moved.
+        def stage_rank(c):
+            sec = re.sub(r"^[^a-zA-Z0-9]+", "", (c.get("section") or ""))
+            sec = sec.replace("-", " ").replace("/", " ").lower()
+            return 1 if ("on hold" in sec or "blocked" in sec) else 0
+        def stage_list(cards):
+            return ([c for c in sorted(cards, key=lambda c: c.get("due") or "")]
+                    + sorted([c for c in cards if not c.get("due")],
+                             key=lambda c: c.get("modified") or "", reverse=True))
+        ordered = (stage_list([c for c in pipe_cards if stage_rank(c) == 0])
+                   + stage_list([c for c in pipe_cards if stage_rank(c) == 1]))
         multi = len({c.get("board_suffix") for c in pipe_cards}) > 1
         items = []
         for c in ordered:
             d = c.get("due") or ""
+            sec = e(c.get("section") or "")
+            due_txt = ""
             if d:
                 try:
                     dd = dt.date.fromisoformat(d[:10])
                     flag = "🔴" if dd < today else "📅"
-                    when = f'<div class="task-when">{flag} due {e(human(d))}</div>'
+                    due_txt = f" · {flag} due {e(human(d))}"
                 except ValueError:
-                    when = f'<div class="task-when">due {e(d)}</div>'
-            else:
-                when = f'<div class="task-when">{e(c.get("section") or "")}</div>'
+                    due_txt = f" · due {e(d)}"
+            when = f'<div class="task-when">{sec}{due_txt}</div>' if (sec or due_txt) else ""
             label = (f'<span class="inst-chip">{e(c.get("board_suffix", ""))}</span> '
                      if multi else "")
             items.append(f'<div class="task-item"><span class="task-icon">→</span>'
