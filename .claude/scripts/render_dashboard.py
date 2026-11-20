@@ -2258,6 +2258,12 @@ def capacity_tab(snap, month_label, prev_label):
 
 
 def eac_tab(snap):
+    """The EAC tab (rebuilt 20 Nov 2026 at the consultant's call): one live
+    engagement card carrying coverage, billing, Certinia hours, the board
+    card, the objective and a How-it's-going section sourced from the board
+    and Slack; the completed engagements as expandable one-line entries
+    (client, coverage, dates, hours; the summary unfolds), so the history
+    takes a line each until opened."""
     eac = snap.get("eac", {})
     btn = ""
     if eac.get("asana_project_gid"):
@@ -2273,10 +2279,7 @@ def eac_tab(snap):
             f'var(--gridline);border-radius:6px;margin-bottom:12px;font-size:12px;'
             f'color:var(--text-secondary)"><strong style="color:var(--text-primary)">'
             f'{e(eac.get("note", "No active EAC engagements."))}</strong></div>')
-    # Active engagements first (the consultant's call, 20 Nov 2026): live
-    # cards with billing, Certinia hours and the engagement's open board
-    # cards; the closed history follows under a Completed divider, and the
-    # placeholder shows only when nothing is live.
+
     board_open = [c for c in (snap.get("asana") or {}).values()
                   if c.get("board") == (eac.get("asana_label") or "")
                   and not c.get("completed")]
@@ -2298,20 +2301,36 @@ def eac_tab(snap):
                 'text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);'
                 'margin-bottom:6px">Board</div>' + "".join(rows) + '</div>')
 
+    def block(label, text, points=None):
+        if not text:
+            return ""
+        pts = ""
+        for pt in (points or []):
+            pts += (f'<div class="task-item"><span class="task-icon">💬</span>'
+                    f'<div><div class="task-text">{e(pt.get("text", ""))}</div>'
+                    f'<div class="task-when"><a href="{e(pt.get("link", ""))}" '
+                    f'style="color:var(--blue)">open in Slack ↗</a></div></div></div>')
+        return (f'<div style="margin-top:10px"><div style="font-size:11px;font-weight:600;'
+                f'text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);'
+                f'margin-bottom:6px">{e(label)}</div>'
+                f'<div style="font-size:12px;color:var(--text-secondary);line-height:1.6">'
+                f'{e(text)}</div>{pts}</div>')
+
     cards = []
     for c in active:
-        rows_l = [frow("Live engagement", c.get("sub") or ""),
+        rows_l = [frow("Coverage", c.get("coverage") or ""),
                   frow("Billing", ", ".join(c.get("util_matches") or []) or "—")]
         rows_r = [frow("Hours (Certinia)",
                        fmt_h(c["logged_hours"])
-                       if c.get("logged_hours") is not None else "—"),
-                  frow("Profile", "open below" if c.get("profile_path") else "—")]
+                       if c.get("logged_hours") is not None else "—")]
         cards.append(card(c["title"],
                           f'<div class="two-col"><div>{"".join(rows_l)}</div>'
-                          f'<div>{"".join(rows_r)}</div></div>{board_html(c)}',
-                          extra_head=(f'<span style="font-size:11px;color:var(--text-muted)">'
-                                      f'{e(c.get("sub") or "")}</span> '
-                                      f'{open_profile_btn(c.get("profile_path"))}')))
+                          f'<div>{"".join(rows_r)}</div></div>'
+                          + board_html(c)
+                          + block("Objective", c.get("objective"))
+                          + block("How it's going", c.get("status"),
+                                  c.get("status_points")),
+                          extra_head=open_profile_btn(c.get("profile_path"))))
     others = [b for b in board_open
               if not any(c["title"].lower() in b["name"].lower() for c in active)]
     if others:
@@ -2321,32 +2340,28 @@ def eac_tab(snap):
             f'<div class="task-when">{e(b.get("section") or "")}</div></div></div>'
             for b in others)
         cards.append(card("Board · other open cards", rows))
-    if eac.get("closed", []):
-        cards.append('<div style="font-size:11px;font-weight:600;text-transform:uppercase;'
-                     'letter-spacing:0.5px;color:var(--text-muted);margin:16px 0 4px">'
-                     'Completed engagements</div>')
-    for c in eac.get("closed", []):
-        rows_l = [frow("Scope", c["scope"]), frow("Sessions", c["sessions"]),
-                  frow("Billing", c["billing"]), frow("Outcome", c["outcome"])]
-        rows_r = [frow("Customer", c["customer"]), frow("Hours logged", c["hours_logged"])]
-        cap_html = ""
-        if c.get("cap") and c.get("logged_hours") is not None:
-            p = pct(c["logged_hours"], c["cap"])
-            cap_html = (f'<div style="margin-top:10px"><div style="font-size:11px;font-weight:600;'
-                        f'text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);'
-                        f'margin-bottom:6px">Cap</div>'
-                        f'<div class="hours-row"><span class="hours-label-cell">EAC box</span>'
-                        f'<div class="bar-wrap"><div class="bar-fill {bar_class(p)}"></div></div>'
-                        f'<span class="hours-fig{" over" if p > 100 else ""}">'
-                        f'{fmt_h(c["logged_hours"])} of {c["cap"]:g}h · {r0(p)}%'
-                        f'{" ⚠️" if p > 100 else ""}</span></div>'
-                        f'<div class="hours-note">{e(c.get("cap_note", ""))}</div></div>')
-        cards.append(card(c["title"],
-                          f'<div class="two-col"><div>{"".join(rows_l)}</div>'
-                          f'<div>{"".join(rows_r)}</div></div>{cap_html}',
-                          extra_head=(f'<span style="font-size:11px;color:var(--text-muted)">'
-                                      f'{e(c["sub"])}</span> '
-                                      f'{open_profile_btn(c.get("profile_path"))}')))
+
+    closed_html = ""
+    if eac.get("closed"):
+        items = []
+        for c in eac["closed"]:
+            dates = " · ".join(x for x in (human(c.get("start")),
+                                           human(c.get("end"))) if x) or "dates not recorded"
+            one = f"{c.get('client', '')} · {c.get('coverage', '')}"
+            meta = f"{dates} · {c.get('hours', '—')}"
+            items.append(
+                f'<details style="margin:6px 0;border:1px solid var(--gridline);'
+                f'border-radius:6px;padding:8px 12px;background:var(--surface-2)">'
+                f'<summary style="cursor:pointer;font-size:13px;font-weight:600">'
+                f'{e(one)}<span style="font-size:11px;color:var(--text-muted);'
+                f'font-weight:400"> · {e(meta)}</span></summary>'
+                f'<div style="font-size:12px;color:var(--text-secondary);'
+                f'padding:8px 4px 2px;line-height:1.6">{e(c.get("summary", ""))}'
+                f'</div></details>')
+        closed_html = ('<div style="font-size:11px;font-weight:600;text-transform:uppercase;'
+                       'letter-spacing:0.5px;color:var(--text-muted);margin:16px 0 4px">'
+                       'Completed engagements · click to expand</div>' + "".join(items))
+
     placeholder = ""
     if not active:
         placeholder = ('<div style="padding:10px 14px;background:var(--surface-2);border:1px solid '
@@ -2356,7 +2371,8 @@ def eac_tab(snap):
                        'scheduled/remaining · customer contact · open pre/post-session actions · '
                        'deliverables (Z2 ticket, follow-up email) · hours logged. No health rating, '
                        'no package cap, no monthly pack.</div>')
-    return f'<div id="eac" class="tab-panel">{header}{note}{"".join(cards)}{placeholder}</div>'
+    return (f'<div id="eac" class="tab-panel">{header}{note}{"".join(cards)}'
+            f'{closed_html}{placeholder}</div>')
 
 
 def nonbob_tab(snap):
