@@ -930,21 +930,22 @@ def milestone_chart_card(acct):
                 f'{p["label"]} ({human(p["end"])}): {fmt_h(p["hours"])}'
                 for p in b["parts"])
         elif b.get("split"):
-            # Shared-cap bars: the consultant's own calendar time only, one
-            # blue per member (two colours, the consultant's call, 20 Nov
-            # 2026). The bar height is the members' sum; the all-resources
-            # figure is already in the tooltip's base line.
+            # Shared-cap bars (20 Nov 2026, the consultant's calls): the bar
+            # keeps the Certinia all-resources height so it matches every
+            # other tab, and two colours divide it by the calendar
+            # attribution ratio between the members — Salesforce cannot
+            # separate the one shared project, so the ratio is the only
+            # honest divider. Segments are scaled to the bar; the hover
+            # carries the actual per-member calendar hours.
             member_cols = ["var(--blue)", "#87bef5"]
-            segs = [(name, val, member_cols[min(mi, 1)], "1")
+            cal_total = sum(b["split"].values()) or 1.0
+            segs = [(name, round(h * (val / cal_total), 2),
+                     member_cols[min(mi, 1)], "1")
                     for mi, (name, val) in enumerate(b["split"].items())
                     if val > 0]
-            h = round(sum(v for v in b["split"].values()), 2)
-            by = Y(h)
-            col = state_colour(h)
-            over_cls = (' fill="var(--crit-text)" font-weight="600"' if h > cap
-                        else ' fill="var(--text-secondary)"')
-            tip += (" · calendar split: " + " · ".join(
-                f"{name} {fmt_h(v)}" for name, v in b["split"].items()))
+            tip += (" · split by calendar attribution: " + " · ".join(
+                f"{name} {fmt_h(v)} ({round(v / cal_total * 100)}%)"
+                for name, v in b["split"].items()))
 
         if segs:
             parts_svg = []
@@ -992,10 +993,10 @@ def milestone_chart_card(acct):
                  "milestones (a mid-month renewal closes the old term and opens "
                  "the new); hover it for each milestone's dates and hours.")
     if has_split:
-        note += (" The shared subscription's bars carry the consultant's own "
-                 "calendar time only, one blue per member (Salesforce cannot "
-                 "separate the one shared project); hover for the all-resources "
-                 "figure.")
+        note += (" The shared subscription's bars keep the Certinia all-resources "
+                 "height, divided two-tone by the calendar attribution ratio "
+                 "between the members (Salesforce cannot separate the one shared "
+                 "project); hover for the actual per-member hours.")
     sub = (f' <span style="font-size:11px;color:var(--text-muted);'
            f'text-transform:none">last {len(bars)} · all resources</span>')
     return card("", "".join(svg) + f'<div class="hours-note">{note}</div>',
