@@ -15,7 +15,15 @@
     "OPTIONAL per-account field: not_mine_note. The note for an account you handed",
     "over, e.g. 'handed to [name], [date]'. check_profile_dates.py reads it: a wrong",
     "date on a handed-over account is still a wrong date, but it is reported as a",
-    "note, never a fault. Leave the field off an account you still own."
+    "note, never a fault. Leave the field off an account you still own.",
+    "",
+    "OPTIONAL per-account field: cap_group. Set the SAME value on every account that",
+    "shares one Assist Core subscription (one Certinia project, one monthly package).",
+    "The ledger then computes every cap figure over the group: read and forecast sum",
+    "the members' stored hours into one total, the budget is the first member's",
+    "monthly_budget_hours (never the sum), and the first member carrying a",
+    "others_future_est speaks for the group. Accounts without cap_group behave as",
+    "before."
   ],
   "_domains_comment": [
     "ATTENDEE DOMAINS. The customer's own email domain, used ONLY when the title",

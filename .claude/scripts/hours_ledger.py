@@ -3,7 +3,7 @@
 Hours ledger: the stored, append-only record of Lexie's billable time per account.
 
 WHY THIS EXISTS
-On 29 July 2026 five daily-brief runs over the SAME closed days returned TIC July
+On 29 July 2026 five daily-brief runs over the SAME closed days returned DEF July
 month-to-date as 59.25h, ~60.75h, 62.75h, 62.75h and 54.50h. An 8.25h spread on days
 that had already finished. That figure feeds the 3 August EBR right-size case, so a
 number that moves cannot carry the argument.
@@ -28,6 +28,12 @@ Lexie which account takes the odd quarter. Set 6 Aug 2026 on her instruction: th
 guards protect a figure already stored, this one protects a figure that would be invented,
 and a silent default would bill the same assumption to a client indefinitely.
 
+A SECOND, SAME-KIND GUARD (23 Oct 2026): the ledger records FINISHED days only. `append`
+refuses any --through that reaches today or later, and --force does not override it. This
+closes the 20 Oct 2026 hole: a run with no --through defaulted to month-end and stored
+22-30 Oct as forecasts from Tuesday's calendar, which then sat as locked "actuals" the
+morning runs could never correct. `purge-future` is the cleaner for that class of entry.
+
 THE STORE
 One JSON file per account per month, next to that account's markdown ledgers:
     <account folder>/Monthly Ledgers/.store/YYYY-MM-<CODE>.json
@@ -38,15 +44,20 @@ markdown is generated FROM the store by `render`, never the reverse.
 COMMANDS
     append  <events.json> --month YYYY-MM [--through YYYY-MM-DD] [--force] [--dry-run]
             Classify events and store any date not already held.
-    render  --month YYYY-MM [--code TIC]
+    render  --month YYYY-MM [--code DEF]
             Write the markdown ledger(s) from the store.
-    read    --month YYYY-MM [--code TIC] [--through YYYY-MM-DD] [--json]
+    read    --month YYYY-MM [--code DEF] [--through YYYY-MM-DD] [--json]
             Print stored totals. This is what the daily brief calls instead of recomputing.
-    verify  <events.json> --month YYYY-MM [--code TIC]
+    verify  <events.json> --month YYYY-MM [--code DEF]
             Recompute from the calendar and DIFF against the store without writing.
             Use to prove a change to the rules did not silently move a closed month.
+    purge-future --month YYYY-MM [--from YYYY-MM-DD] [--reason "..."]
+            Remove stored days dated on or after the cutoff (default: today). The
+            brief runs this every morning as self-healing; --from is a reset and
+            the audit entry records the reason.
 
-events.json is the raw Google Calendar MCP output, either a bare list or {"result": [...]}.
+events.json is the raw Google Calendar MCP output: a bare list, {"result": [...]},
+or {"events": [...]} (the gateway's shape since 29 October 2026).
 Multiple fetches can be concatenated; duplicate event ids are dropped.
 
 Exit codes: 0 ok · 1 refused (guard tripped, nothing written) · 2 bad input/usage
@@ -62,6 +73,14 @@ import math
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from email_age import region_holidays  # noqa: E402
+from sf_milestone import current_milestone as _sf_current_milestone  # noqa: E402
+
+# One region holiday list, owned by email_age.py/public_holidays.json. The
+# forecast counts true working days, so a public holiday stops counting as work.
+HOLIDAYS = region_holidays()
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -95,7 +114,7 @@ def load_config():
         cfg = json.load(fh)
     for acct in cfg["accounts"]:
         terms = list(acct["names"]) + list(acct["aliases"])
-        # Longest first so "Guzman Y Gomez" is reported rather than "Gomez".
+        # Longest first so a full client name is reported rather than its short alias.
         terms.sort(key=len, reverse=True)
         acct["_patterns"] = [
             (t, re.compile(r"(?<![A-Za-z0-9])" + re.escape(t) + r"(?![A-Za-z0-9])", re.I))
@@ -105,8 +124,8 @@ def load_config():
         acct["_domains"] = {d.lower().lstrip("@") for d in acct.get("domains", [])}
 
     # The set of prefixes meaning worked, chargeable client time. `billable_prefix`
-    # stays the single CAP-BEARING prefix, because only Assist Core has a 28-hour
-    # month. Falls back to that one value so an older config still loads.
+    # stays the single CAP-BEARING prefix, because only Assist Core has a monthly
+    # package cap. Falls back to that one value so an older config still loads.
     cfg["_billable_prefixes"] = set(
         cfg.get("billable_prefixes") or [cfg["billable_prefix"]])
 
@@ -134,7 +153,10 @@ def load_config():
 # ----------------------------------------------------------------------------
 
 def parse_events(raw):
-    """Accept a bare list, {"result": [...]}, or a list of either. Dedupe on id."""
+    """Accept a bare list, {"result": [...]}, {"events": [...]}, or a list of
+    either. Dedupe on id. The gateway returned {"result": [...]} until
+    29 October 2026, then {"events": [...]}; both are accepted so a gateway
+    change never blocks the ledger append again."""
     out, seen = [], set()
 
     def add_all(items):
@@ -147,8 +169,9 @@ def parse_events(raw):
     if isinstance(raw, dict):
         raw = [raw]
     for chunk in raw:
-        if isinstance(chunk, dict) and "result" in chunk:
-            add_all(chunk["result"])
+        if (isinstance(chunk, dict) and "start" not in chunk
+                and ("result" in chunk or "events" in chunk)):
+            add_all(chunk.get("result") or chunk.get("events") or [])
         elif isinstance(chunk, dict):
             add_all([chunk])
         elif isinstance(chunk, list):
@@ -185,13 +208,13 @@ def event_times(ev):
 
 
 def split_prefix(title):
-    """'C | TIC OCR' -> ('C', 'TIC OCR'). No prefix -> (None, title)."""
+    """'C | DEF OCR' -> ('C', 'DEF OCR'). No prefix -> (None, title)."""
     t = (title or "").strip()
     if "|" not in t:
         return None, t
     head, rest = t.split("|", 1)
     head = head.strip()
-    # A prefix is a short token, not a sentence. 'Iconic x Zendesk | OCR Go Live'
+    # A prefix is a short token, not a sentence. 'Client x Zendesk | Go Live'
     # has a pipe but no prefix.
     if head and len(head) <= 4 and " " not in head:
         return head.upper(), rest.strip()
@@ -273,18 +296,30 @@ def classify(ev, cfg):
         res["kind"] = prefix
         return res
 
+    # 3a. Absence keywords catch UNPREFIXED absence blocks only ('[client]
+    #     is off', 'lunch', a bare 'travel' day). A billable 'C |'/'EAC |'
+    #     prefix is Lexie's own statement that the block is client work, and
+    #     it wins, same principle as booking_notices below. This was a real
+    #     bug, found 9 Nov 2026 while force-refreshing the fixed calendar:
+    #     an onsite week (early Nov 2026) billed to the timesheet while the
+    #     ledger dropped its prefixed travel and onsite blocks, plus one
+    #     prefixed travel-request block (0.50h), on the 'travel' keyword.
+    #     Non-billable prefixes never reach here (step 2 already returned),
+    #     so this guard only affects billable-prefixed titles, which is
+    #     exactly the intent.
     low = title.lower()
-    for kw in cfg["exclude_keywords"]:
-        if kw in low:
-            res["reason"] = "excluded keyword %r" % kw
-            return res
+    if prefix not in cfg["_billable_prefixes"]:
+        for kw in cfg["exclude_keywords"]:
+            if kw in low:
+                res["reason"] = "excluded keyword %r" % kw
+                return res
 
     # 3b. Booking notices are NOT absence markers. "(Do Not Book)" tells colleagues to
     #     keep off the block; it says nothing about whether the time was worked. So a
     #     'C |' prefix overrides it, on the same principle that the prefix beats the
     #     account name: the prefix is Lexie's own statement of what the block is.
     #     Unprefixed, it still excludes — a bare protective block is not client work.
-    #     This was a real bug: 'C | ZM WIP Prep (Do Not Book)' (29 Jul, 0.5h) was
+    #     This was a real bug: 'C | JKL WIP Prep (Do Not Book)' (29 Jul, 0.5h) was
     #     dropped as if it were a lunch marker, and the reconciliation then blamed an
     #     uncalendared block for a difference the classifier had caused. Fixed 3 Aug 2026.
     if prefix not in cfg["_billable_prefixes"]:
@@ -306,10 +341,11 @@ def classify(ev, cfg):
     #     (status is None) — it was never meant to keep a meeting she explicitly
     #     marked "maybe". Lexie books meetings for other people to attend, so an
     #     event she created and did not join is a normal case, not an oddity.
-    #     This was a real bug (found 10 Aug 2026): 'C | The Iconic x Zendesk WIPs'
-    #     (6 Aug, 0.5h) was organised by her, marked tentative, and existed so Clik
-    #     could meet the client — she was not in it. It billed 0.5h to TIC in the
-    #     month the account moved to Clik. A 'C |' prefix + attendees + tentative is
+    #     This was a real bug (found 10 Aug 2026): a client WIP block
+    #     (0.5h) was organised by her, marked tentative, and existed so a
+    #     colleague could meet the client — she was not in it. It billed to the
+    #     client in the month the account moved to another consultant. A 'C |' prefix +
+    #     attendees + tentative is
     #     the signature: she set it up and did not attend.
     if status == "tentative":
         res["reason"] = "tentative RSVP (\"maybe\") — not attended"
@@ -317,16 +353,17 @@ def classify(ev, cfg):
 
     # 5. Split rules, and they MUST come before the account loop. That loop returns on
     #    the first account whose name appears, and the config order decides which that is,
-    #    so 'TAM x Assist Sync (ZM & COT)' would have gone 100% to Zip and 0 to Cotality
-    #    with nothing flagged. A shared block belongs to two accounts by rule, not to
+    #    so a shared block naming two accounts would have gone 100% to whichever
+    #    sat first in the config, with nothing flagged. A shared block belongs to
+    #    two accounts by rule, not to
     #    whichever one happens to be listed first.
     for rule in cfg.get("split_rules", []):
         if not any(m in low for m in rule["_match"]):
             continue
         # A split ALSO requires the title to NAME every account it splits between, on the
         # same word boundaries as the alias table. The meeting-family name alone is not
-        # enough: 'Zip TAM x Assist Sync' and 'AG TAM x Assist Sync' are both real
-        # single-account titles from the April and May Salesforce exports, and splitting
+        # enough: the same meeting-family title with either account's name in it is
+        # a real single-account title from the Salesforce exports, and splitting
         # those would move approved hours off the account they were billed to. Confirmed
         # by Lexie 6 Aug 2026: she organises the series, so the title is the control.
         named = all(
@@ -349,15 +386,17 @@ def classify(ev, cfg):
     #
     #    ACTIVE ACCOUNTS ARE TRIED FIRST, inactive ones only if none matched. Added
     #    17 Aug 2026. Until then this was one pass in config order, so a handed-over
-    #    account listed above a live one won any contested title: TIC sat first and
-    #    carried the alias `OCR`, so 'C | COT | OCR design review' billed to The
-    #    Iconic with nothing flagged. Removing that alias fixes the instance; this
+    #    account listed above a live one won any contested title: a handed-over
+    #    account carried an alias of a live account's project, so a block titled for
+    #    the live account billed to the handed-over one with nothing flagged.
+    #    Removing that alias fixed the instance; this
     #    fixes the class, because config order is not a statement of precedence.
     #
     #    Inactive accounts are still matched in the second pass rather than skipped.
     #    They must be: their history is re-read every time a past month is re-run, and
-    #    July 2026 TIC is still Lexie's month. Skipping them would turn every historical
-    #    'C | The Iconic | WIP' into "C-prefixed but no account matched" and move
+    #    a handed-over account's months before the transfer are still the consultant's
+    #    to report. Skipping them would turn every historical client block into
+    #    "C-prefixed but no account matched" and move
     #    approved hours off the account they were billed to.
     for want_active in (True, False):
         for acct in cfg["accounts"]:
@@ -376,16 +415,18 @@ def classify(ev, cfg):
     #    the customer's own staff is client work whatever it is called, and Lexie does not
     #    write the titles on meetings she is invited to.
     #
-    #    This was a real bug (found 24 Aug 2026 by Lexie): 'Product Roadmap Session |
-    #    Zendesk' on 19 Aug ran 90 minutes with six @zip.co attendees and a description
-    #    opening 'Zip.co x Zendesk'. No prefix, no account name, so it fell through to
-    #    "no account name or alias in title" and 1.5h of Zip time was filed as an
-    #    Internal Meeting. Same reasoning that already makes '[Internal] Bi-weekly Zip
-    #    AU/NZ Account Team Sync' billable: the words in the title are not Lexie's.
+    #    This was a real bug (found 24 Aug 2026 by Lexie): a roadmap session ran 90
+    #    minutes with six of the customer's own staff as attendees and a description
+    #    naming the customer x Zendesk. No prefix, no account name, so it fell through
+    #    to "no account name or alias in title" and 1.5h of client time was filed as
+    #    an Internal Meeting. Same reasoning that already makes a title reading
+    #    '[Internal] Bi-weekly Client Account Team Sync' billable: the words in the
+    #    title are not Lexie's.
     #
     #    Deliberately LAST. It cannot override a non-billable prefix (step 2 already
-    #    returned) and it cannot override a title that named an account, so 'T | Cotality
-    #    ...' stays Training and a COT-titled block with GYG guests stays COT. Active
+    #    returned) and it cannot override a title that named an account, so a
+    #    Training-prefixed client block stays Training and a block titled for one
+    #    account with another's guests stays the titled account's. Active
     #    accounts before inactive, for the same reason as step 6.
     #
     #    A domain matching MORE THAN ONE account is never guessed at. It cannot happen on
@@ -413,7 +454,7 @@ def classify(ev, cfg):
         # A billable prefix with no recognisable account. Never guessed at, and never
         # silently dropped either: this is exactly how an alias goes missing from the
         # config. Extended to every billable prefix on 17 Aug 2026, when 'EAC' was
-        # added: before that an 'EAC | TNG' block fell through to "no account name or
+        # added: before that an 'EAC | UVW' block fell through to "no account name or
         # alias in title" and left the weekly total without even a warning, which is
         # the silent-drop failure this branch exists to prevent.
         res["reason"] = ("%s-prefixed but no account matched — CHECK THE ALIAS TABLE"
@@ -668,7 +709,7 @@ def title_mentions(acct, title):
 
     Used only to decide which EXCLUDED events belong on which account's ledger. An
     exclusion is worth showing where it could plausibly have been billed to that
-    account: `T | TIC OCR` belongs on TIC's ledger as a visible decision, whereas
+    account: `T | DEF OCR` belongs on DEF's ledger as a visible decision, whereas
     `Home` belongs on nobody's. Without this filter every ledger listed every other
     account's exclusions, which made the table noise instead of an audit trail.
     """
@@ -709,7 +750,7 @@ def month_bounds(month):
 def weekdays_in(first, last):
     d, out = first, []
     while d <= last:
-        if d.weekday() < 5:
+        if d.weekday() < 5 and d not in HOLIDAYS:
             out.append(d)
         d += dt.timedelta(days=1)
     return out
@@ -727,9 +768,28 @@ def cmd_append(args, cfg):
         return 1
 
     first, last = month_bounds(args.month)
-    through = dt.date.fromisoformat(args.through) if args.through else last
+    today = dt.date.today()
+    yesterday = today - dt.timedelta(days=1)
+    # Default is yesterday, NOT month-end: the ledger records finished days only.
+    # Until 23 Oct 2026 the default was month-end, so a run that omitted --through
+    # stored the rest of the month as forecasts (set 20 Oct, caught 23 Oct).
+    through = dt.date.fromisoformat(args.through) if args.through else yesterday
     if through > last:
         through = last
+
+    # ---- GUARD 0: finished days only, and --force does not override --------
+    # A stored entry for a day that has not finished is a figure that would be
+    # invented, and Guard 1 would then defend it forever: no later append can
+    # move a stored day. Same class as the uneven-split guard, set 23 Oct 2026
+    # after the 20 Oct run stored 22-30 Oct from Tuesday's calendar.
+    if through >= today:
+        print("🔴 REFUSED: --through %s reaches %s. The ledger records finished days"
+              % (through, "today, which has not finished" if through == today
+                 else "dates that have not happened yet"))
+        print("   only, and a stored future day can never be corrected by a later")
+        print("   run (Guard 1 defends it). Store through yesterday (the default)")
+        print("   or earlier. Nothing written.")
+        return 1
 
     # Bucket by date, dropping anything outside the window.
     by_date = collections.defaultdict(list)
@@ -740,7 +800,10 @@ def cmd_append(args, cfg):
             # All-day events have no time; attribute by start date so they can still
             # be reported as dropped rather than vanishing.
             raw = (ev.get("start") or {}).get("date")
-            d = dt.date.fromisoformat(raw) if raw else None
+            # The gateway sometimes puts a full timestamp in the date field
+            # (seen 30 Oct 2026: "2026-10-02T00:00:00Z" on an all-day event).
+            # Slice to the date part so fromisoformat cannot choke on it.
+            d = dt.date.fromisoformat(raw[:10]) if raw else None
         else:
             d = s.date()
         if d is None or not (first <= d <= through):
@@ -912,6 +975,60 @@ def cmd_append(args, cfg):
 
 
 # ----------------------------------------------------------------------------
+# purge-future
+# ----------------------------------------------------------------------------
+
+def cmd_purge_future(args, cfg):
+    """Remove stored days dated on or after a cutoff (default: today).
+
+    A stored entry for a day that has not finished is a forecast that Guard 1
+    will defend as if it were an actual, so the class has to be removable. Two
+    uses, one rule:
+      - the daily brief calls this with no --from every morning, so any future-
+        dated entry self-heals by the next run;
+      - a --from further back is a RESET, for entries stored before their day
+        finished (the 20 Oct 2026 run). The audit entry carries the reason so
+        the removal is as traceable as the original write.
+    Past-dated entries below the cutoff are never touched: those are Guard 1
+    and --force territory, which is Lexie's call, not a rule's.
+    """
+    cutoff = dt.date.fromisoformat(getattr(args, "from")) if getattr(args, "from") else dt.date.today()
+    codes = [args.code.upper()] if args.code else [a["code"] for a in cfg["accounts"]]
+    reason = args.reason or "daily self-clean: no finished day may sit dated in the future"
+
+    summary = []
+    for code in codes:
+        store = load_store(cfg, code, args.month)
+        doomed = sorted(d for d in store["days"]
+                        if dt.date.fromisoformat(d) >= cutoff)
+        if not doomed:
+            continue
+        for d in doomed:
+            store["days"].pop(d)
+        store["audit"].append({
+            "action": "purge-future",
+            "dates": doomed,
+            "cutoff": cutoff.isoformat(),
+            "reason": reason,
+        })
+        save_store(cfg, code, args.month, store)
+        summary.append((code, doomed))
+
+    if not summary:
+        print("Purge-future · %s · cutoff %s: nothing to remove."
+              % (args.month, cutoff))
+        return 0
+
+    print("Purge-future · %s · cutoff %s" % (args.month, cutoff))
+    for code, doomed in summary:
+        print("  %-4s removed %d day(s): %s" % (code, len(doomed),
+                                                ", ".join(doomed)))
+    print("  Reason: %s" % reason)
+    print("  Those days re-store from the calendar on the next append (brief Step 1b).")
+    return 0
+
+
+# ----------------------------------------------------------------------------
 # read
 # ----------------------------------------------------------------------------
 
@@ -919,7 +1036,7 @@ def is_eac(acct):
     """True for an Expert Access engagement rather than an Assist Core account.
 
     EAC time is real and chargeable and belongs in the 37.5-hour week, but it never
-    counts against a 28-hour cap: Expert Access is a separate purchase with its own
+    counts against the monthly package cap: Expert Access is a separate purchase with its own
     Salesforce project. So it is stored and reported like any account and excluded
     from every cap figure. Added 17 August 2026.
 
@@ -939,15 +1056,26 @@ def cap_group_of(acct):
 
 def cap_group_codes(cfg, code):
     """Active codes sharing code's cap_group (including code). A combined
-    Assist Core subscription, e.g. Qantas + Jetstar logged under one Certinia
-    project, shares a single 28h cap, so the cap figure is computed over the
-    group. Accounts without a cap_group return [code] and behave as before."""
+    Assist Core subscription, e.g. two airlines logged under one Certinia
+    project, shares a single monthly cap, so every cap figure is computed over
+    the group. Accounts without a cap_group return [code] and behave as before."""
     acct = account_by_code(cfg, code)
     g = cap_group_of(acct)
     if not g:
         return [code]
     return [a["code"] for a in cfg["accounts"]
             if a.get("active") and a.get("cap_group") == g]
+
+
+def group_budget(cfg, group_codes, default):
+    """One budget for the whole cap_group: the member with an explicit
+    monthly_budget_hours, else the global default. Never the sum, because a
+    combined subscription buys one package, not one per account."""
+    for gc in group_codes:
+        b = (account_by_code(cfg, gc) or {}).get("monthly_budget_hours")
+        if b is not None:
+            return b
+    return default
 
 
 def cmd_read(args, cfg):
@@ -959,22 +1087,22 @@ def cmd_read(args, cfg):
     codes = [args.code.upper()] if args.code else [a["code"] for a in cfg["accounts"]
                                                    if a.get("active")]
     through = dt.date.fromisoformat(args.through) if args.through else None
-    budget = cfg["monthly_budget_hours"]
+    global_budget = cfg["monthly_budget_hours"]
 
     out = {}
     for code in codes:
+        acct_entry = account_by_code(cfg, code)
+        budget = (acct_entry or {}).get("monthly_budget_hours", global_budget)
         store = load_store(cfg, code, args.month)
         days = store["days"]
         if through:
             days = {d: v for d, v in days.items() if dt.date.fromisoformat(d) <= through}
         total = round(sum(v["total"] for v in days.values()), 2)
         dated = sorted(d for d, v in days.items() if v["total"] > 0)
-        acct = account_by_code(cfg, code)
-        eac = is_eac(acct)
-        grp = cap_group_of(acct)
+        grp = cap_group_of(acct_entry)
         group_codes = cap_group_codes(cfg, code) if grp else None
-        # Combined total across the cap_group (shared 28h cap, e.g. QAN+JET).
-        # Non-grouped accounts: group_total == total.
+        # Combined total across the cap_group (a shared cap). Non-grouped
+        # accounts: group_total == total.
         if grp:
             group_total = 0.0
             for gc in group_codes:
@@ -985,20 +1113,21 @@ def cmd_read(args, cfg):
                              if dt.date.fromisoformat(d) <= through}
                 group_total += sum(v["total"] for v in gdays.values())
             group_total = round(group_total, 2)
+            budget = group_budget(cfg, group_codes, global_budget)
         else:
             group_total = total
         out[code] = {
             "total": total,
             "budget": budget,
-            "is_eac": eac,
+            "is_eac": is_eac(acct_entry),
             "cap_group": grp,
             "group_codes": group_codes,
             "group_total": group_total,
             # pct is against the cap_group total (a combined subscription), not
             # the single account, so a shared cap reports combined usage.
-            # None for an EAC engagement, and deliberately not 0: a caller must
-            # not read "0% of cap" off a figure that has no monthly cap at all.
-            "pct_of_budget": (None if eac
+            # None for an EAC engagement, and deliberately not 0: a caller must not be
+            # able to read "0% of cap" off a figure that has no monthly cap at all.
+            "pct_of_budget": (None if is_eac(acct_entry)
                               else (round(100.0 * group_total / budget, 1) if budget else None)),
             "days_stored": len(days),
             "days_with_time": len(dated),
@@ -1012,40 +1141,20 @@ def cmd_read(args, cfg):
 
     print("Stored ledger · %s%s" % (args.month, (" · through %s" % through) if through else ""))
     print()
-    print("  %-5s %9s %9s  %s" % ("Acct", "Stored", "% of 28h", "Days"))
-    seen_groups = set()
+    print("  %-5s %9s %9s  %s" % ("Acct", "Stored", "% of cap", "Days"))
     for code, v in out.items():
-        if v["is_eac"]:
-            print("  %-5s %8.2fh      n/a   %d stored, %d with time"
-                  % (code, v["total"], v["days_stored"], v["days_with_time"]))
-            continue
-        grp = v.get("cap_group")
-        if grp:
-            if grp in seen_groups:
-                continue
-            seen_groups.add(grp)
-            members = "+".join(v["group_codes"])
-            print("  %-5s %8.2fh %7s%%  combined cap · group %s"
-                  % (members, v["group_total"], v["pct_of_budget"], grp))
-            for gc in v["group_codes"]:
-                gv = out.get(gc)
-                if gv:
-                    print("    %4s %7.2fh" % (gc, gv["total"]))
-            continue
-        print("  %-5s %8.2fh %7s%%  %d stored, %d with time"
-              % (code, v["total"], v["pct_of_budget"], v["days_stored"], v["days_with_time"]))
-    if any(v.get("cap_group") for v in out.values()):
-        print()
-        print("  Accounts sharing a cap_group share one 28h subscription (combined cap")
-        print("  row). The per-member breakdown is shown indented under the group.")
+        pct = "     n/a" if v["is_eac"] else "%8s" % v["pct_of_budget"]
+        print("  %-5s %8.2fh %s%s  %d stored, %d with time"
+              % (code, v["total"], pct, " " if v["is_eac"] else "%",
+                 v["days_stored"], v["days_with_time"]))
     if any(v["is_eac"] for v in out.values()):
         print()
         print("  n/a = Expert Access engagement. Counts towards the 37.5-hour week,")
-        print("  never against a 28-hour cap. Its own 2h or 2.5h entitlement is per")
+        print("  never against a package cap. Its own 2h or 2.5h entitlement is per")
         print("  engagement, not per month, and is tracked in the engagement profile.")
     print()
     print("  Basis: Lexie's calendar-derived time only. NOT the client-facing figure,")
-    print("  which is all resources except Clik Rogan, by Milestone, from Salesforce.")
+    print("  which is all resources, by Milestone, from Salesforce.")
     return 0
 
 
@@ -1170,19 +1279,20 @@ def load_salesforce_mtd(cfg, code):
         month_rows.append(r)
     if not month_rows:
         return None
-    # Current milestone = the highest Month-N number with timecards <= today.
-    # (A lower-numbered milestone can still have late-submitted timecards with
-    # recent end dates, so "latest end date" mispicks; highest number is reliable.)
-    latest_by_ms = {}
-    for r in month_rows:
-        ms = r["Milestone"].strip()
-        if r["_end"] > latest_by_ms.get(ms, dt.date.min):
-            latest_by_ms[ms] = r["_end"]
-    current = max(latest_by_ms, key=lambda m: int(SF_MONTH_RE.match(m).group(1)))
+    # Current milestone via shared helper (sf_milestone.py). Uses Project
+    # column as authoritative term key so renewals with no Month 1 logged
+    # (JKL's September 2026 case) are handled correctly. Passes the full rows
+    # list (not month_rows) so the helper sees Milestone End dates on rows
+    # that may not yet have timecard entries.
+    current, current_project = _sf_current_milestone(rows, today)
+    if current is None:
+        return None
     mine = others = 0.0
     as_of = dt.date.min
     for r in month_rows:
         if r["Milestone"].strip() != current:
+            continue
+        if current_project and (r.get("Project") or "").strip() != current_project:
             continue
         h = float(r.get("Total Hours") or 0)
         if h <= 0:
@@ -1220,30 +1330,34 @@ def _milestone_end(rows, current):
 # ----------------------------------------------------------------------------
 # Level 3 projection: split MTD into meeting vs ad-hoc, add known remaining
 # (firm, from the calendar) and an ad-hoc run-rate (soft), project month-end
-# against the 28h cap. The MTD TOTAL is read from the store (stable); the
+# against the monthly package cap. The MTD TOTAL is read from the store (stable); the
 # meeting/ad-hoc split is reclassified from the calendar because the store
 # does not carry it. Optional --extra CODE=NH lets /hours-check ask "what if
 # I add N hours to this client". See SKILL.md Step 1b for the spec.
 
-EARLY_MONTH_GUARD_DAYS = 6   # skip projection at or below this many elapsed days
+AHEAD_AMBER_PTS = 15  # committed % of cap this far ahead of the month's elapsed % is amber
+OTHERS_EST_STALE_DAYS = 14  # others_future_est older than this is flagged stale, never dropped
 
 
-def _month_end_colour(proj, budget):
+def _month_end_colour(proj, budget, elapsed_frac=0.0):
+    """Set 12 Oct 2026, Lexie's call: red over the cap; amber 15+ points
+    ahead of the month's progress; green otherwise. The old 80%/100% bands
+    read a late 95%-of-cap month as amber when it was at pace, not ahead."""
     if proj is None:
         return "—"
     if proj <= 0:
         return "⚪"
-    if proj < budget * 0.8:
-        return "🟢"
-    if proj <= budget:
+    if proj > budget:
+        return "🔴"
+    if (proj / budget - elapsed_frac) * 100 >= AHEAD_AMBER_PTS:
         return "🟡"
-    return "🔴"
+    return "🟢"
 
 
 def _pace_colour(pct):
     if pct < 100:
         return "🟢"
-    if pct <= 130:
+    if pct <= 150:
         return "🟡"
     return "🔴"
 
@@ -1264,7 +1378,10 @@ def cmd_forecast(args, cfg):
         s, _ = event_times(ev)
         if s is None:
             raw = (ev.get("start") or {}).get("date")
-            d = dt.date.fromisoformat(raw) if raw else None
+            # The gateway sometimes puts a full timestamp in the date field
+            # (seen 30 Oct 2026: "2026-10-02T00:00:00Z" on an all-day event).
+            # Slice to the date part so fromisoformat cannot choke on it.
+            d = dt.date.fromisoformat(raw[:10]) if raw else None
         else:
             d = s.date()
         if d is None or not (first <= d <= last):
@@ -1281,23 +1398,13 @@ def cmd_forecast(args, cfg):
 
     codes = ([args.code.upper()] if args.code
              else [a["code"] for a in cfg["accounts"] if a.get("active")])
-    # Expand to cap_group members so a shared cap (e.g. QAN+JET) forecasts on
-    # the combined set, even when a single --code is requested.
-    expanded = []
-    for c in codes:
-        for gc in cap_group_codes(cfg, c):
-            if gc not in expanded:
-                expanded.append(gc)
-    codes = expanded
-    budget = cfg["monthly_budget_hours"]
+    global_budget = cfg["monthly_budget_hours"]
 
     extra = {}
     if args.extra:
         for part in args.extra.split(","):
             c, n = part.split("=")
             extra[c.strip().upper()] = float(n)
-
-    early_guard = wd_elapsed <= EARLY_MONTH_GUARD_DAYS
 
     # Cache day_rows with_kind per date so the per-code loops don't reclassify.
     classified = {}
@@ -1311,15 +1418,33 @@ def cmd_forecast(args, cfg):
         if acct is None:
             continue
         eac = is_eac(acct)
+        budget = acct.get("monthly_budget_hours", global_budget)
+        grp = cap_group_of(acct)
+        group_codes = cap_group_codes(cfg, code)
+        if grp:
+            # One budget for the whole cap_group, never the sum: a combined
+            # subscription buys one package.
+            budget = group_budget(cfg, group_codes, global_budget)
 
         # `mine` = Lexie's time, daily-fresh from the calendar store (the
-        # controllable figure she watches). `others` = other Assist resources on
-        # the same Milestone, from the weekly Salesforce CSV (the only source
-        # that sees them). `base_total` = mine + others (the shared package).
-        store = load_store(cfg, code, args.month)
-        mine = round(sum(v["total"] for d, v in store["days"].items()
-                         if dt.date.fromisoformat(d) <= through), 2)
-        sf = load_salesforce_mtd(cfg, code)
+        # controllable figure she watches), summed over the cap_group when the
+        # subscription is shared. `others` = other Assist resources on the same
+        # Milestone, from the weekly Salesforce CSV (the only source that sees
+        # them). `base_total` = mine + others (the shared package).
+        mine = 0.0
+        for gc in group_codes:
+            store = load_store(cfg, gc, args.month)
+            mine += sum(v["total"] for d, v in store["days"].items()
+                        if dt.date.fromisoformat(d) <= through)
+        mine = round(mine, 2)
+        sf = None
+        for gc in group_codes:
+            # First member with a Salesforce figure wins: a shared Certinia
+            # project reports the group's others in one place, so later members
+            # must not re-add it.
+            sf = load_salesforce_mtd(cfg, gc)
+            if sf is not None:
+                break
         if sf is not None:
             others = sf["others"]
             milestone = sf["milestone"]
@@ -1344,7 +1469,7 @@ def cmd_forecast(args, cfg):
         mtd_meeting = mtd_adhoc = 0.0
         for d in elapsed_wd:
             for r in classified.get(d, []):
-                if r["code"] != code:
+                if r["code"] not in group_codes:
                     continue
                 if r.get("meeting"):
                     mtd_meeting += r["hours"]
@@ -1359,7 +1484,7 @@ def cmd_forecast(args, cfg):
         known_remaining = 0.0
         for d in remaining_wd:
             for r in classified.get(d, []):
-                if r["code"] == code:
+                if r["code"] in group_codes:
                     known_remaining += r["hours"]
         known_remaining = round(known_remaining, 2)
 
@@ -1370,122 +1495,108 @@ def cmd_forecast(args, cfg):
             if d < spike_since or d > through:
                 continue
             for r in rows:
-                if r["code"] == code:
+                if r["code"] in group_codes:
                     week_delta += r["hours"]
         week_delta = round(week_delta, 2)
         spike = week_delta > 4.0
 
+        # Others' future estimate (Lexie's judgement, stored in the ledger
+        # config per account): the one forward figure no calendar of ours can
+        # see. Labelled and dated wherever it is used; stale past 14 days but
+        # never dropped, because a labelled old estimate beats a silent zero.
+        # Not applicable to EAC (no cap to project against).
+        est = acct.get("others_future_est") or {}
+        if grp:
+            # One stored estimate for the shared milestone: the first grouped
+            # member that carries one. A per-member sum would double-count one
+            # team's remaining time.
+            for gc in group_codes:
+                e = (account_by_code(cfg, gc) or {}).get("others_future_est")
+                if e:
+                    est = e
+                    break
+        est_h = float(est.get("hours") or 0.0)
+        est_note = est.get("note") or ""
+        est_as_at = est.get("as_at") or ""
+        est_stale = False
+        if est_h and est_as_at and not eac:
+            try:
+                est_age = (today - dt.date.fromisoformat(est_as_at)).days
+                est_stale = est_age > OTHERS_EST_STALE_DAYS
+            except ValueError:
+                est_stale = True  # unparseable date reads as stale, not fresh
+        if eac:
+            est_h = 0.0
+
         # Projection: spent-so-far (all resources if SF, else Lexie only) +
-        # Lexie's booked future + Lexie's ad-hoc run-rate.
-        if early_guard or eac:
+        # Lexie's booked future + Lexie's ad-hoc run-rate + others' estimate.
+        # Computed for every non-EAC account; the guard below only decides
+        # whether it is shown.
+        if eac:
             projected = adhoc_est = adhoc_rate = None
         else:
             adhoc_rate = mtd_adhoc / wd_elapsed if wd_elapsed else 0.0
             adhoc_est = adhoc_rate * wd_remaining
-            projected = round(base_total + known_remaining + adhoc_est, 2)
+            projected = round(base_total + known_remaining + adhoc_est + est_h, 2)
 
         extra_h = extra.get(code, 0.0)
         projected_extra = round(projected + extra_h, 2) if projected is not None else None
 
         expected_by_now = budget * (wd_elapsed / wd_total) if wd_total else 0.0
         pace_pct = round(mine / expected_by_now * 100, 1) if expected_by_now else 0.0
+        pace_all_pct = round(base_total / expected_by_now * 100, 1) if expected_by_now else 0.0
+
+        # Display guard, set 12 Oct 2026 at Lexie's call: a projection shows
+        # the moment it clears the cap or runs 15+ points ahead of the month,
+        # any day of the month, because the floor only grows, so an early
+        # over-projection is a warning, never noise. A low floor only means
+        # the work has not been booked yet (the SF export lags a week), so
+        # low projections still wait for mid-month. Replaces the flat
+        # 6-elapsed-day gate, which hid one account at 109% on day 8.
+        elapsed_frac = (wd_elapsed / wd_total) if wd_total else 0.0
+        if eac or projected is None:
+            early_guard = True
+        else:
+            ahead_pts = (projected / budget - elapsed_frac) * 100
+            early_guard = not (projected >= budget
+                               or ahead_pts >= AHEAD_AMBER_PTS
+                               or elapsed_frac >= 0.5)
 
         out.append({
             "code": code, "is_eac": eac,
-            "cap_group": cap_group_of(acct),
+            "cap_group": grp, "group_codes": (group_codes if grp else None),
             "mine": mine, "others": others, "base_total": base_total,
             "milestone": milestone, "milestone_end": (sf["milestone_end"] if sf else None),
             "sf_as_of": sf_as_of, "source": source,
             "mtd_meeting": mtd_meeting, "mtd_adhoc": mtd_adhoc,
             "known_remaining": known_remaining, "adhoc_est": round(adhoc_est, 2) if adhoc_est is not None else None,
             "projected": projected, "projected_extra": projected_extra,
+            "others_est_hours": est_h or None, "others_est_note": est_note or None,
+            "others_est_as_at": est_as_at or None, "others_est_stale": est_stale or None,
             "extra_hours": extra_h or None, "week_delta": week_delta, "spike": spike,
             "recon_off": recon_off, "early_guard": early_guard,
-            "month_end_colour": _month_end_colour(projected, budget),
-            "month_end_colour_extra": _month_end_colour(projected_extra, budget),
+            "month_end_colour": _month_end_colour(projected, budget, elapsed_frac),
+            "month_end_colour_extra": _month_end_colour(projected_extra, budget, elapsed_frac),
             "pace_pct": pace_pct, "pace_colour": _pace_colour(pace_pct),
+            "pace_all_pct": pace_all_pct, "pace_all_colour": _pace_colour(pace_all_pct),
             "budget": budget,
         })
-
-    # Combine cap_group members into one entry per group (shared 28h cap).
-    # `others` is summed across members, which is safe because only the member
-    # carrying the shared Salesforce project has a non-zero others figure.
-    combined = []
-    seen_groups = set()
-    for e in out:
-        grp = e.get("cap_group")
-        if not grp:
-            combined.append(e)
-            continue
-        if grp in seen_groups:
-            continue
-        seen_groups.add(grp)
-        members = [x for x in out if x.get("cap_group") == grp]
-        if len(members) == 1:
-            combined.append(members[0])
-            continue
-        mine = round(sum(m["mine"] for m in members), 2)
-        others = round(sum(m["others"] for m in members), 2)
-        base_total = round(mine + others, 2)
-        mtd_meeting = round(sum(m["mtd_meeting"] for m in members), 2)
-        mtd_adhoc = round(sum(m["mtd_adhoc"] for m in members), 2)
-        known_remaining = round(sum(m["known_remaining"] for m in members), 2)
-        week_delta = round(sum(m["week_delta"] for m in members), 2)
-        extra_h = round(sum((m["extra_hours"] or 0) for m in members), 2)
-        sf_member = next((m for m in members if m["source"] == "salesforce-others"),
-                         members[0])
-        early_guard = all(m["early_guard"] for m in members)
-        if early_guard:
-            projected = adhoc_est = adhoc_rate = None
-        else:
-            adhoc_rate = mtd_adhoc / wd_elapsed if wd_elapsed else 0.0
-            adhoc_est = adhoc_rate * wd_remaining
-            projected = round(base_total + known_remaining + adhoc_est, 2)
-        projected_extra = round(projected + extra_h, 2) if projected is not None else None
-        expected_by_now = budget * (wd_elapsed / wd_total) if wd_total else 0.0
-        pace_pct = round(mine / expected_by_now * 100, 1) if expected_by_now else 0.0
-        combined.append({
-            "code": "+".join(m["code"] for m in members),
-            "is_eac": False,
-            "cap_group": grp,
-            "group_codes": [m["code"] for m in members],
-            "mine": mine, "others": others, "base_total": base_total,
-            "milestone": sf_member["milestone"],
-            "milestone_end": sf_member["milestone_end"],
-            "sf_as_of": sf_member["sf_as_of"], "source": sf_member["source"],
-            "mtd_meeting": mtd_meeting, "mtd_adhoc": mtd_adhoc,
-            "known_remaining": known_remaining,
-            "adhoc_est": round(adhoc_est, 2) if adhoc_est is not None else None,
-            "projected": projected, "projected_extra": projected_extra,
-            "extra_hours": extra_h or None, "week_delta": week_delta,
-            "spike": week_delta > 4.0,
-            "recon_off": any(m["recon_off"] for m in members),
-            "early_guard": early_guard,
-            "month_end_colour": _month_end_colour(projected, budget),
-            "month_end_colour_extra": _month_end_colour(projected_extra, budget),
-            "pace_pct": pace_pct, "pace_colour": _pace_colour(pace_pct),
-            "budget": budget,
-        })
-    out = combined
 
     if args.json:
         print(json.dumps({"month": args.month, "through": through.isoformat(),
                           "working_days": {"total": wd_total, "elapsed": wd_elapsed,
                                            "remaining": wd_remaining},
-                          "early_guard": early_guard, "clients": out}, indent=2))
+                          "mid_month": wd_elapsed * 2 >= wd_total, "clients": out}, indent=2))
         return 0
 
     print("Forecast · %s · through %s · %d of %d working days elapsed"
           % (args.month, through, wd_elapsed, wd_total))
-    if early_guard:
-        print("  Too early to project — MTD only (≤ %d elapsed days)."
-              % EARLY_MONTH_GUARD_DAYS)
     print()
     print("  %-5s %7s %7s %7s %7s %7s %7s  %-2s %-2s  %s"
           % ("Acct", "mine", "others", "mtg", "adhoc", "known", "adhEst", "ME", "Pc", "Spike"))
     for v in out:
         if v["is_eac"]:
-            print("  %-5s %6.1fh  (EAC — no 28h cap, not projected)" % (v["code"], v["mine"]))
+            print("  %-5s %6.1fh  (EAC — no package cap, not projected)" % (v["code"], v["mine"]))
             continue
         if v["early_guard"]:
             print("  %-5s %6.1fh  too early to project" % (v["code"], v["mine"]))
@@ -1503,18 +1614,25 @@ def cmd_forecast(args, cfg):
             print("        +%.1fh → %.1fh %s (without: %.1fh %s)"
                   % (v["extra_hours"], v["projected_extra"], v["month_end_colour_extra"],
                      base, v["month_end_colour"]))
+        if v["others_est_hours"]:
+            print("        incl. estimate: %.1fh others' remaining (%s, as at %s%s)"
+                  % (v["others_est_hours"], v["others_est_note"], v["others_est_as_at"],
+                     ", may be stale" if v["others_est_stale"] else ""))
     print()
     print("  mine = Lexie's time (controllable); others = other Assist resources on the")
     print("  same Milestone. projected = all resources spent + Lexie's booked future + ad-hoc")
-    print("  run-rate. ME = month-end vs 28h cap (⚪ none · 🟢 <80%% · 🟡 80–100%% · 🔴 >cap)")
-    print("  Pc = pace of `mine` vs expected-by-now (🟢 <100%% · 🟡 100–130%% · 🔴 >130%%)")
+    print("  run-rate + others' stored estimate (when one is recorded). ME = month-end vs")
+    print("  monthly cap (⚪ none · 🔴 >cap · 🟡 15+ pts ahead of the month · 🟢 at/behind pace;")
+    print("  shown any day once over or ahead, otherwise from mid-month)")
+    print("  Pc = pace of `mine` vs expected-by-now (🟢 <100%% · 🟡 100–150%% · 🔴 >150%%)")
     if any(v["source"] == "salesforce-others" for v in out):
         as_ofs = [v["sf_as_of"] for v in out if v["sf_as_of"]]
         note = "as of %s" % max(as_ofs) if as_ofs else "last refresh"
         print("  Basis: `mine` from the calendar store (Lexie, daily-fresh); `others` from")
         print("  Salesforce (current Milestone, %s); forward from the calendar (Lexie's" % note)
-        print("  booked + ad-hoc run-rate). Others' future time is not forecastable. Milestone")
-        print("  end now read from Salesforce (exact, not approximate).")
+        print("  booked + ad-hoc run-rate) plus others' future from Lexie's stored estimate")
+        print("  (others_future_est in hours_ledger_config.json; her judgement, labelled")
+        print("  and dated, never silently folded in). Milestone end read from Salesforce")
     else:
         print("  Basis: no Salesforce CSV found — `mine` and `others` both from the calendar")
         print("  store (Lexie only). Run refresh_salesforce_hours.py for the others figure.")
@@ -1553,7 +1671,7 @@ def cmd_render(args, cfg):
         L.append("**Period**: %s to %s" % (dated[0], dated[-1]))
         if is_eac(acct):
             L.append("**Expert Access engagement.** No monthly budget: this time never "
-                     "counts against a 28-hour cap. The entitlement is per engagement, "
+                     "counts against the package cap. The entitlement is per engagement, "
                      "not per month, and is tracked in the engagement profile's hours log.")
         else:
             L.append("**Monthly Budget**: %.0f hours" % budget)
@@ -1631,13 +1749,13 @@ def cmd_render(args, cfg):
         L.append("")
         # This paragraph is the ledger describing its own rule, so it has to match
         # classify() exactly. It said "an ACTIVE project alias" from the start while no
-        # such filter existed, which is part of why the TIC `OCR` collision went unseen
+        # such filter existed, which is part of why the DEF `OCR` collision went unseen
         # for a fortnight. Corrected 17 Aug 2026: active accounts are now genuinely
         # tried first, but an inactive account still matches when no live one does, and
         # that nuance belongs in the sentence rather than in a claim the code cannot keep.
         L.append("- Billable = a `C |` or `EAC |` prefix, or the account name, or a "
-                 "project alias, with no `T |`/`A |`/`IM |`/`P |`/`FLAX` prefix. The "
-                 "prefix always wins over the account name. Where a title could match "
+                 "project alias, with no `T |`/`A |`/`IM |`/`IP |`/`TR |`/`P |` prefix. "
+                 "The prefix always wins over the account name. Where a title could match "
                  "two accounts, the **active** one takes it; a handed-over account is "
                  "matched only when no live account does, so its past months still "
                  "re-run correctly. Alias table: "
@@ -1724,20 +1842,29 @@ def main():
     d.add_argument("--code")
 
     f = sub.add_parser("forecast",
-                       help="project month-end billable vs 28h cap (Level 3)")
+                       help="project month-end billable vs the monthly package cap (Level 3)")
     f.add_argument("events")
     f.add_argument("--month", required=True)
     f.add_argument("--through")
     f.add_argument("--code")
     f.add_argument("--extra",
-                   help="what-if hours to add, CODE=NH (e.g. GYG=4), comma-separated")
+                   help="what-if hours to add, CODE=NH (e.g. ABC=4), comma-separated")
     f.add_argument("--json", action="store_true")
+
+    pf = sub.add_parser("purge-future",
+                        help="remove stored days dated on or after a cutoff (default today)")
+    pf.add_argument("--month", required=True)
+    pf.add_argument("--from",
+                    help="cutoff date YYYY-MM-DD (default: today). Further back = reset.")
+    pf.add_argument("--code")
+    pf.add_argument("--reason", help="recorded in the audit entry (required etiquette for a reset)")
 
     args = p.parse_args()
     cfg = load_config()
     return {"append": cmd_append, "read": cmd_read,
             "verify": cmd_verify, "render": cmd_render,
-            "forecast": cmd_forecast}[args.cmd](args, cfg)
+            "forecast": cmd_forecast,
+            "purge-future": cmd_purge_future}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":
