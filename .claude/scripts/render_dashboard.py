@@ -2317,12 +2317,20 @@ def eac_tab(snap):
                 f'{e(text)}</div>{pts}</div>')
 
     cards = []
+    if active:
+        cards.append('<div style="font-size:11px;font-weight:600;text-transform:uppercase;'
+                     'letter-spacing:0.5px;color:var(--text-muted);margin:16px 0 4px">'
+                     'Ongoing engagements</div>')
     for c in active:
         rows_l = [frow("Coverage", c.get("coverage") or ""),
                   frow("Billing", ", ".join(c.get("util_matches") or []) or "—")]
         rows_r = [frow("Hours (Certinia)",
                        fmt_h(c["logged_hours"])
                        if c.get("logged_hours") is not None else "—")]
+        if c.get("ticket"):
+            rows_r.append(frow("Ticket",
+                               f'<a href="{e(c["ticket"])}" style="color:var(--blue);'
+                               f'text-decoration:none">{e(c["ticket"].rsplit("/", 1)[-1])} ↗</a>'))
         cards.append(card(c["title"],
                           f'<div class="two-col"><div>{"".join(rows_l)}</div>'
                           f'<div>{"".join(rows_r)}</div></div>'
@@ -2356,8 +2364,12 @@ def eac_tab(snap):
                 f'{e(one)}<span style="font-size:11px;color:var(--text-muted);'
                 f'font-weight:400"> · {e(meta)}</span></summary>'
                 f'<div style="font-size:12px;color:var(--text-secondary);'
-                f'padding:8px 4px 2px;line-height:1.6">{e(c.get("summary", ""))}'
-                f'</div></details>')
+                f'padding:8px 4px 2px;line-height:1.6">{e(c.get("summary", ""))}</div>'
+                + (f'<div style="font-size:11px;padding:6px 4px 2px">Ticket: '
+                   f'<a href="{e(c["ticket"])}" style="color:var(--blue);'
+                   f'text-decoration:none">{e(c["ticket"].rsplit("/", 1)[-1])} ↗</a></div>'
+                   if c.get("ticket") else "")
+                + '</details>')
         closed_html = ('<div style="font-size:11px;font-weight:600;text-transform:uppercase;'
                        'letter-spacing:0.5px;color:var(--text-muted);margin:16px 0 4px">'
                        'Completed engagements · click to expand</div>' + "".join(items))
