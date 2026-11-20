@@ -2278,7 +2278,7 @@ def eac_tab(snap):
     note = (f'<div style="padding:12px 14px;background:var(--unk-bg);border:1px solid '
             f'var(--gridline);border-radius:6px;margin-bottom:12px;font-size:12px;'
             f'color:var(--text-secondary)"><strong style="color:var(--text-primary)">'
-            f'{e(eac.get("note", "No active EAC engagements."))}</strong></div>')
+            f'{e(eac.get("note", ""))}</strong></div>') if eac.get("note") else ""
 
     board_open = [c for c in (snap.get("asana") or {}).values()
                   if c.get("board") == (eac.get("asana_label") or "")
