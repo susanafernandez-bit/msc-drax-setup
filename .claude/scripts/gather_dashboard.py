@@ -797,6 +797,11 @@ ACTIVE_STATUSES = ("In Progress", "Awaiting Client Feedback", "Scoping",
 EXCLUDED_STATUSES = ("Completed", "Cancelled", "No Action", "Admin/Other")
 
 
+# Ongoing-task sections (the consultant's call, 20 Nov 2026): everything at
+# or past In Progress, plus anything blocked. Drives the Ongoing tasks card,
+# which is work-in-flight, not backlog.
+ONGOING_SECTION_KEYS = ("in progress", "awaiting response feedback",
+                        "awaiting client feedback", "blocked", "on hold")
 ACTIVE_SECTIONS = ("In Progress", "Ready to Start", "Ready To Start",
                    "Awaiting Response/Feedback", "Awaiting Client Feedback",
                    "Scoping")
@@ -808,7 +813,7 @@ def norm_section(name):
     ('🛠️In Progress'), hyphens ('On-Hold') or casing: strip leading
     symbols, normalise separators, lowercase."""
     s = re.sub(r"^[^a-zA-Z0-9]+", "", (name or ""))
-    s = s.replace("-", " ").replace("—", " ").lower()
+    s = s.replace("-", " ").replace("—", " ").replace("/", " ").lower()
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -930,6 +935,10 @@ def pipeline_block(acct, cards, boards, cfg_path):
                 "status": c.get("status", ""), "modified": c.get("modified", ""),
                 "initiative": c.get("initiative", ""),
                 "section": c.get("section", ""), "due": c.get("due", ""),
+                "ongoing": (bool(c.get("section")
+                             and norm_section(c["section"]) in ONGOING_SECTION_KEYS)
+                            or (not c.get("section") and pipeline_tier(
+                                c.get("status", ""), active, excluded) == "active")),
                 "tier": pipeline_tier(c.get("status", ""), active, excluded,
                                       c.get("section", ""),
                                       overrides.get(label, {}).get("active_sections"),

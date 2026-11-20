@@ -1241,13 +1241,14 @@ def capacity_card(acct, month_label, prev_label, snap):
 
 
 def tasks_card(acct):
-    """Upcoming tasks, Asana-first (the consultant's call, 20 Nov 2026): the
-    board's open cards, due-dated first (overdue flagged), then most recently
-    moved, each carrying its section so the card mirrors the board. Falls
-    back to the profile's open action rows when the account has no board
-    cards — those rows are hand-curated and can go stale; the board cannot."""
+    """Ongoing tasks (the consultant's call, 20 Nov 2026): the work in
+    flight — every card at or past In Progress, plus anything blocked, so
+    the In Progress, Awaiting Response and Blocked/On Hold sections. Due-
+    dated first (overdue flagged), then most recently moved. Falls back to
+    the profile's open action rows when the account has no board cards —
+    those rows are hand-curated and can go stale; the board cannot."""
     pipe_cards = [c for c in ((acct.get("pipeline") or {}).get("cards") or [])
-                  if c.get("tier")]
+                  if c.get("ongoing")]
     today = dt.date.today()
     if pipe_cards:
         def due_key(c):
@@ -1272,8 +1273,12 @@ def tasks_card(acct):
             items.append(f'<div class="task-item"><span class="task-icon">→</span>'
                          f'<div><div class="task-text">{e(c["name"])}</div>{when}</div></div>')
         sub = (f' <span style="font-size:11px;color:var(--text-muted);'
-               f'text-transform:none">from the Asana board · {len(pipe_cards)} open</span>')
-        return card("Upcoming tasks", "".join(items), title_html=f"Upcoming tasks{sub}")
+               f'text-transform:none">in progress, awaiting and blocked · '
+               f'{len(pipe_cards)} from the Asana board</span>')
+        return card("Ongoing tasks", "".join(items), title_html=f"Ongoing tasks{sub}")
+    if not pipe_cards:
+        pipe_cards = [c for c in ((acct.get("pipeline") or {}).get("cards") or [])
+                      if c.get("tier")]
     items = []
     for t in acct.get("tasks", []):
         icon = "🔴" if t.get("red") else "→"
