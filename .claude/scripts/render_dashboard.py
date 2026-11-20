@@ -1888,9 +1888,19 @@ def account_capacity_table(snap, month_label, prev_label):
     rows = []
     for a in snap["accounts"]:
         streams, _ = streams_cell(a)
+        # Shared-cap accounts (a cap_group): the per-member calendar split
+        # under the code, the same line as the portfolio overview, so the
+        # capacity tab answers who used the shared package (the consultant's
+        # call, 20 Nov 2026).
+        sub = (f'<div class="acct-code">{e(a["code"])}'
+               + (f' · {e(a["sub"])}' if a.get("sub") else '') + '</div>')
+        if a.get("group_split"):
+            parts = " / ".join(f"{c} {v:g}%" for c, v in a["group_split"].items())
+            sub += (f'<div class="acct-code" style="color:var(--text-secondary)">'
+                    f'{e(parts)} · calendar attribution</div>')
         rows.append(
             f'<tr><td><div class="acct-name">{e(a["name"])}</div>'
-            f'<div class="acct-code">{e(a["code"])}' + (f' · {e(a["sub"])}' if a.get("sub") else '') + '</div></td>'
+            f'{sub}</td>'
             f'<td>{streams}</td>'
             f'<td>{sf_month_cell(a)}</td>'
             f'<td>{yours_cell(a.get("ledger", {}).get("hours"), "calendar · " + human(a.get("ledger", {}).get("through")))}</td>'
