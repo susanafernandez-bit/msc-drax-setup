@@ -391,9 +391,13 @@ def pipeline_row(card, chips, with_inst, tier, today):
     inst = (f'<td{emg}><span class="inst-chip">{e(card.get("board_suffix", ""))}</span></td>'
             if with_inst else "")
     st_cls = "st-plain st-live" if tier == "active" else "st-plain"
+    # Status column: the board's Status field when filled, else the section
+    # (column) the card sits in, which is the organisation boards without a
+    # Status field actually use (20 Nov 2026).
+    st_txt = card["status"] or card.get("section") or "—"
     return (f'<tr{emg}><td{emg}>{link} <span class="card-name">{e(card["name"])}</span>{chip}</td>'
             f'{inst}'
-            f'<td{emg}><span class="{st_cls}">{e(card["status"] or "—")}</span></td>'
+            f'<td{emg}><span class="{st_cls}">{e(st_txt)}</span></td>'
             f'<td{emg}><span class="init-name">{e(card.get("initiative") or "")}</span></td>'
             f'<td{emg}>{age_span(card.get("modified"), today, tier)}</td></tr>')
 
@@ -1175,6 +1179,39 @@ def capacity_card(acct, month_label, prev_label, snap):
 
 
 def tasks_card(acct):
+    """Upcoming tasks, Asana-first (the consultant's call, 20 Nov 2026): the
+    board's open cards, due-dated first (overdue flagged), then most recently
+    moved, each carrying its section so the card mirrors the board. Falls
+    back to the profile's open action rows when the account has no board
+    cards — those rows are hand-curated and can go stale; the board cannot."""
+    pipe_cards = [c for c in ((acct.get("pipeline") or {}).get("cards") or [])
+                  if c.get("tier")]
+    today = dt.date.today()
+    if pipe_cards:
+        def due_key(c):
+            d = c.get("due") or ""
+            return (0, d) if d else (1, "")
+        pipe_cards.sort(key=due_key)
+        undated = sorted([c for c in pipe_cards if not c.get("due")],
+                         key=lambda c: c.get("modified") or "", reverse=True)
+        ordered = [c for c in pipe_cards if c.get("due")] + undated[:4]
+        items = []
+        for c in ordered[:8]:
+            d = c.get("due") or ""
+            if d:
+                try:
+                    dd = dt.date.fromisoformat(d[:10])
+                    flag = "🔴" if dd < today else "📅"
+                    when = f'<div class="task-when">{flag} due {e(human(d))}</div>'
+                except ValueError:
+                    when = f'<div class="task-when">due {e(d)}</div>'
+            else:
+                when = f'<div class="task-when">{e(c.get("section") or "")}</div>'
+            items.append(f'<div class="task-item"><span class="task-icon">→</span>'
+                         f'<div><div class="task-text">{e(c["name"])}</div>{when}</div></div>')
+        sub = (f' <span style="font-size:11px;color:var(--text-muted);'
+               f'text-transform:none">from the Asana board · {len(pipe_cards)} open</span>')
+        return card("Upcoming tasks", "".join(items), title_html=f"Upcoming tasks{sub}")
     items = []
     for t in acct.get("tasks", []):
         icon = "🔴" if t.get("red") else "→"

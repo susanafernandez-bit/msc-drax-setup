@@ -668,7 +668,7 @@ def parse_deliverables():
     return tables
 
 
-def parse_latest(acct):
+def parse_latest(acct, path_override=None):
     """The top _LATEST.md entry. Two bullet generations exist side by side:
     legacy entries carry plain ▸ key-point lines, entries from 13 November
     2026 carry `▸ #channel — text · [link](permalink)` bullets (the scanner
@@ -676,7 +676,8 @@ def parse_latest(acct):
     both a #channel tag and a trailing [link](...) to count, so a legacy
     bullet, a coverage note or the Action/Watch line never lands in points,
     and old entries fall back to headline-only rendering."""
-    path = ACCOUNT_PATHS[acct["code"]]["latest"]
+    path = path_override if path_override is not None \
+        else ACCOUNT_PATHS[acct["code"]]["latest"]
     if path is None or not path.exists():
         return None
     headline, meta, action_line, points = None, None, None, []
@@ -796,8 +797,42 @@ ACTIVE_STATUSES = ("In Progress", "Awaiting Client Feedback", "Scoping",
 EXCLUDED_STATUSES = ("Completed", "Cancelled", "No Action", "Admin/Other")
 
 
-def pipeline_tier(status, active, excluded):
-    """active | emerging | None (excluded, never rendered)."""
+ACTIVE_SECTIONS = ("In Progress", "Ready to Start", "Ready To Start",
+                   "Awaiting Response/Feedback", "Awaiting Client Feedback",
+                   "Scoping")
+EXCLUDED_SECTIONS = ("Completed", "On Hold", "Cancelled", "No Action")
+
+
+def norm_section(name):
+    """Section names match across boards regardless of emoji prefixes
+    ('🛠️In Progress'), hyphens ('On-Hold') or casing: strip leading
+    symbols, normalise separators, lowercase."""
+    s = re.sub(r"^[^a-zA-Z0-9]+", "", (name or ""))
+    s = s.replace("-", " ").replace("—", " ").lower()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def pipeline_tier(status, active, excluded, section="", active_sections=None,
+                  excluded_sections=None):
+    """active | emerging | None (excluded, never rendered).
+
+    Boards that organise by SECTIONS (columns) tier by the section first
+    (20 Nov 2026: the Status custom field is blank on boards whose whole
+    workflow lives in the columns, and every card fell to Emerging); the
+    Status field remains the fallback for boards that fill it. Section
+    names are normalised before matching, so emoji prefixes and hyphens
+    do not defeat the defaults. Sets are overridable per board in
+    ~/.claude/asana-config.json -> pipeline -> active_sections /
+    excluded_sections."""
+    if section:
+        ns = norm_section(section)
+        a = tuple(norm_section(x) for x in (active_sections or ACTIVE_SECTIONS))
+        x = tuple(norm_section(x) for x in (excluded_sections or EXCLUDED_SECTIONS))
+        if ns in x:
+            return None
+        if ns in a:
+            return "active"
+        return "emerging"
     if status in active:
         return "active"
     if status in excluded:
@@ -858,6 +893,7 @@ def asana_boards():
                 cards[key] = {
                     "item_id": t.get("item_id", ""),
                     "name": t["name"], "status": t.get("status", ""),
+                    "section": t.get("section", ""), "due": t.get("due", ""),
                     "modified": (t.get("modified_at") or "")[:10],
                     "completed": bool(t.get("completed")),
                     "initiative": t.get("initiative", ""),
@@ -892,7 +928,12 @@ def pipeline_block(acct, cards, boards, cfg_path):
             open_cards.append({
                 "item_id": c["item_id"], "name": c["name"],
                 "status": c.get("status", ""), "modified": c.get("modified", ""),
-                "initiative": c.get("initiative", ""), "tier": pipeline_tier(c.get("status", ""), active, excluded),
+                "initiative": c.get("initiative", ""),
+                "section": c.get("section", ""), "due": c.get("due", ""),
+                "tier": pipeline_tier(c.get("status", ""), active, excluded,
+                                      c.get("section", ""),
+                                      overrides.get(label, {}).get("active_sections"),
+                                      overrides.get(label, {}).get("excluded_sections")),
                 "board": label, "board_suffix": label.split("-", 1)[-1],
                 "project_gid": c.get("project_gid", ""), "gid": c.get("gid", "")})
         all_cards.extend(open_cards)
@@ -1550,7 +1591,17 @@ def main():
                     mine_mtd += h
         entry["certinia_mine_mtd"] = round(mine_mtd, 2) or None
         entry["forecast"] = fc.get(acct["code"])
-        entry["latest"] = parse_latest(acct)
+        latest_fb = None
+        grp_l = next((a.get("cap_group") for a in hl_cfg["accounts"]
+                      if a.get("code") == acct["code"] and a.get("cap_group")), None)
+        if grp_l:
+            leader = next((a["code"] for a in hl_cfg["accounts"]
+                           if a.get("cap_group") == grp_l and a.get("active")), None)
+            if leader and leader != acct["code"]:
+                lp = ACCOUNT_PATHS.get(leader, {}).get("latest")
+                if lp and lp.exists():
+                    latest_fb = lp
+        entry["latest"] = parse_latest(acct, latest_fb)
         entry["radar"] = parse_radar(acct)
         entry["tasks"] = task_rows(harvest, acct["code"])
         entry["channels"] = slack_channels.get(acct["code"], [])

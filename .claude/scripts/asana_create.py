@@ -64,12 +64,17 @@ def call(method, path, token, body=None):
 
 def fetch_tasks(token, proj, id_field, status_field_gid=None, project_field_gid=None):
     """Return list of {gid, name, completed, item_id, status, initiative,
-    modified_at} for all tasks on the board. Status is the board's Status
-    custom field enum, when the board has one; initiative is the board's
-    Project custom field (its own name and gid per board, e.g. 'GYG PX
-    Project'), an enum on every board configured so far; modified_at is the
-    last time the card changed in any way."""
-    fields = "name,completed,custom_fields,modified_at"
+    section, modified_at} for all tasks on the board. Status is the board's
+    Status custom field enum, when the board has one; section is the board
+    section (column) the card sits in, the organisation boards that do not
+    fill the Status field actually use (20 Nov 2026); initiative is the
+    board's Project custom field (its own name and gid per board, e.g. 'GYG
+    PX Project'), an enum on every board configured so far; modified_at is
+    the last time the card changed in any way."""
+    # memberships need the explicit sub-field path: bare 'memberships' and
+    # 'memberships.all' return empty objects on this API version.
+    fields = ("name,completed,custom_fields,modified_at,due_on,"
+              "memberships.section,memberships.section.name")
     # Paginate: the API caps at 100 tasks a page, and boards over 100 cards
     # (PRA has 136) silently lost the rest before this loop.
     out = []
@@ -86,6 +91,7 @@ def fetch_tasks(token, proj, id_field, status_field_gid=None, project_field_gid=
             item_id = ""
             card_status = ""
             initiative = ""
+            section = ""
             for cf in t.get("custom_fields", []):
                 if field_gid and cf.get("gid") == field_gid:
                     item_id = cf.get("text_value") or ""
@@ -95,9 +101,14 @@ def fetch_tasks(token, proj, id_field, status_field_gid=None, project_field_gid=
                 if project_field_gid and cf.get("gid") == project_field_gid:
                     ev = cf.get("enum_value") or {}
                     initiative = ev.get("name") or cf.get("text_value") or ""
+            for mb in t.get("memberships") or []:
+                sec = (mb.get("section") or {})
+                if sec.get("name") and sec.get("name") not in ("Untitled section",):
+                    section = sec["name"]
             out.append({"gid": t["gid"], "name": t["name"],
                         "completed": t.get("completed", False), "item_id": item_id,
                         "status": card_status, "initiative": initiative,
+                        "section": section, "due": t.get("due_on") or "",
                         "modified_at": t.get("modified_at", ""),
                         "project": proj})
         nxt = (data.get("next_page") or {}).get("offset")
