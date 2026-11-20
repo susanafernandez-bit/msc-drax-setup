@@ -1595,6 +1595,26 @@ def util_trend_svg(weekly, target):
                  f'font-size="10" fill="var(--text-muted)">{target}% target</text>')
     for i, wk in enumerate(weekly):
         pct = wk.get("pct") or 0
+        # A zero-billable week (the current week before its timecard is
+        # approved, the documented approval lag) draws as an outlined stub,
+        # not a 3px sliver: present-and-zero must read differently from
+        # missing.
+        if pct <= 0:
+            stub_h = 8.0
+            x = 4 + slot * i
+            cx = x + bw / 2
+            parts.append(
+                f'<rect class="ms-bar" x="{x:.1f}" y="{base - stub_h:.1f}" width="{bw:.1f}" '
+                f'height="{stub_h:.1f}" rx="3" fill="none" stroke="var(--text-muted)" '
+                f'stroke-width="1" stroke-dasharray="3 2">'
+                f'<title>Wk {e(human(wk["week"]))}: {pct}% billable '
+                f'({fmt_h(wk.get("billable"))} of {fmt_h(wk.get("denominator"))} capacity) · '
+                f'this week&#x27;s timecard not yet approved in Certinia</title></rect>')
+            parts.append(f'<text x="{cx:.1f}" y="{base - stub_h - 5:.1f}" text-anchor="middle" '
+                         f'font-size="9.5" fill="var(--text-secondary)">0.00h</text>')
+            parts.append(f'<text x="{cx:.1f}" y="{labels_y}" text-anchor="middle" font-size="9.5" '
+                         f'fill="var(--text-muted)">{e(human(wk["week"]))}</text>')
+            continue
         h = max(3.0, base - y(pct))
         x = 4 + slot * i
         cx = x + bw / 2
@@ -2416,8 +2436,6 @@ def nonbob_tab(snap):
         rows_l = [frow("Type", nb["type"])]
         if nb.get("billing"):
             rows_l.append(frow("Billing", nb["billing"]))
-        if nb.get("start_date"):
-            rows_l.append(frow("Start", nb["start_date"]))
         rows_l.append(frow("Hours (Certinia)", nb.get("hours_text") or cert_txt, strong=True))
         rows_r = []
         if nb.get("customer"):
