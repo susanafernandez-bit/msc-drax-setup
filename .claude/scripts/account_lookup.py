@@ -15,12 +15,19 @@ Usage:
   python3 .claude/scripts/account_lookup.py GYG          resolve a code
   python3 .claude/scripts/account_lookup.py "Praemium"   resolve a name
   python3 .claude/scripts/account_lookup.py --all        list every account
+  python3 .claude/scripts/account_lookup.py --audit      verify the pattern, fail loudly
   ... --json                                            machine-readable
 
 Exit codes:
-  0  resolved (or --all listed)
-  1  no account matches the argument
+  0  resolved (or --all listed, or --audit clean)
+  1  no account matches the argument, or --audit found pattern faults
   2  structural problem (a tree missing, or no account folders found at all)
+
+The --audit mode is the loud version of the silent failure this script exists
+for: a folder that breaks the CB_/NB_/EAC_ pattern is invisible to every
+lookup (an account quietly stops resolving, exactly the KTI gap), so the audit
+names every fault and exits 1. The daily health check runs it; nothing edits
+folders on its own, the fix is always Lexie's rename.
 
 Structural notes (a folder that breaks the pattern) print to stderr and do not
 fail the lookup, because naming enforcement is the drax-health check's job.
@@ -176,12 +183,33 @@ def render(rec, as_json=False):
     return "\n".join(lines)
 
 
+def audit(accounts, notes):
+    """Every pattern fault, named. Returns a list of fault strings."""
+    faults = list(notes)
+    for rec in accounts:
+        _profile, profile_note = find_profile(rec)
+        if profile_note:
+            faults.append(f"{rec['folder']}: {profile_note}")
+    return faults
+
+
 def main():
     args = sys.argv[1:]
     as_json = "--json" in args
-    args = [a for a in args if a != "--json"]
+    do_audit = "--audit" in args
+    args = [a for a in args if a not in ("--json", "--audit")]
 
     accounts, notes, found_any = scan()
+
+    if do_audit:
+        faults = audit(accounts, notes)
+        if faults:
+            print(f"{len(faults)} pattern fault{'s' if len(faults) != 1 else ''}:")
+            for f in faults:
+                print(f"  ✗ {f}")
+            return 1
+        print(f"all {len(accounts)} account folders follow the CB_/NB_/EAC_ pattern")
+        return 0
 
     for note in notes:
         print(f"note: {note}", file=sys.stderr)

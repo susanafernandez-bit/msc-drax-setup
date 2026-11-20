@@ -87,6 +87,14 @@ Any skill that writes output you or a client reads must point at `.claude/PROSE_
 - 🔴 a live prose-writing skill in the output: name the skill; the fix is one pointer line next to where it writes.
 - Added 21 October 2026, the day the wiring was completed across the live skills, and extended to the templates the same day.
 
+### 10. Account folders follow the CB_/NB_/EAC_ pattern
+Every skill resolves accounts through `account_lookup.py`, which reads the folder trees. A folder that breaks the pattern (wrong prefix, missing `CB_[CODE]` subfolder, profile file named off-pattern) is invisible to the lookup rather than erroring, so an account quietly stops resolving. This check makes it loud.
+
+- Run `python3 .claude/scripts/account_lookup.py --audit` from the workspace root.
+- 🟢 exit 0, "all N account folders follow the pattern".
+- 🔴 exit 1: the audit names every fault (tree missing, unrecognised folder name, no `[PREFIX][CODE]` subfolder, multiple codes in one folder, profile file missing or off-pattern). The fix is a rename or a correctly named subfolder, which is always the consultant's call: this check reports, never edits or moves anything.
+- Templates and archived folders are out of scope: the audit reads the three account trees only, and files that are not folders (TEMPLATE_*, method docs, registers) are skipped by the pattern match.
+
 ## Report format
 
 ```
@@ -106,6 +114,7 @@ Overall: [🟢 Healthy / 🟡 Attention / 🔴 Action needed]
 | Channel registry | [🟢/🟡/🔴] | [N of N IDs resolved] |
 | Profile staleness markers | [🟢/🔴] | [N of N profiles readable] |
 | Prose-rule wiring | [🟢/🔴] | [N of N live skills and shipped templates carry the pointer] |
+| Account folder pattern | [🟢/🔴] | [N of N folders follow the CB_/NB_/EAC_ pattern] |
 
 **Action needed:** [only the 🔴/🟡 items, with the exact fix for each. If all 🟢, say "Nothing — Drax is healthy."]
 ```
