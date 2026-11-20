@@ -1930,13 +1930,16 @@ def nonbob_overview_rows(snap):
     for nb in snap.get("nonbob", []):
         if not nb.get("live", True):
             continue  # closed/dormant entries never sit in the working table
-        months = nb.get("util_months", {})
-        cells = []
-        for mk in keys:
-            lbl = dt.date.fromisoformat(mk + "-01").strftime("%b")
-            h = months.get(mk)
-            cells.append(f"{lbl} {fmt_h(h) if h is not None else '—'}")
-        hours_txt = " · ".join(cells)
+        if nb.get("hours_text"):
+            hours_txt = nb["hours_text"]
+        else:
+            months = nb.get("util_months", {})
+            cells = []
+            for mk in keys:
+                lbl = dt.date.fromisoformat(mk + "-01").strftime("%b")
+                h = months.get(mk)
+                cells.append(f"{lbl} {fmt_h(h) if h is not None else '—'}")
+            hours_txt = " · ".join(cells)
         note = (f'<div style="font-size:11px;color:var(--text-muted);margin-top:2px">'
                 f'{e(nb["hours_note"])}</div>') if nb.get("hours_note") else ""
         rows.append(
@@ -2184,28 +2187,20 @@ def account_capacity_table(snap, month_label, prev_label):
     for nb in snap.get("nonbob", []):
         if not nb.get("live", True):
             continue
-        m = nb.get("markers") or {}
-        live = split_marker(m.get("Live now", ""))
-        emerg = split_marker(m.get("Emerging", ""))
-        counts = f'<span class="cap-count">{len(live)} active</span>' if live else ""
-        if emerg:
-            counts += f' <span class="cap-count ghost">· {len(emerg)} emerging</span>'
-        if nb.get("streams_note"):
-            counts += (f'<div style="font-size:11px;color:var(--text-muted)">'
-                       f'{e(nb["streams_note"])}</div>')
         months = nb.get("util_months", {})
         today = dt.date.fromisoformat(snap["today"])
-        prev_m = today.replace(day=1) - dt.timedelta(days=1)
         cur_h = months.get(today.strftime("%Y-%m"))
-        prev_h = months.get(prev_m.strftime("%Y-%m"))
-        hours_txt = (f"{prev_label} {fmt_h(prev_h) if prev_h is not None else '—'} · "
-                     f"{month_label} to date {fmt_h(cur_h) if cur_h is not None else '—'}")
+        hours_txt = (nb.get("hours_text")
+                     or f"{month_label} to date {fmt_h(cur_h) if cur_h is not None else '—'}")
+        status = ("Live engagement" if nb.get("current_work_badge") == "live"
+                  else "Wrapped up" if nb.get("current_work_badge") else "—")
+        status_cls = "nb-hours" if status == "Live engagement" else "nb-hours ghost"
         nb_rows.append(
             f'<tr><td><div class="acct-name">{e(nb["name"])}</div>'
             f'<div class="acct-code">{e(nb["code"])}</div></td>'
-            f'<td>{counts}</td>'
-            f'<td colspan="2"><span class="nb-hours-strong">{e(hours_txt)}</span></td>'
-            f'<td><span class="nb-hours">no cap · project owner manages</span></td></tr>')
+            f'<td><span class="nb-hours-strong">{e(hours_txt)}</span></td>'
+            f'<td><span class="{status_cls}">{e(status)}</span></td>'
+            f'<td><span class="nb-hours">{e(nb.get("start_cell") or "—")}</span></td></tr>')
     outside = ""
     if nb_rows:
         # Section divider added 12 Oct 2026 at Lexie's call: the small label
@@ -2215,9 +2210,10 @@ def account_capacity_table(snap, month_label, prev_label):
                    f'margin-top:10px">Billable work outside the book · no package cap, '
                    f'the cap is the project owner\'s · figures are Lexie\'s own Certinia time</div>'
                    f'<table class="port-table"><thead><tr><th>Engagement</th>'
-                   f'<th style="width:170px">Streams</th>'
-                   f'<th style="width:200px" colspan="2">Your time</th>'
-                   f'<th>Cap</th></tr></thead><tbody>{"".join(nb_rows)}</tbody></table>')
+                   f'<th style="width:220px">Your time</th>'
+                   f'<th style="width:140px">Status</th>'
+                   f'<th style="width:170px">Start</th>'
+                   f'</tr></thead><tbody>{"".join(nb_rows)}</tbody></table>')
     note = ("Streams: active and emerging from each profile's markers; watch items never "
             "count as capacity. Projected: spent (all resources) + Lexie's booked + ad-hoc "
             "estimate + colleague estimate, against the package cap.")
