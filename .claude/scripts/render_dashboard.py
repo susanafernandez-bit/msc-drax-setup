@@ -375,7 +375,7 @@ def age_span(modified, today, tier):
             f'<span class="age{cls}">· {age_txt}</span></span>')
 
 
-def pipeline_row(card, chips, with_inst, tier, today):
+def pipeline_row(card, chips, with_inst, tier, today, show_section=True):
     """One pipeline row. Card takes the remainder; fixed widths elsewhere:
     Inst 52, Status 115 (Awaiting Client Feedback wraps to two lines,
     accepted), Initiative 140, Last moved 85."""
@@ -393,8 +393,9 @@ def pipeline_row(card, chips, with_inst, tier, today):
     st_cls = "st-plain st-live" if tier == "active" else "st-plain"
     # Status column: the board's Status field when filled, else the section
     # (column) the card sits in, which is the organisation boards without a
-    # Status field actually use (20 Nov 2026).
-    st_txt = card["status"] or card.get("section") or "—"
+    # Status field actually use (20 Nov 2026). Suppressed inside
+    # section-grouped tables, where the group heading already names it.
+    st_txt = card["status"] or (card.get("section") if show_section else "") or "—"
     return (f'<tr{emg}><td{emg}>{link} <span class="card-name">{e(card["name"])}</span>{chip}</td>'
             f'{inst}'
             f'<td{emg}><span class="{st_cls}">{e(st_txt)}</span></td>'
@@ -448,6 +449,54 @@ def pipeline_table(cards, chips, with_inst, today, more_gid, show_init=True):
             + tier_rows(cards, "emerging", chips, with_inst, ncols, today, more_gid,
                         first=not has_active))
     return head + body + "</tbody></table>" if body else ""
+
+
+def section_table(cards, chips, with_inst, today, more_gid, show_init=True):
+    """Cards grouped by the board section each sits in (the consultant's
+    call, 20 Nov 2026): the pane mirrors the Asana board's columns exactly,
+    one heading per section with its count, rows newest-moved first.
+    Excluded sections never arrive from the gather step. Active-tier
+    sections lead, then the rest by size."""
+    ncols = 2 + (1 if with_inst else 0) + (1 if show_init else 0)
+    inst_head = '<th style="width:52px">Inst</th>' if with_inst else ""
+    init_head = '<th style="width:140px">Initiative</th>' if show_init else ""
+    head = (f'<table class="port-table"><thead><tr><th>Card</th>{inst_head}'
+            f'<th style="width:115px">Status</th>{init_head}'
+            f'<th style="width:85px">Last moved</th></tr></thead><tbody>')
+    groups = {}
+    for c in cards:
+        groups.setdefault(c.get("section") or "Other", []).append(c)
+    def gorder(g):
+        act = 1 if any(c.get("tier") == "active" for c in groups[g]) else 0
+        return (0 if act else 1, -len(groups[g]), g)
+    body = []
+    for g in sorted(groups, key=gorder):
+        rows = sorted(groups[g],
+                      key=lambda c: (c.get("modified") or "", c.get("item_id") or ""),
+                      reverse=True)
+        cls = "active" if any(c.get("tier") == "active" for c in rows) else "emerging"
+        div = ' class="tier-div"' if body else ""
+        body.append(f'<tr{div}><td colspan="{ncols}" class="tier-head tier-{cls}">'
+                    f'{e(g)} <span class="tcount">{len(rows)}</span></td></tr>')
+        for c in rows[:PIPELINE_CAP]:
+            body.append(pipeline_row(c, chips, with_inst, c.get("tier"), today,
+                                     show_section=False))
+        if len(rows) > PIPELINE_CAP:
+            emg = ' class="emg-row"' if cls == "emerging" else ""
+            gid = more_gid(cls) if callable(more_gid) else more_gid
+            body.append(f'<tr{emg}><td colspan="{ncols}" class="empty-inst">'
+                        f'+{len(rows) - PIPELINE_CAP} more in {e(g)} · '
+                        f'<a href="{ASANA_BASE}{quote(str(gid))}" style="color:var(--blue)">open the board</a>'
+                        f'</td></tr>')
+    return head + "".join(body) + "</tbody></table>" if body else ""
+
+
+def pipeline_cards_table(cards, chips, with_inst, today, more_gid, show_init=True):
+    """Section-grouped when the board organises by columns, tier-grouped
+    otherwise (the Status-field boards)."""
+    if any(c.get("section") for c in cards):
+        return section_table(cards, chips, with_inst, today, more_gid, show_init)
+    return pipeline_table(cards, chips, with_inst, today, more_gid, show_init)
 
 
 def pane(key, title, body, visible=False):
@@ -571,8 +620,8 @@ def workstreams_pipeline_card(acct, snap):
             f"{code}-all",
             f'All instances · {len(cards)} open · grouped by tier, '
             f'most recently moved first',
-            pipeline_table(cards, chips, True, today, all_more_gid,
-                           show_init=any(b.get("initiative_field") for b in boards))))
+            pipeline_cards_table(cards, chips, True, today, all_more_gid,
+                                 show_init=any(b.get("initiative_field") for b in boards))))
         for b in boards:
             key = f'{code}-{b["suffix"]}'
             bcards = [c for c in cards if c["board"] == b["label"]]
@@ -585,25 +634,38 @@ def workstreams_pipeline_card(acct, snap):
                 body = (f'<div class="empty-inst" style="padding:8px 10px 4px">'
                         f'No open cards · {b.get("closed", 0)} closed</div>')
             else:
-                body = pipeline_table(bcards, chips, False, today,
-                                      fixed(b.get("project_gid", "")),
-                                      show_init=bool(b.get("initiative_field")))
+                body = pipeline_cards_table(bcards, chips, False, today,
+                                            fixed(b.get("project_gid", "")),
+                                            show_init=bool(b.get("initiative_field")))
             panes.append(pane(key, f'{e(b["suffix"])}{name_txt}'
                               + (f' · {len(bcards)} open' if bcards else ""), body))
     elif boards:
         gid = boards[0].get("project_gid", "")
         show_init = bool(boards[0].get("initiative_field"))
-        for tier, key, tab_label in (("active", "act", "⚙️ Active"),
-                                     ("emerging", "emg", "🧭 Emerging")):
-            tcards = [c for c in cards if c["tier"] == tier]
-            tabs.append(f'<button class="ptab" data-pkey="{e(code)}-{key}">{tab_label}'
-                        f'<span class="ptab-n">{len(tcards)}</span></button>')
-            title = (f'Active workstreams · {len(tcards)} open · most recently moved first'
-                     if tier == "active" else
-                     f'Emerging · {len(tcards)} open · most recently moved first')
-            panes.append(pane(f"{code}-{key}", title,
-                              pipeline_table(tcards, chips, False, today,
-                                             fixed(gid), show_init=show_init)))
+        if any(c.get("section") for c in cards):
+            # Section-organised board: one pane mirroring the board's own
+            # columns (the consultant's call, 20 Nov 2026) — tier tabs merge
+            # sections, and their counts then match no column on the board.
+            tabs.append(f'<button class="ptab" data-pkey="{e(code)}-board">📋 Board'
+                        f'<span class="ptab-n">{len(cards)}</span></button>')
+            panes.append(pane(
+                f"{code}-board",
+                f'Board sections · {len(cards)} open · grouped by the Asana board\'s columns, '
+                f'most recently moved first',
+                section_table(cards, chips, False, today, fixed(gid),
+                              show_init=show_init)))
+        else:
+            for tier, key, tab_label in (("active", "act", "⚙️ Active"),
+                                         ("emerging", "emg", "🧭 Emerging")):
+                tcards = [c for c in cards if c["tier"] == tier]
+                tabs.append(f'<button class="ptab" data-pkey="{e(code)}-{key}">{tab_label}'
+                            f'<span class="ptab-n">{len(tcards)}</span></button>')
+                title = (f'Active workstreams · {len(tcards)} open · most recently moved first'
+                         if tier == "active" else
+                         f'Emerging · {len(tcards)} open · most recently moved first')
+                panes.append(pane(f"{code}-{key}", title,
+                                  pipeline_table(tcards, chips, False, today,
+                                                 fixed(gid), show_init=show_init)))
 
     sub = (f' <span style="font-size:11px;color:var(--text-muted);text-transform:none;'
            f'font-weight:500">· summary + pipeline · Asana boards as at '
