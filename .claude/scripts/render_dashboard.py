@@ -218,10 +218,13 @@ def risk_strip(acct):
             f'{stacked(risk)}</div>')
 
 
-def frow(key, val, warn=False, strong=False):
+def frow(key, val, warn=False, strong=False, raw=False):
     cls = "fval" + (" warn" if warn else "") + (" strong-val" if strong else "")
+    # raw=True passes val through unescaped, for values that are themselves
+    # HTML (a link); everything else is escaped.
+    v = val if raw else e(val)
     return (f'<div class="frow"><span class="fkey">{e(key)}</span>'
-            f'<span class="{cls}">{e(val)}</span></div>')
+            f'<span class="{cls}">{v}</span></div>')
 
 
 def team_card(acct):
@@ -2330,7 +2333,8 @@ def eac_tab(snap):
         if c.get("ticket"):
             rows_r.append(frow("Ticket",
                                f'<a href="{e(c["ticket"])}" style="color:var(--blue);'
-                               f'text-decoration:none">{e(c["ticket"].rsplit("/", 1)[-1])} ↗</a>'))
+                               f'text-decoration:none">{e(c["ticket"].rsplit("/", 1)[-1])} ↗</a>',
+                               raw=True))
         cards.append(card(c["title"],
                           f'<div class="two-col"><div>{"".join(rows_l)}</div>'
                           f'<div>{"".join(rows_r)}</div></div>'
