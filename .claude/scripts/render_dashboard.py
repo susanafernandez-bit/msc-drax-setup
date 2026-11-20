@@ -1028,9 +1028,18 @@ def capacity_card(acct, month_label, prev_label, snap):
             f'<td>{pace_cell(acct)}</td></tr>')
     else:
         streams, _ = streams_cell(acct)
+        # Shared-cap accounts (a cap_group): the same per-member calendar
+        # split line as the overview, so the capacity tab answers "who used
+        # the shared package" without flipping tabs (the consultant's call,
+        # 20 Nov 2026).
+        sub = f'<div class="acct-code">{e(acct["code"])}</div>'
+        if acct.get("group_split"):
+            parts = " / ".join(f"{c} {v:g}%" for c, v in acct["group_split"].items())
+            sub += (f'<div class="acct-code" style="color:var(--text-secondary)">'
+                    f'{e(parts)} · calendar attribution</div>')
         rows.append(
             f'<tr><td><div class="acct-name">{e(acct["name"])}</div>'
-            f'<div class="acct-code">{e(acct["code"])}</div></td>'
+            f'{sub}</td>'
             f'<td>{streams}</td>'
             f'<td>{sf_month_cell(acct)}</td>'
             f'<td>{yours_cell(acct.get("ledger", {}).get("hours"), "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
