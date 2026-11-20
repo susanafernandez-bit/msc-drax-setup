@@ -1285,7 +1285,11 @@ def tasks_card(acct):
             sec = sec.replace("-", " ").replace("/", " ").lower()
             return 1 if ("on hold" in sec or "blocked" in sec) else 0
         def stage_list(cards):
-            return ([c for c in sorted(cards, key=lambda c: c.get("due") or "")]
+            # due-dated first (ascending), then undated by most recently
+            # moved — the dated pass must FILTER, or the undated cards ride
+            # it once and the undated pass again, doubling every one.
+            return ([c for c in sorted(cards, key=lambda c: c.get("due") or "")
+                     if c.get("due")]
                     + sorted([c for c in cards if not c.get("due")],
                              key=lambda c: c.get("modified") or "", reverse=True))
         ordered = (stage_list([c for c in pipe_cards if stage_rank(c) == 0])
