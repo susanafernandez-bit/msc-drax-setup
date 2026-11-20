@@ -844,15 +844,22 @@ def asana_boards():
             continue
         try:
             for t in json.loads(res.stdout):
-                if t.get("item_id"):
-                    cards[t["item_id"]] = {
-                        "item_id": t["item_id"],
-                        "name": t["name"], "status": t.get("status", ""),
-                        "modified": (t.get("modified_at") or "")[:10],
-                        "completed": bool(t.get("completed")),
-                        "initiative": t.get("initiative", ""),
-                        "board": label, "gid": t.get("gid", ""),
-                        "project_gid": t.get("project", "")}
+                # Every card is kept (20 Nov 2026, the consultant's call): the
+                # board's label already ties it to the account, so cards
+                # without an item-ID custom-field value still render in the
+                # pipeline and task cards. The item_id key remains for the
+                # profile-marker cross-reference ('[Asana HUPID-3]'); a card
+                # without one keys on its gid so nothing collides, and the
+                # marker chips simply do not highlight until IDs exist.
+                key = t.get("item_id") or f"gid:{t.get('gid') or t['name']}"
+                cards[key] = {
+                    "item_id": t.get("item_id", ""),
+                    "name": t["name"], "status": t.get("status", ""),
+                    "modified": (t.get("modified_at") or "")[:10],
+                    "completed": bool(t.get("completed")),
+                    "initiative": t.get("initiative", ""),
+                    "board": label, "gid": t.get("gid", ""),
+                    "project_gid": t.get("project", "")}
         except json.JSONDecodeError:
             warnings.append(f"Asana board {label} returned unparseable JSON")
     return cards, warnings
