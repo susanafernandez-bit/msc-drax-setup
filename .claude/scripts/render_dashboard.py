@@ -930,15 +930,19 @@ def milestone_chart_card(acct):
                 f'{p["label"]} ({human(p["end"])}): {fmt_h(p["hours"])}'
                 for p in b["parts"])
         elif b.get("split"):
-            fills = {"others": "#b8c0cc"}
+            # Shared-cap bars: the consultant's own calendar time only, one
+            # blue per member (two colours, the consultant's call, 20 Nov
+            # 2026). The bar height is the members' sum; the all-resources
+            # figure is already in the tooltip's base line.
             member_cols = ["var(--blue)", "#87bef5"]
-            mi = 0
-            for name, val in b["split"].items():
-                if name != "others":
-                    fills[name] = member_cols[min(mi, 1)]
-                    mi += 1
-            segs = [(name, val, fills.get(name, "var(--blue)"), "1")
-                    for name, val in b["split"].items() if val > 0]
+            segs = [(name, val, member_cols[min(mi, 1)], "1")
+                    for mi, (name, val) in enumerate(b["split"].items())
+                    if val > 0]
+            h = round(sum(v for v in b["split"].values()), 2)
+            by = Y(h)
+            col = state_colour(h)
+            over_cls = (' fill="var(--crit-text)" font-weight="600"' if h > cap
+                        else ' fill="var(--text-secondary)"')
             tip += (" · calendar split: " + " · ".join(
                 f"{name} {fmt_h(v)}" for name, v in b["split"].items()))
 
@@ -988,10 +992,10 @@ def milestone_chart_card(acct):
                  "milestones (a mid-month renewal closes the old term and opens "
                  "the new); hover it for each milestone's dates and hours.")
     if has_split:
-        note += (" The stacked blue segments split the shared subscription's "
-                 "members by calendar attribution (the consultant's own time, "
-                 "Salesforce cannot separate the one shared project); grey is "
-                 "other Assist resources.")
+        note += (" The shared subscription's bars carry the consultant's own "
+                 "calendar time only, one blue per member (Salesforce cannot "
+                 "separate the one shared project); hover for the all-resources "
+                 "figure.")
     sub = (f' <span style="font-size:11px;color:var(--text-muted);'
            f'text-transform:none">last {len(bars)} · all resources</span>')
     return card("", "".join(svg) + f'<div class="hours-note">{note}</div>',

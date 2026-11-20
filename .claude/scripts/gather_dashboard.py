@@ -592,8 +592,11 @@ def milestone_history(acct, today, hl_cfg=None):
                     if tot:
                         parts[m["code"]] = tot
             if len(parts) > 1:
-                parts["others"] = round(max(0.0, b["hours"]
-                                            - sum(parts.values())), 2)
+                # Two segments only (the consultant's call, 20 Nov 2026): the
+                # members' calendar time. The bar height is the consultant's
+                # own total for the month; the all-resources figure stays in
+                # b["hours"] for the tooltip, and the SF column carries it on
+                # the surface.
                 b["split"] = parts
     return {"as_at": as_at, "bars": bars}
 
