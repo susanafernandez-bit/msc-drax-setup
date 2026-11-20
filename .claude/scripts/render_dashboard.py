@@ -2413,8 +2413,12 @@ def nonbob_tab(snap):
         # to-date rather than recent weeks; Customer / Account owner render
         # only when the engagement has them (internal programs have neither);
         # Decision makers is the internal-program equivalent.
-        rows_l = [frow("Type", nb["type"]), frow("Billing", nb["billing"]),
-                  frow("Hours (Certinia)", nb.get("hours_text") or cert_txt, strong=True)]
+        rows_l = [frow("Type", nb["type"])]
+        if nb.get("billing"):
+            rows_l.append(frow("Billing", nb["billing"]))
+        if nb.get("start_date"):
+            rows_l.append(frow("Start", nb["start_date"]))
+        rows_l.append(frow("Hours (Certinia)", nb.get("hours_text") or cert_txt, strong=True))
         rows_r = []
         if nb.get("customer"):
             rows_r.append(frow("Customer", nb["customer"]))
