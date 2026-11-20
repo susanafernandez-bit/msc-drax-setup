@@ -195,6 +195,16 @@ python3 .claude/scripts/harvest_tasks.py --scan-open --verbose
 
 Within the Client (billable) total, break the `C |` events down per client, same categorise/merge/round rules. A client only appears if it has hours.
 
+## Step 6b: Deliverables sheet sync (google-drive MCP only)
+
+If the google-drive MCP server is connected in this session, read the deliverables spreadsheet (the consultant's own submission tracker), extract the latest month's per-account Assist Health ratings and the monthly pack statuses, and write them to `Claude | Admin/deliverables_sheet_snapshot.json` using the schema in `sync_deliverables_sheet.py`'s docstring (`as_at` = today, ISO date). Then run:
+
+```bash
+python3 .claude/scripts/sync_deliverables_sheet.py
+```
+
+The script writes the account profiles' `**Assist Health:**` markers and ticks blank pack-tracker cells in `DELIVERABLES.md`; it never overwrites a hand-set rating without `--force`. If the google-drive server is NOT connected, skip this step silently: no warning line, no brief content.
+
 ## Output
 
 The brief is written to `Claude | Admin/DAILY_BRIEF.md`, overwritten every run. Use `scaffold_brief.py` to lay it out and `verify_brief.py` to check it, then `render_brief_html.py` writes the HTML reading copy beside it. Then post the compact Slack summary and end with the desktop alert.
