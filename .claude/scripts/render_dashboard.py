@@ -983,6 +983,21 @@ def milestone_chart_card(acct):
                        f'<text x="{cx:.0f}" y="{H - 10}" text-anchor="middle" font-size="10" '
                        f'fill="var(--text-muted)">{e("open · " + human(end) if is_open else human(end))}</text></g>')
     svg.append("</svg>")
+    legend = ""
+    if has_split:
+        # Colour legend under the chart (the consultant's call, 20 Nov 2026):
+        # which blue is which member. Member names read off the first split
+        # bar, in the gather order the segments draw in.
+        member_cols = ["var(--blue)", "#87bef5"]
+        names = [k for k in next(b for b in bars if b.get("split"))["split"]
+                 if k != "others"]
+        sw = "".join(
+            f'<span style="display:inline-block;width:10px;height:10px;'
+            f'background:{member_cols[i]};border-radius:2px;margin:0 5px 0 14px;'
+            f'vertical-align:-1px"></span>{e(nm)}'
+            for i, nm in enumerate(names[:2]))
+        legend = (f'<div style="font-size:11px;color:var(--text-secondary);'
+                  f'padding:5px 2px 0">{sw}</div>')
     note = (f"All resources, Assist Core milestones only, against the {cap:g}h cap. "
             "Salesforce export as at " + e(sf_as_at(hist.get("as_at")))
             + ", refreshed Mondays. The oldest milestone in the export is dropped: "
@@ -999,7 +1014,7 @@ def milestone_chart_card(acct):
                  "project); hover for the actual per-member hours.")
     sub = (f' <span style="font-size:11px;color:var(--text-muted);'
            f'text-transform:none">last {len(bars)} · all resources</span>')
-    return card("", "".join(svg) + f'<div class="hours-note">{note}</div>',
+    return card("", "".join(svg) + legend + f'<div class="hours-note">{note}</div>',
                 title_html=f"Hours by milestone{sub}")
 
 
