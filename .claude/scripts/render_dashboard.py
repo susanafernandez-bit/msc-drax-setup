@@ -1061,6 +1061,24 @@ def yours_cell(h, sub="calendar"):
             f'<div style="font-size:10px;color:var(--text-muted)">{e(sub)}</div>')
 
 
+def yours_cell_sources(acct):
+    """The 'Yours' cell with Certinia first: Certinia is the source of truth
+    for Assist hours (the consultant's call, 20 Nov 2026, async work never
+    touches the calendar), the daily-fresh calendar figure rides beneath it,
+    and each is labelled by its source. Falls back to calendar-only when the
+    utilisation pull carries nothing for the account."""
+    cal = (acct.get("ledger") or {}).get("hours")
+    cm = acct.get("certinia_mine_mtd")
+    if cm is None:
+        return yours_cell(cal, "calendar · " + human((acct.get("ledger") or {}).get("through")))
+    # A shared-cap account's Certinia figure covers the whole group, so its
+    # calendar counterpart is the group total, not the member's own side.
+    gsh = acct.get("group_split_hours") or {}
+    cal_fig = round(sum(gsh.values()), 2) if len(gsh) > 1 else cal
+    sub = "Certinia · calendar " + (f"{fmt_h(cal_fig)}h" if cal_fig else "")
+    return yours_cell(cm, sub)
+
+
 def capacity_card(acct, month_label, prev_label, snap):
     """The account capacity card (9 Oct design, reworked 12 Oct 2026 at
     Lexie's review): Streams narrowed to a fixed width (was 40%, it squished
@@ -1107,7 +1125,7 @@ def capacity_card(acct, month_label, prev_label, snap):
             f'<div class="acct-code">one Assist budget, all instances</div></td>'
             f'<td>{streams}</td>'
             f'<td>{sf_month_cell(acct)}</td>'
-            f'<td>{yours_cell(ledger, "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
+            f'<td>{yours_cell_sources(acct)}</td>'
             f'<td><span class="nb-hours">{pool_prev}</span></td>'
             f'<td>{projected_cell(acct)}</td>'
             f'<td>{pace_cell(acct)}</td></tr>')
@@ -1127,12 +1145,12 @@ def capacity_card(acct, month_label, prev_label, snap):
             f'{sub}</td>'
             f'<td>{streams}</td>'
             f'<td>{sf_month_cell(acct)}</td>'
-            f'<td>{yours_cell(acct.get("ledger", {}).get("hours"), "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
+            f'<td>{yours_cell_sources(acct)}</td>'
             f'<td>{sf_prev_cell(acct, prev_label)}</td>'
             f'<td>{projected_cell(acct)}</td>'
             f'<td>{pace_cell(acct)}</td></tr>')
     note = ("Salesforce is total account consumption, all resources, as at its "
-            "weekly export; 'Yours' is Lexie's calendar month-to-date, so the "
+            "weekly export; 'Yours' is Certinia-submitted month-to-date (source of truth), the calendar figure beneath it, so the "
             "two columns carry their own dates. "
             "Pace is all-resources spend against the cap's even rate; "
             "week-one pace is jumpy, so it reads beside the projection, "
@@ -1696,13 +1714,26 @@ def overview_row(acct, month_label, sf_date_in_header=False, yours_date_in_heade
     else:
         sf_cell = ('<div style="font-size:12px;color:var(--text-muted)">—</div>'
                    + subline % "no open milestone")
+    # Yours, Certinia first (source of truth for Assist hours, the
+    # consultant's call 20 Nov 2026): submitted MTD as the figure, the
+    # daily-fresh calendar figure as the subline, each labelled.
+    cm = acct.get("certinia_mine_mtd")
+    if cm is None:
+        cm_fig, cm_sub = ledger.get("hours"), f"calendar to {human(ledger.get('through'))}"
+    else:
+        gsh = acct.get("group_split_hours") or {}
+        cal = (round(sum(gsh.values()), 2) if len(gsh) > 1
+               else ledger.get("hours"))
+        cm_fig = cm
+        cm_sub = ("Certinia · calendar "
+                  + (f"{fmt_h(cal)}h to {human(ledger.get('through'))}" if cal else "—"))
     if yours_date_in_header:
         yours_cell = (f'<div style="font-size:12px;font-variant-numeric:tabular-nums;'
-                      f'color:var(--text-secondary)">{fmt_h(ledger.get("hours"))}</div>')
+                      f'color:var(--text-secondary)">{fmt_h(cm_fig)}</div>')
     else:
         yours_cell = (f'<div style="font-size:12px;font-variant-numeric:tabular-nums;'
-                      f'color:var(--text-secondary)">{fmt_h(ledger.get("hours"))}</div>'
-                      + subline % e(f"calendar to {human(ledger.get('through'))}"))
+                      f'color:var(--text-secondary)">{fmt_h(cm_fig)}</div>'
+                      + subline % e(cm_sub))
     sub = f'<div class="acct-code">{e(acct["code"])}' + (f' · {e(acct["sub"])}' if acct.get("sub") else '') + '</div>'
     # Shared-cap accounts (a cap_group): the per-member share of the group's
     # calendar MTD under the account name, calendar attribution only
@@ -1844,7 +1875,7 @@ def portfolio_tab(snap, month_label, prev_label):
     ledger_through = sorted({a["ledger"].get("through") for a in snap["accounts"]
                              if a["ledger"].get("through")})
     shared_through = human(ledger_through[0]) if len(ledger_through) == 1 else None
-    yours_hdr = f"Yours · {e(month_label)} (calendar"
+    yours_hdr = f"Yours · {e(month_label)} (Certinia"
     if shared_through:
         yours_hdr += f", to {e(shared_through)}"
     yours_hdr += ")"
@@ -1988,7 +2019,7 @@ def account_capacity_table(snap, month_label, prev_label):
             f'{sub}</td>'
             f'<td>{streams}</td>'
             f'<td>{sf_month_cell(a)}</td>'
-            f'<td>{yours_cell(a.get("ledger", {}).get("hours"), "calendar · " + human(a.get("ledger", {}).get("through")))}</td>'
+            f'<td>{yours_cell_sources(a)}</td>'
             f'<td>{sf_prev_cell(a, prev_label)}</td>'
             f'<td>{projected_cell(a)}</td>'
             f'<td>{pace_cell(a)}</td></tr>')

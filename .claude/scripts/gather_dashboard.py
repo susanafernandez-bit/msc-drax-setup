@@ -1534,6 +1534,21 @@ def main():
         entry["watch"] = watch_rows(harvest, acct["code"])
         entry["instances"] = instance_split(acct, args.month, entry.get("markers", {}))
         entry["certinia_weeks"] = certinia_weeks(acct, util_weeks)
+        # Her own submitted Certinia hours MTD on the account's project(s).
+        # Certinia is the source of truth for Assist hours (the consultant's
+        # call, 20 Nov 2026): async work across Zendesk, Asana and Slack never
+        # touches the calendar, only the timesheet. The calendar ledger stays
+        # the daily-fresh figure (pace, projection, the shared-cap split);
+        # both are shown, each labelled by its source.
+        mine_mtd = 0.0
+        for proj, wsh in (util_weeks or {}).items():
+            if not any(s.lower() in proj.lower()
+                       for s in acct.get("util_matches", [])):
+                continue
+            for ws, h in wsh.items():
+                if (ws or "")[:7] == args.month:
+                    mine_mtd += h
+        entry["certinia_mine_mtd"] = round(mine_mtd, 2) or None
         entry["forecast"] = fc.get(acct["code"])
         entry["latest"] = parse_latest(acct)
         entry["radar"] = parse_radar(acct)
