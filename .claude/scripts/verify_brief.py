@@ -32,7 +32,7 @@ BRIEF = REPO / "Claude | Admin" / "DAILY_BRIEF.md"
 # carry a variable tail, so they are matched on prefix.
 HEADINGS = [
     ("## 📧 Email", "exact"),
-    ("## ⏱️ Hours", "exact"),
+    ("## ⏱️ Calendar Hours (your time)", "exact"),
     ("## 📅 Today's Meetings", "prefix"),
     ("## 📊 Client Activity Channels", "exact"),
     ("## 📡 Product Update Radar", "exact"),
@@ -146,9 +146,9 @@ def check(text, is_monday, r):
         r.add(1, "Ten headings present, in order", True, note)
 
     # --- Check 2: Hours is in one of its two valid forms ------------------
-    hours_body = sections.get("## ⏱️ Hours")
+    hours_body = sections.get("## ⏱️ Calendar Hours (your time)")
     if hours_body is None:
-        r.add(2, "Hours block valid", False, "## ⏱️ Hours heading absent")
+        r.add(2, "Hours block valid", False, "## ⏱️ Calendar Hours (your time) heading absent")
     else:
         nums = re.findall(r"(\d+(?:\.\d+)?)\s*h\b", hours_body)
         if not nums:
@@ -529,8 +529,9 @@ def check(text, is_monday, r):
     #       is Jaz Salazar's People Systems email", which is nine words before
     #       the noun.
     #   (c) Sentence caps on the two prose blocks that have a stable prefix.
-    #       The One-line is three sentences and the Watch line is two. That
-    #       brief ran to four and five.
+    #       The One-line is three sentences and each Watch bullet one
+    #       (bulleted since 6 November 2026; the pre-bullet single line
+    #       ran to five).
     #
     # A correction note is banned outright and lives in (b): "(corrected 19
     # August 2026)" appeared three times in one brief, all three about the same
@@ -578,14 +579,30 @@ def check(text, is_monday, r):
         return [x for x in re.split(r"[.!?](?:\s|$)", s.strip()) if x.strip()]
 
     long_blocks = []
-    for line in text.split("\n"):
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
         s = line.strip()
-        for prefix, cap, label in (("**One-line**:", 3, "One-line"),
-                                   ("👀 **Watch, not yours**:", 2, "Watch line")):
-            if s.startswith(prefix):
-                n_sent = len(sentences(s.split(":", 1)[1]))
-                if n_sent > cap:
-                    long_blocks.append(f"{label} {n_sent} sentences (max {cap})")
+        if s.startswith("**One-line**:"):
+            n_sent = len(sentences(s.split(":", 1)[1]))
+            if n_sent > 3:
+                long_blocks.append(f"One-line {n_sent} sentences (max 3)")
+        elif s.startswith("👀 **Watch, not yours**"):
+            # Bulleted since 6 November 2026: the header line ends after the
+            # bold label and each following "- " bullet is one watch item,
+            # capped at one sentence each. Content on the header line itself
+            # is the pre-6-Nov single-line format, and it fails the cap.
+            parts = []
+            if ":" in s and s.split(":", 1)[1].strip():
+                parts.append(s.split(":", 1)[1])
+            for b in lines[i + 1:]:
+                bs = b.strip()
+                if not bs.startswith("- "):
+                    break
+                parts.append(bs[2:])
+            for p in parts:
+                n_sent = len(sentences(p))
+                if n_sent > 1:
+                    long_blocks.append(f"Watch item {n_sent} sentences (max 1)")
 
     problems = []
     if back:

@@ -82,7 +82,7 @@ Fixed. Ten sections plus the header and two conditional blockquotes.
 | — | ⏰ health notes blockquote | Step 2f | Due week / overdue only |
 | — | 📊 monthly packs blockquote | Step 2g | Month end to first Friday only |
 | 1 | `## 📧 Email` | Step 1 | Always |
-| 2 | `## ⏱️ Hours` | Steps 1b, 1b-ii | Always, but one line unless a trigger fired |
+| 2 | `## ⏱️ Calendar Hours (your time)` | Steps 1b, 1b-ii | Always, but one line unless a trigger fired |
 | 3 | `## 📅 Today's Meetings` | Step 1c | Always |
 | 4 | `## 📊 Client Activity Channels` | Step 2 | Always |
 | 5 | `## 📡 Product Update Radar` | Step 1d | Always |
@@ -94,7 +94,7 @@ Fixed. Ten sections plus the header and two conditional blockquotes.
 
 Hours is the one section that legitimately changes shape: a single blockquote line under the heading when nothing triggered, a full table when something did. Both forms are below. Never both at once, and never the retired four-table block.
 
-**The `## ⏱️ Hours` heading is present in both forms, as is the `---` rule after it.** Only the body changes. Until 5 August 2026 the one-line form dropped the heading, on the reasoning that a single line does not need one — but it left the line stranded between the Email and Meetings sections with nothing marking what it was, and it made the section a silent exception to check 1 below. A heading over one line costs nothing; an unlabelled line in the middle of the page costs a second read.
+**The `## ⏱️ Calendar Hours (your time)` heading is present in both forms, as is the `---` rule after it.** Only the body changes. Until 5 August 2026 the one-line form dropped the heading, on the reasoning that a single line does not need one — but it left the line stranded between the Email and Meetings sections with nothing marking what it was, and it made the section a silent exception to check 1 below. A heading over one line costs nothing; an unlabelled line in the middle of the page costs a second read.
 
 **Whichever form is used, the short basis label stays.** The one-line form carries `Cap watch (you's time only, to [day date])`, the expanded form carries the column heading `you's time, to [day date]`. Six words, and check 8 below is the mechanical version. They stay because a figure with no basis on it is the one that gets copied into a health note or a pack.
 
@@ -152,11 +152,11 @@ Write it as `3.5/28`, not `3.5h` and not `13%`. The cap is what the figure is ju
 
 ---
 
-## ⏱️ Hours
+## ⏱️ Calendar Hours (your time)
 
 [DEFAULT — no trigger fired. Keep the heading above and the `---` rule below, and use the single blockquote line as the entire body. Nothing else: no table, no footnote.]
 
-> ⏱️ **Hours**: [🟢/🟡/🔵] [on pace / behind by Nh / ahead by Nh], [X.X]h of 37.5h ([Day]). Cap watch (your time only, to [day date]): [CODE1] [colour] [X.X]/28 · [CODE2] [colour] [X.X]/28 · [CODE3] [colour] [X.X]/28 · ... (one per active Assist Core account)
+> ⏱️ **Calendar Hours**: [🟢/🟡/🔵] [on pace / behind by Nh / ahead by Nh], [X.X]h of 37.5h ([Day]). Cap watch (your time only, to [day date]): [CODE1] [colour] [X.X]/28 · [CODE2] [colour] [X.X]/28 · [CODE3] [colour] [X.X]/28 · ... (one per active Assist Core account)
 
 > 📉 **Utilisation** (Certinia actuals): [Step 1b-iii — replace this line with `brief_utilisation.py` output; scaffold strips it unless --utilisation passed]
 
@@ -276,9 +276,10 @@ One row per active Assist Core account. The folder path follows the `[NN] CB | [
 
 [Top 3–5 items: urgent emails + Slack action items + any actionable manager-channel item. This is what today is actually made of, including reactive work. Bold lead phrase, then one sentence of why. Do not re-explain a figure or a risk that a section above already carried.]
 
-[Then, only if the named-owner test (SKILL.md Step 2a-ii) sent something to watch rather than action, add the line below. Omit the whole line when there is nothing to watch — do not write an empty state for it.]
+[Then, only if the named-owner test (SKILL.md Step 2a-ii) sent something to watch rather than action, add the block below. Omit the whole block when there is nothing to watch — do not write an empty state for it.]
 
-👀 **Watch, not yours**: [what landed, in a phrase] — owned by [named person or team, or "owner not named in source, believed to be X (inferred)"]. [Two sentences at most in total. Where several things are being watched, list them with their owners; do not narrate each one.]
+👀 **Watch, not yours**
+- [one bullet per item: what it is, owned by whom. One sentence each.]
 
 ---
 

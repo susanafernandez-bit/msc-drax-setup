@@ -10,7 +10,6 @@ LOG_DIR="$HOME/.claude/logs"
 mkdir -p "$LOG_DIR"
 STAMP="$(date '+%Y-%m-%d_%H%M%S')"
 LOG="$LOG_DIR/daily-brief_${STAMP}.log"
-
 # --- Wait for Google Drive to be mounted/ready (up to ~15 min) ---
 # The project lives in Google Drive. If the job fires before Drive has
 # finished mounting, the run dies. Poll until the folder is readable.
@@ -39,6 +38,17 @@ done
 
   cd "$PROJECT_DIR" || { echo "cd failed"; exit 1; }
 
+  # --- Daily official utilisation pull (added 10 Nov 2026) ---
+  # One cheap Certinia query (Utilization Result object) so the morning's
+  # utilisation figures are never more than a day old. Best-effort by
+  # design: a failed pull (expired sf session, Certinia slow) logs a
+  # warning and the brief reads the previous copy, because a live query
+  # must never be able to fail the morning run.
+  python3 "$PROJECT_DIR/.claude/scripts/refresh_personal_utilisation.py" \
+      --official-only >/dev/null 2>&1 \
+    && echo "Official utilisation CSV refreshed" \
+    || echo "WARN: official utilisation pull failed; brief reads the previous copy (fix: sf org login web --alias prod)"
+
   # --- Run with a watchdog so a hung run can never stall forever ---
   # macOS has no `timeout` binary, so run claude in the background and
   # kill it if it exceeds the limit. A hang (e.g. an MCP server waiting on
@@ -50,23 +60,32 @@ done
                      # 21 Jul 20m08s, 22 Jul 20m03s, 23 Jul 18m33s. So healthy
                      # runs were using ~80% of a 25 min budget, and Mondays are
                      # the longest because the lookback goes back to Friday
-                     # (10 channels x 3 days instead of 1). This raise buys
-                     # headroom, it does not make the brief faster. The real fix
-                     # is moving the channel reads to the slack-scanner agent so
-                     # raw message text never enters the main context: roadmap
-                     # phases 3 and 4.
+                     # (10 channels x 3 days instead of 1).
                      #
-                     # Phase 4 was wired on 8 Aug 2026, so the channels now run
-                     # as concurrent subagents. From 12 Aug 2026 there are seven
-                     # of them: #apac-cx and #apac-all stopped being summarised.
-                     # LEAVE THIS AT 2400 until a
-                     # scheduled run has been measured with it: the point of the
-                     # watchdog is to surface a hang, and lowering it before
-                     # there is a measured post-phase-4 duration would just turn
-                     # a slow run into a failed one with nothing written. The
-                     # 7 Aug script extraction plus the 8 Aug rewiring are two
-                     # changes, so the first clean scheduled figure is the only
-                     # basis for trimming this.
+                     # 12 Oct 2026: briefly raised to 3000 (50 min) after the
+                     # Monday scheduled run was killed at the limit mid-work,
+                     # then REVERTED THE SAME DAY at the consultant's call: raising the
+                     # limit treated the symptom before the gap was explained.
+                     # The measured facts: healthy scheduled runs finish in
+                     # 13-16 min (8 and 9 Oct logs), and the 12 Oct run had
+                     # written everything through the wins block by ~9:05
+                     # (brief at 9:01, 16 min in), then spent 20+ minutes
+                     # unseen before the kill. The only named suspect in its
+                     # own notes is Asana board reads failing on the
+                     # intermittent SSL certificate fault during the dashboard
+                     # rebuild (inferred, not verified); gather_dashboard.py
+                     # now bounds each board read at 90s, so a repeat costs at
+                     # most ~9 min there instead of the morning. If a run times
+                     # out again, read the output files' timestamps (brief,
+                     # triage, _LATEST, radar, wins, dashboard html) to see
+                     # where the minutes went BEFORE touching this number.
+                     #
+                     # Later the same day: the dashboard rebuild was suspended out of the
+                     # brief entirely (skill Step 3d) for that diagnostic. RESTORED 16 October
+                     # 2026 once the diagnostic closed: four timed runs without it finished
+                     # clean in 11-17 min, and the suspect Asana reads are bounded at 90s each
+                     # inside gather_dashboard.py, so Step 3d runs inside this budget again.
+
   TIMED_OUT=0
 
   # Signal to the skill that this is the scheduled (wrapped) run, so it skips
@@ -185,10 +204,20 @@ done
     else
       osascript -e 'display notification "Your morning brief is ready. Opening it now." with title "📬 Daily Brief Ready" sound name "Glass"' 2>/dev/null
     fi
-    # Open in VS Code explicitly. A bare `open` follows the system default for
-    # .md, which is Cursor on this Mac, so the app has to be named. Fall back to
-    # the system default if VS Code is missing.
-    open -a "Visual Studio Code" "$BRIEF_FILE" 2>/dev/null || open "$BRIEF_FILE" 2>/dev/null
+    # Open the brief's HTML reading copy in the default browser (the consultant's call,
+    # 9 Oct design, wired 16 Oct): the md stays the master, the HTML is what
+    # gets read each morning. Re-render here first so the copy always matches the final md
+    # even if the model's own render call was skipped (pure script, free).
+    # Fall back to the md in VS Code if the render or the file is missing:
+    # a bare `open` on .md follows Cursor on this Mac, so the app is named.
+    HTML_FILE="$PROJECT_DIR/Claude | Admin/DAILY_BRIEF.html"
+    python3 "$PROJECT_DIR/.claude/scripts/render_brief_html.py" \
+      --md "$BRIEF_FILE" --html "$HTML_FILE" 2>/dev/null
+    if [ -f "$HTML_FILE" ]; then
+      open "$HTML_FILE"
+    else
+      open -a "Visual Studio Code" "$BRIEF_FILE" 2>/dev/null || open "$BRIEF_FILE" 2>/dev/null
+    fi
   elif [ "$MODEL_UNAVAILABLE" -eq 1 ]; then
     echo "=== ABORT: no model in the fallback chain was available on Bedrock ==="
     osascript -e 'display notification "No model in the fallback chain was available on Bedrock. No brief written. Run /daily-brief manually." with title "Daily Brief failed (no model)" sound name "Basso"' 2>/dev/null

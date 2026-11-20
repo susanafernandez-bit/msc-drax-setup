@@ -60,6 +60,8 @@ python3 .claude/scripts/hours_ledger.py append /tmp/brief_calendar.json --month 
 python3 .claude/scripts/hours_ledger.py read --month YYYY-MM --through YESTERDAY --json
 ```
 
+**Shared caps (`cap_group`).** When two accounts share one Assist Core subscription (e.g. Qantas + Jetstar, one Certinia project), `hours_ledger_config.json` gives them the same `cap_group`. The `read` and `forecast` output then carries one combined entry (e.g. `QAN+JET`) with a `group_codes` list of the members, and its `pct_of_budget` is the combined total against a single 28h cap. Render that as ONE row in the cap watch, not one row per account — splitting it would show two healthy accounts when the combined engagement is over cap. The per-member split is in `group_codes` if you want to note who spent what, but the cap figure is the combined one.
+
 `append` needs the raw Google Calendar MCP output saved to a file (a bare list, a `{"result": [...]}` object, or several fetches concatenated). Duplicate event ids are dropped, so overlapping fetch windows are safe. **Fetch the full month unfiltered across all 24 hours**, exactly as the prose rules require.
 
 **`--through` is always YESTERDAY, never today.** Only completed days are stored.
@@ -78,7 +80,17 @@ Unmatched client work is a signal: if `append` reports a `C |`-prefixed event th
 
 ## Step 1c: Utilisation exception line
 
-A separate metric from the calendar tally above. **Certinia actuals**, pulled from the CSV that `refresh_personal_utilisation.py` writes weekly. It is consultant-level, never client-facing, and exists so the consultant knows their own rolling billable % before their manager asks.
+A separate metric from the calendar tally above. **Certinia actuals**, pulled from the CSV that `refresh_personal_utilisation.py` writes. It is consultant-level, never client-facing, and exists so the consultant knows their own rolling billable % before their manager asks.
+
+Refresh the CSV first, so the figures are current no matter how the brief was started. The headless wrapper refreshes it every morning, but a manually run brief has no wrapper, so the skill does the pull itself (set 12 November 2026):
+
+```bash
+python3 .claude/scripts/refresh_personal_utilisation.py
+```
+
+Best-effort, same rule as the wrapper: a failed pull (expired sf session, Certinia slow) never blocks the brief, the step below reads the previous copy and carries its as-at date.
+
+Then run the helper:
 
 ```bash
 python3 .claude/scripts/brief_utilisation.py
@@ -157,13 +169,15 @@ python3 .claude/scripts/scaffold_brief.py --hours expanded [--health-note] [--pa
 
 The script reads `BRIEF_TEMPLATE.md` and lays out the exact headings, fixed section order and every link already correct. Do NOT read `BRIEF_TEMPLATE.md` whole (reading it whole is what has killed runs before). Then run `verify_brief.py` until it exits clean, and do checks 10 and 11 by hand from the skill file.
 
-Do NOT post anything to Slack. With `DAILY_BRIEF_VIA_WRAPPER` set, skip the display-alert pop-up, the wrapper handles the notification.
+After `verify_brief.py` exits clean, render the browser reading copy (python3 .claude/scripts/render_brief_html.py rewrites `Claude | Admin/DAILY_BRIEF.html` from the finished markdown; the markdown stays the master, the HTML is regenerated every run and never hand-edited), then post the compact Slack summary (spec in Output below) to the assistant channel via `.claude/scripts/post-to-slack.sh "<summary text>"` (text mode; the default channel is the assistant channel). Never post the full brief to Slack. With `DAILY_BRIEF_VIA_WRAPPER` set, skip the display-alert pop-up, the wrapper handles the notification.
 
 ## Step 5: Top next actions (from harvest_tasks)
 
 ```bash
-python3 .claude/scripts/harvest_tasks.py --scan-open
+python3 .claude/scripts/harvest_tasks.py --scan-open --verbose
 ```
+
+**Asana rows in the blocks.** Each account's block also carries that account's open Asana board cards as `(Asana)` rows (up to 12 per account, due-dated first, overdue flagged 🔴, the overflow summarised in the block header). The boards are the delivery record, not the action source of truth, so read the profile rows first and keep first-match-wins on them; an Asana row becomes the account's next action where the profile's top row is a standing scaffold row (e.g. "hold the first WIP") and the card outranks it by date or urgency. An Asana row carries no named owner, so the named-owner test applies with nobody named unless the card's name carries one. An "Asana board unreachable" note means the token failed: say so on the Drax health line and use the profile rows only, never fail the brief on it.
 
 **Part 3, pick the top task per area** for the dashboard. Fixed rows: the active accounts, then Admin / Internal, then Manager-visible. Accounts that have left the portfolio do not appear. Plus one row per open EAC engagement, last in the table. An EAC row is conditional, removed when the engagement closes. **An EAC row is not an account row**, and the EAC rules do not extend to it.
 
@@ -183,7 +197,18 @@ Within the Client (billable) total, break the `C |` events down per client, same
 
 ## Output
 
-The brief is written to `Claude | Admin/DAILY_BRIEF.md`, overwritten every run. Use `scaffold_brief.py` to lay it out and `verify_brief.py` to check it. End with a desktop alert only (no Slack post).
+The brief is written to `Claude | Admin/DAILY_BRIEF.md`, overwritten every run. Use `scaffold_brief.py` to lay it out and `verify_brief.py` to check it, then `render_brief_html.py` writes the HTML reading copy beside it. Then post the compact Slack summary and end with the desktop alert.
+
+**The Slack summary** goes to the assistant channel via `post-to-slack.sh "<text>"` (text mode, default channel). It is a short plain-text digest, never the full brief. Structure, in this order:
+
+1. Title line: 📬 Daily Brief, weekday and date.
+2. Status block, one short line each: 🩺 Drax health with its colour and a one-line reason · 📧 email urgent count · ⏱ weekly tally so far (X of 37.5h) and the month-end note when the month is closing.
+3. **Client picture, one bullet per account, EVERY account listed separately, never lumped together.** Per bullet: `• CODE — your time X.X/28 (pace emoji) · account-wide Y.Yh this month when the Salesforce export carries it · Slack (N new): one-line highlight or "quiet" · anything due today or this week for that account`. The two hours figures are different measures and must never be mixed or unlabelled: "your time" is the consultant's calendar-derived share; "account-wide" is every Assist resource from Salesforce, and because the 28h package is shared across all resources, the account-wide figure is the true cap position. Where the Salesforce export does not carry an account, show "your time" only, still labelled. Accounts sharing a `cap_group` each still get their own bullet with their own hours, each noting the shared cap. If an account has a meeting today, note it inside that account's bullet.
+4. 🎯 Next actions: one line per account, ALL accounts (each from that account's harvest block, even when the action is the standing "hold the first WIP"), then Admin / Manager-visible if either carries something due. Every account appears, never a top-N subset.
+5. 📅 Rest of today: remaining meetings (time + name, one line) and any outstanding RSVPs.
+6. Pointer to the full brief (`Claude | Admin/DAILY_BRIEF.md`).
+
+Keep it under ~30 lines of plain text with emoji and simple `•` bullets, no tables, no markdown headers. If the Slack post fails, the brief is still delivered: say so on the health line and continue.
 
 ## Important Notes
 
