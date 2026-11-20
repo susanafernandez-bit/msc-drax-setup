@@ -2273,7 +2273,58 @@ def eac_tab(snap):
             f'var(--gridline);border-radius:6px;margin-bottom:12px;font-size:12px;'
             f'color:var(--text-secondary)"><strong style="color:var(--text-primary)">'
             f'{e(eac.get("note", "No active EAC engagements."))}</strong></div>')
+    # Active engagements first (the consultant's call, 20 Nov 2026): live
+    # cards with billing, Certinia hours and the engagement's open board
+    # cards; the closed history follows under a Completed divider, and the
+    # placeholder shows only when nothing is live.
+    board_open = [c for c in (snap.get("asana") or {}).values()
+                  if c.get("board") == (eac.get("asana_label") or "")
+                  and not c.get("completed")]
+    active = eac.get("active") or []
+
+    def board_html(eng):
+        matched = [b for b in board_open
+                   if eng["title"].lower() in b["name"].lower()]
+        if not matched:
+            return ""
+        rows = []
+        for b in matched:
+            when = (f"📅 due {human(b.get('due'))}" if b.get("due")
+                    else (b.get("section") or ""))
+            rows.append(f'<div class="task-item"><span class="task-icon">→</span>'
+                        f'<div><div class="task-text">{e(b["name"])}</div>'
+                        f'<div class="task-when">{e(when)}</div></div></div>')
+        return ('<div style="margin-top:10px"><div style="font-size:11px;font-weight:600;'
+                'text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);'
+                'margin-bottom:6px">Board</div>' + "".join(rows) + '</div>')
+
     cards = []
+    for c in active:
+        rows_l = [frow("Live engagement", c.get("sub") or ""),
+                  frow("Billing", ", ".join(c.get("util_matches") or []) or "—")]
+        rows_r = [frow("Hours (Certinia)",
+                       fmt_h(c["logged_hours"])
+                       if c.get("logged_hours") is not None else "—"),
+                  frow("Profile", "open below" if c.get("profile_path") else "—")]
+        cards.append(card(c["title"],
+                          f'<div class="two-col"><div>{"".join(rows_l)}</div>'
+                          f'<div>{"".join(rows_r)}</div></div>{board_html(c)}',
+                          extra_head=(f'<span style="font-size:11px;color:var(--text-muted)">'
+                                      f'{e(c.get("sub") or "")}</span> '
+                                      f'{open_profile_btn(c.get("profile_path"))}')))
+    others = [b for b in board_open
+              if not any(c["title"].lower() in b["name"].lower() for c in active)]
+    if others:
+        rows = "".join(
+            f'<div class="task-item"><span class="task-icon">→</span>'
+            f'<div><div class="task-text">{e(b["name"])}</div>'
+            f'<div class="task-when">{e(b.get("section") or "")}</div></div></div>'
+            for b in others)
+        cards.append(card("Board · other open cards", rows))
+    if eac.get("closed", []):
+        cards.append('<div style="font-size:11px;font-weight:600;text-transform:uppercase;'
+                     'letter-spacing:0.5px;color:var(--text-muted);margin:16px 0 4px">'
+                     'Completed engagements</div>')
     for c in eac.get("closed", []):
         rows_l = [frow("Scope", c["scope"]), frow("Sessions", c["sessions"]),
                   frow("Billing", c["billing"]), frow("Outcome", c["outcome"])]
@@ -2296,13 +2347,15 @@ def eac_tab(snap):
                           extra_head=(f'<span style="font-size:11px;color:var(--text-muted)">'
                                       f'{e(c["sub"])}</span> '
                                       f'{open_profile_btn(c.get("profile_path"))}')))
-    placeholder = ('<div style="padding:10px 14px;background:var(--surface-2);border:1px solid '
-                   'var(--gridline);border-radius:6px;font-size:12px;color:var(--text-muted)">'
-                   '<strong style="color:var(--text-secondary)">When a new EAC engagement is '
-                   'active, it will appear here with:</strong> engagement status · sessions '
-                   'scheduled/remaining · customer contact · open pre/post-session actions · '
-                   'deliverables (Z2 ticket, follow-up email) · hours logged. No health rating, '
-                   'no package cap, no monthly pack.</div>')
+    placeholder = ""
+    if not active:
+        placeholder = ('<div style="padding:10px 14px;background:var(--surface-2);border:1px solid '
+                       'var(--gridline);border-radius:6px;font-size:12px;color:var(--text-muted)">'
+                       '<strong style="color:var(--text-secondary)">When a new EAC engagement is '
+                       'active, it will appear here with:</strong> engagement status · sessions '
+                       'scheduled/remaining · customer contact · open pre/post-session actions · '
+                       'deliverables (Z2 ticket, follow-up email) · hours logged. No health rating, '
+                       'no package cap, no monthly pack.</div>')
     return f'<div id="eac" class="tab-panel">{header}{note}{"".join(cards)}{placeholder}</div>'
 
 

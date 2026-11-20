@@ -1659,7 +1659,7 @@ def main():
     for c in eac.get("closed", []) + eac.get("active", []):
         if c.get("profile_path"):
             c["profile_path"] = str((ROOT / c["profile_path"]).resolve())
-    for c in eac.get("closed", []):
+    for c in eac.get("closed", []) + eac.get("active", []):
         # EAC box hours only: rows the classifier tags "eac". Matching on the
         # customer name alone sweeps in their other projects (UVW's resource
         # engagement doubled the closed card to 11h when the CSV refreshed,
