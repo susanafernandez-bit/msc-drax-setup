@@ -2413,10 +2413,21 @@ def nonbob_tab(snap):
                        f'letter-spacing:0.5px;color:var(--text-muted);margin-bottom:6px">Current work</div>'
                        f'<div style="font-size:13px;color:var(--text-primary);line-height:1.5">'
                        f'{e(nb["current_work"])}</div>{asana_html}{badge}</div>')
+        # Hours: a per-entry total override when the engagement wants
+        # to-date rather than recent weeks; Customer / Account owner render
+        # only when the engagement has them (internal programs have neither);
+        # Decision makers is the internal-program equivalent.
         rows_l = [frow("Type", nb["type"]), frow("Billing", nb["billing"]),
-                  frow("Hours (Certinia)", cert_txt, strong=True)]
-        rows_r = [frow("Customer", nb.get("customer", "—")),
-                  frow("Account owner", nb.get("account_owner", "—"))]
+                  frow("Hours (Certinia)", nb.get("hours_text") or cert_txt, strong=True)]
+        rows_r = []
+        if nb.get("customer"):
+            rows_r.append(frow("Customer", nb["customer"]))
+        if nb.get("account_owner"):
+            rows_r.append(frow("Account owner", nb["account_owner"]))
+        if nb.get("decision_makers"):
+            rows_r.append(frow("Decision makers", nb["decision_makers"]))
+        if not rows_r:
+            rows_r = [frow("Customer", "—"), frow("Account owner", "—")]
         if nb.get("tasks") is not None:
             items = []
             for t in nb["tasks"]:
