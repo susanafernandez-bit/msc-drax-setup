@@ -138,7 +138,7 @@ Add a **Related** section at the end cross-linking neighbouring files, and add t
 
 ## Step 5: Report the rest in chat
 
-Everything in buckets 2 and 3. Prose and bullets, readable, nothing saved.
+Everything in buckets 2 and 3. Prose and bullets, readable, nothing saved. Read `.claude/PROSE_RULES.md` before writing the report; it is the single definition of how the prose reads, chat output included.
 
 Format it the way you reads it, not the way it was sorted. For each item: what it is, and why it might matter to her. Where something is worth acting on, say so and say why. Where it is merely interesting, do not inflate it.
 

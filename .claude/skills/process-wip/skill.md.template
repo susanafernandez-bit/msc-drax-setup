@@ -16,25 +16,18 @@ Take a meeting transcript and generate two outputs:
 
 Then save the notes, update the account profile, and post the Slack update. **Action items live in the notes only** and are never restated as a separate list (5 August 2026).
 
-**The Slack post is two-layer (set 24 September 2026).** A short scannable main post goes to the channel via the webhook, and the full per-workstream detail goes in a thread reply that you paste manually (the webhook cannot thread automatically). The commercial read lives in the main-post Status marker and reason. Output 2 describes both layers.
+**The Slack post is two-layer (set 24 September 2026).** A short scannable main post goes to the channel via the webhook, and the per-workstream risks and actions go in a thread reply that you paste manually (the webhook cannot thread automatically), plus context for any track the main post did not mention. The commercial read lives in the main-post Status marker and reason. Output 2 describes both layers.
 
 ## Usage
 
 User will invoke with:
-- `/process-wip TIC` (finds latest transcript)
-- `/process-wip TIC 2026-07-09` (specific date)
-- "Process TIC WIP" (natural language)
+- `/process-wip DEF` (finds latest transcript)
+- `/process-wip DEF 2026-07-09` (specific date)
+- "Process DEF WIP" (natural language)
 
 ## Client Codes
 
-- **EH** - Employment Hero
-- **ZM** - Zip (ZipMoney)
-- **AG** - Accent Group
-- **TIC** - The Iconic
-- **GYG** - Guzman Y Gomez (GYG)
-- **COT** - Cotality
-- **PBE** - Pacific Blue Energy
-- **AMY** - Amaysim
+Resolve the account with `python3 .claude/scripts/account_lookup.py CODE-or-name`, which accepts either and reads the account folders directly. No account list is held in this skill: the folder tree owns the paths, so a new or handed-over account needs no edit here (set 20 November 2026, replacing a hand-populated code list).
 
 ## Client Folder Structure
 
@@ -51,9 +44,7 @@ For each client:
     Slack Summaries/
 ```
 
-**Examples:**
-- TIC: `04 CB | The Iconic/CB_TIC | Meeting Notes/TIC_Source Notes/`
-- EH: `01 CB | Employment Hero/CB_EH | Meeting Notes/EH_Source Notes/`
+**Resolve the account's folder with `python3 .claude/scripts/account_lookup.py CODE-or-name`; the structure above says which subfolder inside it.** No account list is held here: the folder tree owns the paths and the script reads it.
 
 ## Step-by-Step Workflow
 
@@ -72,7 +63,7 @@ This skill uses the `transcript-scanner` agent to do the reading, so the full tr
 **Spawn the scanner.** Call the `transcript-scanner` agent with:
 - The file path to the transcript (from Step 1)
 - Context type: `client-wip`
-- Account code (e.g. GYG)
+- Account code (e.g. ABC)
 - Extraction focus: session sentiment (how the session felt), decisions, risks (commercial), active workstreams with approach/scope/status/problem/next, emerging work (identified but not yet active), action items with owners, hours/milestone context, anything that changes the account shape, and configuration/product mechanics detail for Technical Notes (returned as a Technical detail section)
 
 Wait for its structured output.
@@ -202,7 +193,7 @@ Every section earns its lines or it is omitted. A WIP note that says everything 
 
 **Active Workstreams is the core of the notes.** One numbered section per workstream that was discussed in the session. Active workstreams carry Status, Risks/blockers/dependencies, and Next Steps, but not Goal (Goal is Emerging-only, because emerging work is new and needs establishing, while active work is already going). Order Assist-led workstreams first, then customer-driven ones, so the reader sees your work before the customer's. A workstream with just a status has one line, not four. Decision and Context are not separate labels: the agreed approach and the background fold into Status where they belong. The old separate Decisions Made and Key Items Addressed sections are folded in: a decision sits inside the workstream's Status, and the workstream header provides the context that a standalone decision lacked.
 
-**Only include workstreams mentioned in this WIP's transcript.** The Slack post is confined to what was said in the session, the same grounding rule as the notes. Do not pull in other active workstreams from the profile or build-log to give a broader picture. Where a workstream on a separate cadence was mentioned in this WIP (e.g. QA discussed as a running track), include it; where it was not, leave it out.
+**Only include workstreams mentioned in this WIP's transcript.** The Slack post is confined to what was said in the session, the same grounding rule as the notes. Do not pull in other active workstreams from the profile or master record to give a broader picture. Where a workstream on a separate cadence was mentioned in this WIP (e.g. QA discussed as a running track), include it; where it was not, leave it out.
 
 **Emerging Work calls an upcoming workstream, not a task.** It is for a new track that is coming down the line but has not started, not for a next step inside a track that already exists. A task within an active workstream belongs in that workstream's Next Steps, not here. Where an upcoming workstream was flagged this session but no build has begun, it sits here, carrying Goal (to establish it) plus Status, Risks and Next Steps. Where it moved from emerging to active this session, it sits in Active Workstreams and drops its Goal, and not here.
 
@@ -216,13 +207,13 @@ Every section earns its lines or it is omitted. A WIP note that says everything 
 
 **Assist Hours carries the current milestone consumption with an as-at date.** The figure comes from `milestone_hours.py` reading the Salesforce export grouped by Milestone, never the calendar-derived hours ledger and never the calendar month. Quote the export's as-at date alongside the figure. Where there is no current export, name the pressure and quote no figure. This is the field that was raised and mockup'd in the roadmap on 11 September 2026 and is built into the format here.
 
-**Technical Notes are bullets, and they hold what this session revealed.** Not a restatement of standing Assist scope, the out-of-scope list, the delivery model or the resource types, all of which already live in the account profile and CLAUDE.md and do not need re-recording every time they are presented to someone. Record what was actually put to this customer, anything that qualifies or caveats a fact in the notes above, and the configuration or product detail the session produced. Then stop. Prose paragraphs here are the same failure as a narrative summary: the same content a second time, at length. **Technical Notes appear in the meeting notes file only, never on the Slack post.**
+**Technical Notes are bullets, and they hold what this session revealed.** Not a restatement of standing Assist scope, the out-of-scope list, the delivery model or the resource types, all of which already live in the account profile and CLAUDE.md and do not need re-recording every time they are presented to someone. Record what was actually put to this customer, anything that qualifies or caveats a fact in the notes above, and the configuration or product detail the session produced. Then stop. Prose paragraphs here are the same failure as a narrative summary: the same content a second time, at length. **Technical Notes appear in the meeting notes file only, never on the Slack post.** They are also where configuration detail cut from the Slack post for granularity lands (set 19 November 2026): routed here, not dropped, so the record keeps it. Usually it is already here and the cut from the post costs nothing.
 
-**The failure this replaces**: the ZM WIP of 12 August 2026, an 18-minute session, first drafted as four paragraphs of narrative summary plus 11 key items plus 4 decisions, where the real content was 3 decisions and 3 key items. It took four rounds of review to strip back.
+**The failure this replaces**: an 18-minute WIP, first drafted as four paragraphs of narrative summary plus 11 key items plus 4 decisions, where the real content was 3 decisions and 3 key items. It took four rounds of review to strip back.
 
-**And the failure the two rules above replace**: the PBE reset WIP of 13 August 2026, drafted with the streamlining rules followed on the content but with 8 action items where one owner had a single piece of work, and Technical Notes as six prose paragraphs, most of it standing Assist scope already in the profile. The structure was right and the discipline was not, which is why the rules now name Next Steps and Technical Notes explicitly rather than leaving them to inference.
+**And the failure the two rules above replace**: a reset WIP drafted with the streamlining rules followed on the content but with 8 action items where one owner had a single piece of work, and Technical Notes as six prose paragraphs, most of it standing Assist scope already in the profile. The structure was right and the discipline was not, which is why the rules now name Next Steps and Technical Notes explicitly rather than leaving them to inference.
 
-**Attendees is one bullet per organisation, first names only, no roles or titles.** Same format as the Slack `attendees` field, so there is one shape to maintain rather than two. Where two people in the same meeting share a first name, disambiguate with the surname initial (`Paul C`, `Paul E`) and use that same short form everywhere in the notes. Set 5 August 2026: the Cotality WIP had Paul Churchill on the customer side and Paul Eccarius on the Zendesk side, and plain "Paul" on both lines was unreadable.
+**Attendees is one bullet per organisation, first names only, no roles or titles.** Same format as the Slack `attendees` field, so there is one shape to maintain rather than two. Where two people in the same meeting share a first name, disambiguate with the surname initial (`Priya C`, `Priya E`) and use that same short form everywhere in the notes. Where two people in the same meeting share a first name, this is the only readable fix.
 
 **No footnote under Attendees.** Session length, room-label conflation and transcript quality are not attendee information. Leave them out entirely.
 
@@ -230,15 +221,15 @@ Every section earns its lines or it is omitted. A WIP note that says everything 
 
 **Where transcript uncertainty genuinely changes a fact, the fact itself carries it inline** and is marked `(inferred)` per the Step 3 rules, or it is raised as a question at Step 4 and resolved before saving. It never becomes its own note about the transcript.
 
-**Timeline is a dated timeline, not a second task list** (set 5 August 2026). Every line starts with a date, or with a relative marker where the transcript gives no date ("after the AU clean-up", "on Flax's return"). Include the next WIP, any scheduled sessions or events, and the account's contract or renewal dates where they are known.
+**Timeline is a dated timeline, not a second task list** (set 5 August 2026). Every line starts with a date, or with a relative marker where the transcript gives no date ("after the AU clean-up", "on the SME's return"). Include the next WIP, any scheduled sessions or events, and the account's contract or renewal dates where they are known.
 
-**Anything with an owner belongs in Next Steps and must not be repeated here.** The old wording ("what happens next / upcoming milestones / next meeting date") produced a section that was Next Steps rewritten without the owners: on the ZM WIP of 5 August 2026, five of seven bullets were duplicates. The test before writing a line: does it name a person? if yes, it is an action, so leave it out. The only thing this section uniquely owns is the calendar, and the renewal dates in particular are usually the most useful line in it.
+**Anything with an owner belongs in Next Steps and must not be repeated here.** The old wording ("what happens next / upcoming milestones / next meeting date") produced a section that was Next Steps rewritten without the owners: on one WIP, five of seven bullets were duplicates. The test before writing a line: does it name a person? if yes, it is an action, so leave it out. The only thing this section uniquely owns is the calendar, and the renewal dates in particular are usually the most useful line in it.
 
 **Do not pad Timeline to fill the template.** On a tightly focused WIP there may be only two dates worth carrying, and two lines is then the correct output. Short and non-redundant beats complete-looking. Same reasoning, same date.
 
 #### Output 2: Slack Update (two-layer post)
 
-The Slack update is a **two-layer post**: a short scannable message in the channel, and the full per-workstream detail in a thread reply. Set 24 September 2026, replacing the single nine-field post.
+The Slack update is a **two-layer post**: a short scannable message in the channel, and the per-workstream risks and actions in a thread reply, plus context for any track the main post did not mention. Set 24 September 2026, replacing the single nine-field post. The granularity rules for both layers were set 19 November 2026, after the posts had drifted into configuration detail; they are spelled out below the field list.
 
 **The main post is posted via the Workflow Builder webhook using `--fields` mode (see Step 7). The thread reply is generated as content and shown to the user at Step 4 for manual pasting**, because the webhook returns no message timestamp and cannot thread automatically. The thread content lives in the meeting notes file too, so it is recoverable from either place.
 
@@ -247,9 +238,9 @@ Generate both layers as **content only** for the fields below. All formatting (e
 ##### Main post fields
 
 - **date**: `[Date]` (e.g. `24 September 2026`, no day name). The template renders the first line as `📅 {date} | Assist WIP Update`, so the date and the static "Assist WIP Update" label share the first line. The client name is not in the title
-- **attendees**: one bullet per organisation, first names only, no roles: `•  [Org]: name, name\n•  Zendesk: name`. Where two attendees share a first name, add the surname initial to both (`Paul C`, `Paul E`)
+- **attendees**: one bullet per organisation, first names only, no roles: `•  [Org]: name, name\n•  Zendesk: name`. Where two attendees share a first name, add the surname initial to both (`Priya C`, `Priya E`)
 - **status**: the status marker (🟢/🟡/🔴) plus a one-line reason. See the Status markers section below
-- **highlights**: the key points that landed across all workstreams, one line each. Uncapped, curated judgement call. Renders under the 📝 header
+- **highlights**: the key points that landed across all workstreams, one line each, each a complete sentence (set 19 November 2026). Uncapped, curated judgement call. Renders under the 📝 header
 - **next_steps**: Zendesk-side actions only (yours and other Zendesk owners'), owner-first. Customer-side actions live in the thread under each workstream's Next Steps, not here. Renders under the ➡️ header
 - **timeline**: dated timeline, no people. Renders under the 📍 header
 
@@ -257,9 +248,19 @@ The closing line `Session details 🧵` is static text in the workflow template,
 
 **Status markers** (new 24 September 2026). Three states: 🟢 On track, 🟡 At risk, 🔴 Off track. The marker carries the status call with no label word after it, and the reason sits as a plain line below the `📌 Status` header, starting with a capital letter. The header line is `📌 Status` plus the marker, no colon. This replaces the Engagement sentiment on the Slack post: the notes keep Engagement as a section, the post compresses the account read into the marker and the reason. Always show the proposed marker and reason to the user at Step 4 and let them adjust before posting.
 
-**WIP Highlights is a judgement call, not a formula.** Pick the points that matter most to an account-level reader across all workstreams. It is not every workstream summarised, and it is not capped at three. The streamlining rules apply: only what changes the work or the account, nothing entailed by another line.
+**WIP Highlights is a judgement call, not a formula.** Pick the points that matter most to an account-level reader across all workstreams. It is not every workstream summarised, and it is not capped at three. Each highlight is a complete sentence a reader who was not in the session can follow, not a fragment or a task label (set 19 November 2026): meaty enough to explain what was discussed, without the build mechanics. The streamlining rules apply: only what changes the work or the account, nothing entailed by another line.
 
 **Next Steps on the main post carries Zendesk-side actions only (yours and other Zendesk owners').** Customer-side actions sit in the thread under each workstream's Next Steps. The notes' Next Steps carries all actions, so the notes remain the full record.
+
+##### The granularity rules (set 19 November 2026)
+
+The posts had drifted into configuration and task detail, and the fix was to name the reader and test every line against them.
+
+**The reader test.** Both layers are written for an account-level reader who will not do the configuration: the accounts team (TAM, CSM, AE, managers) and the customer side where they read the channel. A line that only helps the person doing the build, field names, settings, step sequences, criteria lists, exact values, lives in the meeting notes and Technical Notes, never the post. What belongs on Slack: the decision or outcome, why it matters to the account, what gates it, and who does what next. `We agreed to split the trigger logic by region and the customer will build it in staging` is thread-level; `two triggers, one per region, filtering on organization.tags` is notes-level.
+
+**Configuration detail is routed, not dropped.** Anything cut from the post for granularity lands in Technical Notes, so the record keeps it.
+
+**No duplication anywhere in the post.** A fact appears once across both layers together, in whichever layer it belongs: an account-level point belongs in a highlight, the detail and dependencies beneath it belong in the thread. Within a layer, a highlight never restates a Next Steps line, and a thread Status line never restates a Next Steps line. Across layers, nothing in the thread repeats a highlight, and a highlight never pulls the thread's detail up into a sentence. The test for any drafted line: does a line in the other layer already say this? If yes, cut it from one of the two places.
 
 **Hours are conditional on the main post.** No standing hours line, and no separate hours variable in the workflow. When the milestone is at or above 60% utilisation or tracking toward the cap, the skill appends an `Hours:` line to the **status** field value, so it renders as a third line under the Status block. Below threshold, the status field is just the marker and the reason, and no hours line appears anywhere. The figure comes from `milestone_hours.py` (Salesforce export grouped by Milestone, never the calendar ledger). The notes' Assist Hours section runs every time regardless. Where there is no current export, name the pressure and quote no figure.
 
@@ -275,33 +276,35 @@ The closing line `Session details 🧵` is static text in the workflow template,
 
 ##### Thread reply fields
 
-The thread splits into **⚙️ Active Workstreams** and **🧭 Emerging Work**, mirroring the notes. Numbering runs 1-N within Active, then **resets to 1** for Emerging. Order Assist-led workstreams first within Active, then customer-driven ones, so the reader sees your work before the customer's.
+The thread splits into **⚙️ Active Workstreams**, **🔹 Also discussed** and **🧭 Emerging Work**. Numbering runs 1-N within Active, then **resets to 1** for Emerging. **Within Active, workstreams that earned a main-post highlight come first, in the order their highlights appear on the main post, then the full blocks that did not** (set 19 November 2026). The reader arrives at the thread off the main post, so the tracks it talked about lead, and the thread then picks up everything the main post did not mention. This replaces the Assist-led-first ordering: the highlight is the prominence signal and prominence beats ownership, so a customer-driven track that earned a highlight now sits above an Assist-led track that did not. The reorder is thread-only; the notes' Active Workstreams keep their own Assist-led-first order.
 
 Active workstreams carry Status, Risks/blockers/dependencies (only where substantive), and Next Steps, but **not Goal**. Emerging workstreams carry Goal (to establish the new track) plus Status, Risks and Next Steps. Cross-track dependencies are named in each track's Risks line by pointing at the other workstream's number.
 
 **Full block vs Also-discussed one-liner (set 25 September 2026).** A workstream earns a full block when the session gave it rich context: a decision, a substantive risk or blocker, or an active build with a concrete next step owned by you or the customer. A workstream that got only a status ping, a quick mention, or a waiting state ("check with product", "pending someone", completed) drops to a one-liner under the 🔹 Also discussed header instead. The cut is grounded in what was actually said, not in a fixed headcount, so a session with many rich tracks runs more full blocks and a session of quick mentions runs more one-liners. This replaces the previous "3-5 workstreams" cap, which was a headcount rule and drifted from the content.
 
-**Also-discussed one-liner format:** `N. [Workstream name] — [category]. [one-line detail].` with a bullet underneath for any extra context the session revealed. Numbering continues 1-N across the full blocks, then the 🔹 Also discussed section, then 🧭 Emerging Work.
+**Also-discussed one-liner format (set 30 September 2026):** `N. [Workstream name] — [category]` on the numbered line, then the detail as one bullet underneath. Two bullets where the session revealed more than one point. Numbering continues 1-N across the full blocks, then the 🔹 Also discussed section, then 🧭 Emerging Work.
 
-**Format (Active):** `**1. [Workstream name]**\n  - Status: [category word alone]\n    - [detail sub-bullet]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...` — sections separated by a blank line.
+**Format (Active, highlighted track, the default):** `**1. [Workstream name]**\n  - Status: [category word alone]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...` — sections separated by a blank line. Nothing sits under the Status word: the main-post highlight already told this track's story, and detail here would repeat it.
+
+**Format (Active, not highlighted):** `**1. [Workstream name]**\n  - Status: [category word alone]\n    - [context line: what this track is and where it sits, plain language, no mechanics]\n    - [second line only where the session gave a second point]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...` — the Status detail exists because the thread is the only place on Slack carrying this track's session content. One or two lines; a third only where the session genuinely produced three separate outcomes.
 
 **Format (Emerging):** `**1. [Workstream name]**\n  - Goal: ...\n  - Status: [category word alone]\n    - [detail sub-bullet]\n  - Risks / blockers / dependencies:\n    - ...\n  - Next Steps:\n    - ...`
 
-**Format (Also-discussed one-liner):** `N. [Workstream name] — [category]. [one-line detail].\n    - [extra context bullet, where the session revealed any]`
+**Format (Also-discussed one-liner):** `N. [Workstream name] — [category]\n    - [detail bullet]`
 
 The thread carries its own bold and bullet structure because you paste it as plain text.
 
-**Status leads with a category word** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog) sitting alone on the Status line, then the detail as sub-bullets underneath (or a single sub-bullet where one point suffices). The category gives a quick read of where the track sits. Do not put the category word and the first detail sentence on the same line.
+**Status is the category word alone** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog) sitting on the Status line (set 19 November 2026, replacing the always-detail shape). Where the workstream earned a main-post highlight, nothing sits under the word: the highlight carries the story, and the old status detail was repeating the main post. Where it did not, one or two detail lines sit underneath (a third only where the session genuinely produced three separate outcomes), because the thread is then the only place on Slack carrying that track's session content. The category word and a detail sentence are never on the same line. Also-discussed one-liners and Emerging Goal lines keep their detail: it is their only content, not a duplicate of anything.
 
 **Risks only where they are substantive.** Omit the Risks section for minor points that don't genuinely gate the work. The chatbot broken-link example is minor, so its thread block carries no Risks section.
 
-**Next Steps are concrete actions, not methodology.** Approach like "build in sandbox first" is approach and lives in Status, not Next Steps. Next Steps is who does what next, one line where one action suffices.
+**Next Steps are concrete actions, not methodology.** Approach like "build in sandbox first" is approach and lives in the notes (or a non-highlighted Status detail where it is genuinely the track's context), not Next Steps. Next Steps is who does what next, one line where one action suffices.
 
-**Only include workstreams mentioned in this WIP's transcript.** The Slack post is confined to what was said in the session, the same grounding rule as the notes. Do not pull in other active workstreams from the profile or build-log to give the accounts team a broader picture: a workstream that did not come from this session's transcript is invented content, and it reads as verified to anyone reading the post.
+**Only include workstreams mentioned in this WIP's transcript.** The Slack post is confined to what was said in the session, the same grounding rule as the notes. Do not pull in other active workstreams from the profile or master record to give the accounts team a broader picture: a workstream that did not come from this session's transcript is invented content, and it reads as verified to anyone reading the post.
 
 **The workstream name is a deliberate exception to the PROSE_RULES "do not label an item before naming it" rule**, and the exception is named in `.claude/PROSE_RULES.md` so it does not get re-derived as a fault. The name carries information the sentence needs a moment to surface: which track this is. It is not padding in front of a subject.
 
-The streamlining rules still apply: only what changes the work or the account, nothing entailed by another line, and no line repeating what the Status reason already said.
+The streamlining rules still apply: only what changes the work or the account, nothing entailed by another line, and no line repeating what the Status reason already said. The whole-post no-duplication rule in the granularity section covers everything else: the test for any drafted line is whether a line in the other layer already says it.
 
 ##### What the post drops from the notes
 
@@ -311,7 +314,7 @@ Engagement, Assist Hours (below threshold) and Technical Notes do not appear on 
 
 **Any hours number that reaches the Slack post comes from the account's Salesforce export grouped by Milestone.** Never the calendar-derived hours ledger, and never the calendar month.
 
-**Both easy answers are wrong, and they compound.** On GYG on 19 August 2026 the ledger read **13.25h** and a calendar-August view read the same, while the actual milestone stood at **21.50h of 28h**. Two independent errors: Month 21 opened on **2 August** rather than the 1st, so a calendar view starts in the wrong place, and **8.00h of the milestone was a Configuration Specialist's work that the calendar never saw**, because the ledger is built from the consultant's own diary. A WIP processed that morning would have posted a confident capacity line that was 37% light, on an account where the accounts team is already discussing a paid uplift.
+**Both easy answers are wrong, and they compound.** On one account the ledger read **13.25h** and a calendar-month view read the same, while the actual milestone stood at **21.50h of 28h**. Two independent errors: the milestone had opened mid-month rather than on the 1st, so a calendar view starts in the wrong place, and **8.00h of the milestone was a Configuration Specialist's work that the calendar never saw**, because the ledger is built from the consultant's own diary. A WIP processed that morning would have posted a confident capacity line that was 37% light, on an account where the accounts team was already discussing a paid uplift.
 
 **Quote the export's as-at date alongside the figure.** An export is a snapshot and the most recent week is usually missing from it, which is the week that decides whether the month is tight. A figure without its date reads as current no matter how old it is.
 
@@ -325,7 +328,7 @@ Engagement, Assist Hours (below threshold) and Technical Notes do not appear on 
 - No vague statements like "making progress" or "we discussed"
 - Australian English spelling
 - Main post: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
-- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
+- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Highlighted workstreams come first (bare Status: the highlight told the story), then non-highlighted full blocks (Status with one or two context lines, since the thread is their only Slack coverage); both carry Risks/blockers/dependencies and Next Steps. Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]`, with the detail as one bullet underneath). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
 - Next Steps on the main post carries Zendesk-side actions only (yours and other Zendesk owners'), owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
 
@@ -350,11 +353,11 @@ Action items live in **one place only, the Next Steps section of the meeting not
 - It relates to Zendesk configuration, troubleshooting, delivery or consulting work on this account
 - It came out of this meeting, not a standing habit
 
-**The three tests to apply before writing one, all set 5 August 2026 on the Cotality WIP:**
+**The three tests to apply before writing one:**
 
-- **The distinct-work test.** If the item is a step *inside* another item, or the planning meeting *for* another item, it is not a second action. Write the piece of work, not the calendar slot in which it gets discussed. The failure: "Recreate the Valuations AU flows in the sandbox" (Lexie) and "Set the game plan and structure for the sandbox rebuild" (Lexie and Paul, at their existing catch-up) were logged as two items, and the second is how the first gets started.
+- **The distinct-work test.** If the item is a step *inside* another item, or the planning meeting *for* another item, it is not a second action. Write the piece of work, not the calendar slot in which it gets discussed. The failure: "Recreate the [feature] flows in the sandbox" ([Consultant]) and "Set the game plan and structure for the sandbox rebuild" ([Consultant] and [Client], at their existing catch-up) were logged as two items, and the second is how the first gets started.
 - **The no-invented-dates test.** Only write a due date the transcript actually gives, or one that follows unavoidably from a stated event ("before the 25 August webinar"). If nobody said when, leave the field off entirely. Do **not** write `Due: TBD` and do **not** derive a date from a meeting in the diary. A date nobody committed to reads as a commitment once it is in the profile and the daily brief.
-- **The account-work test.** It has to be work on the account. Courtesy items, admin between Zendesk people, and things someone asked for in passing are not action items, even when a person genuinely asked. The failure: "Send Rhys a link to the Showcase recording" was logged from Rhys asking "someone please send me a link", which is not Assist delivery work and does not belong in the notes at all.
+- **The account-work test.** It has to be work on the account. Courtesy items, admin between Zendesk people, and things someone asked for in passing are not action items, even when a person genuinely asked. The failure: "Send [Colleague] a link to the recording" was logged from [Colleague] asking "someone please send me a link", which is not Assist delivery work and does not belong in the notes at all.
 
 **Don't include:**
 - Generic "follow up next week" items
@@ -374,7 +377,7 @@ Format each one in the notes as:
 
 Present all three outputs as **normal prose, headings and bullets**. Do NOT wrap them in code blocks or box-drawing characters. Code blocks do not wrap in the terminal, so every line runs off the right edge behind a horizontal scrollbar, and something the user has to drag sideways to read cannot be signed off.
 
-**Never show the webhook field names** (`title`, `date`, `attendees`, `status`, `highlights`, `next_steps`, `timeline`). Those exist only because the Slack Workflow Builder webhook needs them as JSON keys in Step 7. They are internal plumbing. Show the Slack update the way it will **read when posted**, with real headings, not the payload structure. Showing the field names with their values in code blocks is the specific failure mode to avoid: it happened on the Cotality WIP of 29 July 2026 and was unreadable.
+**Never show the webhook field names** (`title`, `date`, `attendees`, `status`, `highlights`, `next_steps`, `timeline`). Those exist only because the Slack Workflow Builder webhook needs them as JSON keys in Step 7. They are internal plumbing. Show the Slack update the way it will **read when posted**, with real headings, not the payload structure. Showing the field names with their values in code blocks is the specific failure mode to avoid: it happened on a real WIP and was unreadable.
 
 Layout:
 
@@ -435,7 +438,7 @@ Replace with: `_Last major profile update: [new date] (WIP [meeting-date])`
 
 Keep previous as: `_Previous update: [old date]`
 
-**This line is read by a machine, so it is not decoration.** The daily brief's Step 2c decides whether the account is flagged stale by reading this one line, so a hand-written `_Updated [date]_` note added above it without moving this date makes the brief report the account staler than it is. ZM read a day stale for five days that way, found 4 August 2026. **Whenever a stamp is added to the footer, this line moves too.** `python3 .claude/scripts/check_profile_dates.py` verifies it across all seven profiles and is check 8 of `drax-health`.
+**This line is read by a machine, so it is not decoration.** The daily brief's Step 2c decides whether the account is flagged stale by reading this one line, so a hand-written `_Updated [date]_` note added above it without moving this date makes the brief report the account staler than it is. One account read a day stale for five days that way. **Whenever a stamp is added to the footer, this line moves too.** `python3 .claude/scripts/check_profile_dates.py` verifies it across all seven profiles and is check 8 of `drax-health`.
 
 #### B. Add to Section 10: Recent Activity
 
@@ -476,7 +479,7 @@ Find: `## 11. Next Actions & Follow-ups`
 - **Someone else's work** stays in Section 11 as a `Watch:` row carrying a date. It does **not** become a `Waiting on:` line and it does **not** leave the section.
 - **Pure awareness**, meaning nothing is owed by anyone and no work of the user's is attached, is not a checkbox at all. It goes under `**Parked and low priority**:` as a plain bullet, or as a dated Watch bullet in the `## Assist Engagement` section (step D below).
 
-**⚠️ The first of those two bullets reverses the design of 8 August 2026, on the user's call of 19 August.** The old rule sent every non-user item out of Section 11 into a `Waiting on:` line. It was written up in `agent-roadmap.md` and it was not implemented. **The reason it was reversed is that a `Waiting on:` line carries no date, so it never ages and nothing ever raises it.** That is precisely how four GYG rows sat under a heading reading `IMMEDIATE (This Week)` from 30 July to 18 August without being noticed. A `Watch:` row with a date is read by `harvest_tasks.py`, ages like any other row, and gets reframed into an ask the user owns. Do not reinstate the old rule from the roadmap file.
+**⚠️ The first of those two bullets reverses the design of 8 August 2026, on the user's call of 19 August.** The old rule sent every non-user item out of Section 11 into a `Waiting on:` line. It was written up in `agent-roadmap.md` and it was not implemented. **The reason it was reversed is that a `Waiting on:` line carries no date, so it never ages and nothing ever raises it.** That is precisely how four ABC rows sat under a heading reading `IMMEDIATE (This Week)` from 30 July to 18 August without being noticed. A `Watch:` row with a date is read by `harvest_tasks.py`, ages like any other row, and gets reframed into an ask the user owns. Do not reinstate the old rule from the roadmap file.
 
 **Why this rule exists.** Measured on 8 August 2026, **24 of 97 open rows named someone other than the user**, so they were checkboxes with no way to close: they cannot be ticked, they never age out, and they make the section longer without making it more useful. Every one of them was recording something real, which is why they go somewhere rather than being dropped.
 
@@ -512,7 +515,7 @@ So: **insert a new row under the source block for this WIP**, creating that bloc
 
 **Never create a time-based heading, and never create a status or initiative grouping.** The original design called for status headings above initiative groups with Ad hoc last; that shape was **not built and is not what to write** (the user's call, 19 August 2026, taken because initiative names were to be realigned to the Asana board later and the board's state is unknown). Source blocks are the live shape on all four accounts.
 
-**Correcting two lines that were true when written and are not now**: GYG was restructured on 19 August 2026, which is where the merged `Parked and low priority` heading came from, and it replaced `SHORT-TERM (Next 2 Weeks)`, `ON HOLD` and `FYI / watch`. Zip, Cotality and PacBlue have had the row-level pass (prefixes, review dates, ISO dates) but not a heading merge, because none of them carried a time-based heading in the first place, verified by grep on 19 August. So there is no old-shape branch left to match: write source blocks everywhere.
+**For new adopters**: if your existing profiles use time-based headings (`IMMEDIATE (This Week)`, `SHORT-TERM (Next 2 Weeks)`, `ON HOLD`), do a one-time pass to merge them into source blocks. Source blocks are the live shape and the only one this skill writes.
 
 (Use middot `·` as the separator, not hyphens.)
 
@@ -616,17 +619,34 @@ Then check the profile does not now restate what the master record holds, and tr
 
 Confirm one of: "✅ Project record updated: [filename]" or "No tracked project touched this WIP".
 
+#### G. Refresh the dashboard markers (top of the profile)
+
+The seven labelled lines just under the Assist Health line: **Live now:**, **Emerging:**, **Top risk:**, **Renewal:**, **Entitlements:**, **Zendesk team:**, **Key contacts:**. They are machine-read by `gather_dashboard.py` for the portfolio dashboard, so the shape is fixed: `**Label:** content · _as at D Month YYYY_`. **Top risk is the one exception, set 12 October 2026**: a bullet block, `**Top risk:**` alone on its line, then up to three `- ` bullets (one fact each), then `· _as at D Month YYYY_` on its own line. **What earns a bullet (set 19 November 2026)**: each bullet is one risk, written as a condition plus what goes wrong if nothing changes. Two bullets that cannot move independently are one bullet, and evidence or a conclusion drawn from evidence folds into the risk it belongs to rather than taking its own line. Workstream status (a path chosen, a fix in flight, a session due) is not a risk: it belongs in Live now or the prose, and where it is the mitigation for a listed risk it is named inside that risk's bullet. A fourth live risk does not lengthen the block; the overflow lives in the profile prose and the monthly health note, and forcing the choice is the point of the cap. The marker is the machine handle; the prose sections stay the human version. Run this in the same pass as the rest of Step 6, or the markers go stale while the prose moves on.
+
+- **Move the as-at date on six of the seven, every WIP.** Live now, Emerging, Top risk, Renewal, Zendesk team and Key contacts: a WIP is a fresh read of the account, so all six are known-true as at the meeting date. **Entitlements is the exception**: its as-at moves only when the entitlements were actually re-confirmed this WIP (a Salesforce panel read, or entitlement news heard in the session); a WIP does not re-read the panel, so the stamp usually stays and the confirmed date inside the line is the evidence. Date format `D Month YYYY`, no leading zero (e.g. `14 October 2026`).
+- **Change content only where the WIP changed it.** Live now follows the notes' Active Workstreams. Emerging follows work the account will pick up: heard this WIP as queued, agreed for later, or parked with a restart expected. Top risk comes from the Engagement rating and its watch-items. Renewal from anything heard about the term. Entitlements only when entitlements actually changed (a renewal landing, a purchase, a panel re-read); the Section 4 table stays the detail. Zendesk team and Key contacts from attendee and named-person changes. Where nothing moved, the content stays and only the date moves. Never invent a change to fill a marker.
+- **Live now and Emerging are semicolon-separated segments, a few words each**, one per workstream. Live now holds the active work; Emerging holds the queued work. A segment moves between them when work starts (Emerging to Live now) or parks (Live now to Emerging); a segment leaves both only when the workstream closes or moves to watch. **Watch items never sit in either marker**: watch is owned by others and lives in the task rows and the Watch bullets. Where the workstream has an Asana card, the segment carries its tag, e.g. `[Asana XYZID-14]`, in whichever marker holds it. This tag is what the dashboard matches to the board, so it matters more than the wording. Carry across tags already in the profile; Step 8 adds the tag for any card created this WIP.
+- **Emerging is judgement, not Asana status** (set 9 October 2026). The question is whether the account will pick the work up, not what column its card sits in, and the user can move any line at the WIP itself. Goal phrase per segment, dated by the marker's as-at. Cap at about six segments; past that the overflow lives in Section 5 rather than the marker.
+- **Live now and Emerging segments stay short: a few words, about 120 characters at most** (set 19 November 2026, after a marker audit found drifted segments at 177 to 434 characters where the rule said "a few words"). A segment running long is carrying narrative that belongs in the profile prose or Section 5. If the segment cannot say the workstream in a few words, the words are the problem, not the cap.
+- **Renewal is the Assist term only: end date and term length, nothing else** (tightened 19 November 2026). E.g. `30 Oct 2027 · 2-year term`. Every other fact about the renewal (pricing conversations, ramp mechanics, alignment stories, history) lives in the profile prose, never in the marker. The dates and the term length come from the Salesforce Assist Core project's start and end dates. Where the account's own Zendesk subscription (the Suite) renews on a different date to the Assist term, append one segment, e.g. `· Suite renews Jun 2028`, sourced from the account team (Salesforce's Zuora subscriptions carry no end date on the active record, so SF cannot supply it); where the dates match or the Suite date is unknown, append nothing, so the column never duplicates. A ramped Assist contract is the one legitimate two-date case: `Ramped term to 20 Jun 2027 · full renewal 19 Jun 2028`, both Assist dates.
+- **Key contacts is name, role, at most one short note per entry** (set 19 November 2026). Open confirm-questions stay (they are live state). History and detail about a contact live in the contacts sections, not the marker.
+- **The Assist Health line carries the rating plus at most a one-sentence reason in the bracket** (set 19 November 2026). The rating history and the reasoning behind a change live in `Health Notes/YYYY-QN.md`, linked from the profile; the bracket never lengthens to carry it. One sentence is the ceiling, not a target: a bare rating with no bracket is correct where no reason is needed.
+- **Entitlements is one compact line plus its confirmation date** (set 9 October 2026). Empty means unknown, not available, same as the Section 4 table.
+- **Reconcile before saving.** Whatever the Engagement section, Section 5, Section 4 and the contacts sections now say, the markers agree with. A marker contradicting the prose under it is worse than a stale one, because the dashboard shows the marker.
+
+Confirm: "✅ Dashboard markers refreshed: six dated [meeting-date], Entitlements dated [its confirmation date]"
+
 ### Step 7: Post to Slack
 
-Post the **main post** using the locked helper script (it only ever sends to #lexie-assistant) in **`--fields` mode**. The **thread reply is not auto-posted**: the webhook returns no message timestamp, so it cannot thread. instead, show the thread content to the user at Step 4 and again here for their to paste manually once the main post lands.
+Post the **main post** using the locked helper script (it only ever sends to [YOUR_CHANNEL]) in **`--fields` mode**. The **thread reply is not auto-posted**: the webhook returns no message timestamp, so it cannot thread. instead, show the thread content to the user at Step 4 and again here for their to paste manually once the main post lands.
 ```bash
-/Users/alexis.smith/.claude/scripts/post-to-slack.sh --fields '{
+<DRIVE>/.claude/scripts/post-to-slack.sh --fields '{
   "date": "24 September 2026",
-  "attendees": "•  Pacific Blue Energy: Brian\n•  Zendesk: Lexie",
-  "status": "🟡\nThe bot migration needs to be completed by December with no build started and no decision-maker, while Brian is at capacity through October 1.",
-  "highlights": "•  Chatbot business hours fix cloned to production, one broken link to fix before publish\n•  AI agent migration needs to be completed by December, covering all bots (Brian, Millie, Flora)\n•  ...",
-  "next_steps": "•  Lexie:\n    ◦  Finish the account review and present findings at a future WIP\n    ◦  ...",
-  "timeline": "•  1 October 2026 — KB article restructuring and chatbot changes go-live target\n•  December 2026 — Flow builder deprecation cutoff"
+  "attendees": "•  [Client org]: [First name]\n•  Zendesk: [Your name]",
+  "status": "🟡\n[One-line reason starting with a capital letter.]",
+  "highlights": "•  [Key point]\n•  [Key point]",
+  "next_steps": "•  [Your name]:\n    ◦  [Action]\n    ◦  ...",
+  "timeline": "•  [Date] — [what happens]"
 }'
 ```
 
@@ -639,13 +659,13 @@ Post the **main post** using the locked helper script (it only ever sends to #le
 - Use `•  ` (Unicode bullet + two spaces) with `\n` between items in `highlights`, `next_steps` and `timeline`. Group `next_steps` by owner with `◦  ` sub-bullets.
 - Escape single quotes/double quotes properly in the JSON argument.
 
-After posting the main post, confirm: "✅ Main post sent to #lexie-assistant"
+After posting the main post, confirm: "✅ Main post sent to [YOUR_CHANNEL]"
 
 **Then present the thread reply for manual pasting.** Print the thread content (the numbered workstream blocks with Goal/Status/Risks/Next Steps sub-bullets) and tell the user to paste it as a reply in the thread of the post that just landed. The thread content is already in the meeting notes file, so it is recoverable if they pastes later.
 
 ### Step 8: Create Asana Cards
 
-**Only run this step where the account is mapped in `~/.claude/asana-config.json` under `projects`.** Currently wired: COT (label `COT`), ZM (`ZM`), PBE (`PBE`) and the five GYG instance boards (labels `GYG-GE`, `GYG-RS`, `GYG-PX`, `GYG-Payroll`, `GYG-PS`). For GYG, pick the label from which instance the WIP covers, since GYG WIPs are per instance. Where the account is not mapped (currently AMY), skip this step entirely and leave the manual Asana pointer in Step 9.
+**Only run this step where the account is mapped in `~/.claude/asana-config.json` under `projects`.** The wired list moves with the portfolio, so check the config file rather than trusting any list written here. For ABC, pick the label from which instance the WIP covers, since ABC WIPs are per instance. Where the account is not mapped, skip this step entirely and leave the manual Asana pointer in Step 9.
 
 **Guardrail: never delete an Asana card.** The script has no delete command. Do not call the Asana DELETE endpoint by any means (inline Python, curl, or otherwise) without the user's explicit permission. Deletion is irreversible in Asana and the board is client-facing. If a card was created in error, leave it and tell the user.
 
@@ -653,7 +673,7 @@ After posting the main post, confirm: "✅ Main post sent to #lexie-assistant"
 ```
 python3 .claude/scripts/asana_create.py list <CODE>
 ```
-This prints every card on the board with its item ID (e.g. COTID-14), GID and name. The item ID is the stable cross-system reference. Do not match on card name alone, because a renamed card silently stops matching.
+This prints every card on the board with its item ID (e.g. XYZID-14), GID and name. The item ID is the stable cross-system reference. Do not match on card name alone, because a renamed card silently stops matching.
 
 **Filter to Assist deliverables only.** From the action items in the notes, the only candidates for Asana are the user's own Assist delivery work: configuration, research, build and testing that the user owes. Customer-side Zendesk work (the customer's bot fixes, marketing's KB work, anything the customer owns) does not become a card or comment, even when it is hands-on Zendesk config. Comms and admin (send an email, send or accept an invite, follow-ups, scheduling, timecard approvals) never become cards either. Customer-side and comms items stay in the notes. Set 24 September 2026: the board tracks Assist's deliverables, not the customer's side of the work.
 
@@ -670,9 +690,9 @@ This prints every card on the board with its item ID (e.g. COTID-14), GID and na
 ```
 Proposed Asana actions for <CODE>:
 
-  1. [NEW CARD]  "QA Scorecard Translation"  (would get next COTID)
-  2. [COMMENT]   COTID-14  "COT Flowbuilder Answers Migration"  ← "Build the Valuations parity skeletons · Lexie · due 26 Sep"
-  3. [SKIP]      "Confirm the next QA session with Paul C"  (next step of COTID-15 QA implementation, card already covers it)
+  1. [NEW CARD]  "QA Scorecard Translation"  (would get next XYZID)
+  2. [COMMENT]   [CODE]ID-14  "[Account] initiative name"  ← "Build the [feature] in sandbox · [Consultant] · due 26 Sep"
+  3. [SKIP]      "Confirm the next QA session with Priya C"  (next step of XYZID-15 QA implementation, card already covers it)
 
 Approve, edit, or skip?
 ```
@@ -685,15 +705,25 @@ python3 .claude/scripts/asana_create.py create <CODE> --name "Initiative name" -
 ```
 The script auto-assigns the next item ID and sets Status to New Request. For each comment:
 ```
-python3 .claude/scripts/asana_create.py comment <CODE> --item-id COTID-14 --text "DD MMM YYYY | WIP Entry: Action item text · Owner · Due date"
+python3 .claude/scripts/asana_create.py comment <CODE> --item-id XYZID-14 --text $'DD MMM YYYY | WIP\n•  Action item text · Owner · Due date'
 ```
 
-**Comment format (set 18 September 2026).** Every comment from this step is prefixed with `DD MMM YYYY | WIP Entry: ` (e.g. `18 Sep 2026 | WIP Entry: ...`). The script posts `--text` verbatim with no prefix, so the prefix is included in the text passed, not built into the script. Where the entry has more than one distinct point, write it as a bulleted list under the prefix header, one point per line, using `•  ` (Unicode bullet + two spaces) with `\n` between items. A single-point entry stays as one line. Example of a multi-point comment:
+**Comment format (set 18 September 2026, prefix standardised 10 November 2026).** Every board comment carries a dated source header, `DD MMM YYYY | <Source>`, on its own line, then the bullets. This step's source is always `WIP`, so the header reads `10 Nov 2026 | WIP`; a comment that comes from an email or any other flow uses that source instead, e.g. `10 Nov 2026 | Email`. This replaces the earlier `WIP Entry:` prefix; existing comments on the boards predate the change and are not rewritten. The script posts `--text` verbatim with no prefix, so the prefix is included in the text passed, not built into the script. **The script also passes `--text` verbatim, including `\n`: double-quoted shell arguments leave `\n` as literal backslash-n, which posts as one line. Quote the text with `$'...'` so `\n` becomes a real newline (set 30 September 2026, after a one-line comment landed on XYZID-14 and XYZID-15 and both had to be edited in place).** **An apostrophe in the text breaks `$'...'` quoting: the ` '"'"' ` splice ends the interpreted string, and every `\n` after the apostrophe stays literal backslash-n. On 10 November 2026 a PRAID-193 comment landed with the header on its own line and the three bullets as one line containing literal `\n`; it was edited in place via the stories API. Avoid the splice entirely: write the comment text without apostrophes, or post via a Python heredoc where shell quoting does not apply.** Write every entry as a bulleted list under the prefix header, one point per line, using `•  ` (Unicode bullet + two spaces) with `\n` between items, including a single-point entry (set 30 September 2026: one full-line entry reads as a wall of text; a single point becomes one bullet). Example of a multi-point comment:
 ```
-python3 .claude/scripts/asana_create.py comment <CODE> --item-id GYGID-19 --text "18 Sep 2026 | WIP Entry:\n•  Implement auto-assign-to-person and Workday-first trigger priority · Lexie\n•  Assignment mapping: Workday to Jaz, iChris to Paul, Tanda to Lucy, integration to Thomas\n•  Open test: ticket naming both Workday and Tanda to confirm the second trigger does not fire"
+python3 .claude/scripts/asana_create.py comment <CODE> --item-id [CODE]ID-[N] --text $'18 Sep 2026 | WIP\n•  [Action item] · [Owner]\n•  [Detail point]\n•  Open test: [what needs verifying]'
 ```
 
 **Report what landed.** After executing, list each card created (item ID, name, URL) and each comment added (item ID, card name). If nothing was eligible or the user skipped the step, say so in one line.
+
+**Write the card tags back into the profile.** One more small edit to the profile file after executing. It is expected: Step 6 ran before the cards existed.
+
+- **New card:** the workstream's Live now or Emerging segment (whichever holds the work) gains `[Asana <ITEMID>]`, and its Section 5 heading gains ` — Asana: <ITEMID> (<board label>)` at the end (e.g. `### QA Scorecard Translation — Asana: XYZID-14 (XYZ board)`). The marker tag is the one the dashboard matches on; the heading tag is the human cross-reference.
+- **Comment on an existing card:** both tags should already be there from when the card was created. Check both places and add where missing.
+- Where the card's workstream has no marker segment yet, add the segment in the same edit, per the format in Step 6-G: Live now for work starting now, Emerging for work queued.
+
+**Top risk checkpoint (set 12 November 2026; question widened 19 November 2026).** Runs in every WIP where the profile was updated, including accounts not mapped in Asana where the card work above is skipped. After the profile update, show the user the account's current Top risk block verbatim and ask one question covering three moves: does the order hold, does anything need merging, does anything need dropping? New risks already land at the top of the block under the insert-at-top rule (account-level: a blocker folds regardless of who owns the fix, and AI-delivery ownership rules do not gate the fold), so the checkpoint is about the bullets underneath: whether the previous top risk is still the top risk after what this WIP covered, whether the WIP's news made two bullets the same risk, and whether a listed risk resolved. A risk closes only on evidence, a named confirmation heard in the session or read in a processed channel summary, never on the channel going quiet; when one closes, note the removal in the profile's update line so the trail exists the same way additions do. On the user's answer, merge, drop or reorder in the same turn, advancing the block's as-at date and noting the call. A "holds" answer leaves the block untouched. The skill never merges, drops or reorders a bullet on its own initiative; only the user's say-so or a processed WIP moves an existing bullet.
+
+**Placeholder procedure (set 9 October 2026; the user's explicit say-so only, never auto, the Step 8 approval firewall intact).** After an internal session flags upcoming work ("add a placeholder for X on Y"), the sequence is: create a Backlog card on the account's board with `asana_create.py`, customer-visible goal-shaped wording; add the segment with its card ID to the Emerging marker; add the Section 5 heading cross-reference; rebuild the dashboard (`gather_dashboard.py` then `render_dashboard.py`). Not run inside a WIP unless the WIP itself flagged the upcoming work and the user approved it as part of the Step 8 plan.
 
 ### Step 9: Display Manual Steps
 
@@ -708,7 +738,7 @@ Show:
    • Profile: [path/to/profile.md]
    • Interest map: [updated / unchanged this WIP]
 
-✅ Main post sent to: #lexie-assistant
+✅ Main post sent to: [YOUR_CHANNEL]
 
 📋 Next Manual Steps:
 
@@ -755,9 +785,12 @@ Before showing outputs for approval, verify:
 - ✅ **A one-off process decision (cadence change, meeting-format agreement) is not presented as a workstream.** it goes in Timeline
 - ✅ **Thread splits into ⚙️ Active Workstreams, 🔹 Also discussed and 🧭 Emerging Work.** Numbering runs 1-N across Active, then Also discussed, then resets to 1 for Emerging. Active workstreams carry no Goal; Emerging workstreams carry Goal (to establish the new track). Also-discussed carries one-liners only (name, category, one-line detail, optional context bullet)
 - ✅ **Full block vs Also-discussed one-liner decided by rich context, not headcount.** A workstream earns a full block when the session gave it a decision, a substantive risk/blocker, or an active build with a concrete next step. A workstream that got only a status ping, a quick mention, or a waiting state drops to a one-liner under 🔹 Also discussed
-- ✅ **Status leads with a category word** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog) sitting alone on the Status line, then detail as sub-bullets underneath. The category word and the first detail sentence are not on the same line
+- ✅ **Status leads with a category word** (New, Planning, In Progress, On Hold, Cancelled, Completed, Backlog) sitting alone on the Status line. Where the workstream earned a main-post highlight, no detail sits under the word; where it did not, one or two context lines (a third only for three separate outcomes). The category word and a detail sentence are never on the same line
+- ✅ **Thread orders highlighted workstreams first**, in main-post highlight order, then non-highlighted full blocks, then 🔹 Also discussed, then 🧭 Emerging Work (set 19 November 2026, replacing Assist-led-first in the thread)
+- ✅ **No duplication anywhere in the post.** A highlight never restates a Next Steps line, a thread Status or Risks line never repeats a highlight, and nothing repeats the Status reason. Test for any drafted line: does a line in the other layer already say this?
+- ✅ **Highlights are complete sentences** a reader outside the session can follow, no build mechanics. Any configuration detail cut from the post sits in Technical Notes (routed, not dropped)
 - ✅ **Risks only where substantive.** Omit the Risks section for minor points that don't genuinely gate the work
-- ✅ **Next Steps are concrete actions, not methodology.** Approach like "build in sandbox first" lives in Status, not Next Steps
+- ✅ **Next Steps are concrete actions, not methodology.** Approach like "build in sandbox first" lives in the notes (or a non-highlighted Status detail), not Next Steps
 - ✅ Emerging Work calls an upcoming workstream, not a task inside an existing track. Omitted where nothing new emerged
 - ✅ Nothing appears in both Active Workstreams and Emerging Work
 - ✅ No line is entailed by another line
@@ -766,12 +799,13 @@ Before showing outputs for approval, verify:
 - ✅ No placeholder text like "[TODO]" or "[Fill this in]"
 - ✅ Every action item in Next Steps has an owner, is distinct work rather than a step inside another item, and is account work rather than a courtesy
 - ✅ **Count the Next Steps items.** Two or three on a focused WIP, about five on a reset or kickoff. More than that means one owner's single piece of work has been split into its steps, or calendar admin has been logged as work
-- ✅ Technical Notes are bullets, appear in the meeting notes file only (never on the Slack post), and hold nothing that is standing Assist scope or delivery-model content already in the profile and CLAUDE.md
+- ✅ Technical Notes are bullets, appear in the meeting notes file only (never on the Slack post), hold nothing that is standing Assist scope or delivery-model content already in the profile and CLAUDE.md, and carry any configuration detail routed out of the Slack post for granularity
 - ✅ No action item carries a date the transcript did not give. No `Due: TBD`
 - ✅ The action items appear once only, in the notes. Not restated at the approval step or in the manual steps
+- ✅ **Six of the seven dashboard markers carry the WIP meeting date** (Entitlements keeps its own confirmation date), and every Live now or Emerging segment that had an Asana tag still has it (plus a tag for any card created this WIP, per Step 8)
 - ✅ Nothing in the Slack post names a colleague's error, quotes them back, or reads as a public correction
 - ✅ **Main post carries**: Status marker + reason, WIP Highlights, Next Steps (yours only), Timeline. No Engagement, no Emerging Work, no Technical Notes on the post.
-- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Active workstreams get full blocks (Status, Risks/blockers/dependencies, Next Steps); Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]. [one-line detail]`, with a bullet underneath for any extra context). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
+- Thread: split into ⚙️ Active Workstreams and 🔹 Also discussed. Highlighted workstreams come first (bare Status: the highlight told the story), then non-highlighted full blocks (Status with one or two context lines, since the thread is their only Slack coverage); both carry Risks/blockers/dependencies and Next Steps. Emerging workstreams get full blocks plus Goal. Also-discussed gets one-liners (`N. [Name] — [category]`, with the detail as one bullet underneath). Numbering runs 1-N across Active, then 🔹 Also discussed, then 🧭 Emerging Work.
 - Next Steps on the main post carries Zendesk-side actions only (yours and other Zendesk owners'), owner-first. The thread carries customer-side actions under each workstream's Next Steps.
 - No `health`, `key_items`, `focus`, `overview`, `watch_items`, `engagement`, `account_outlook`, `active_workstreams`, `emerging_work`, `assist_hours`, `next_actions` fields. All have been retired from the post shape.
 - ✅ **Assist Hours figure comes from the Salesforce export grouped by Milestone**, never the calendar ledger. As-at date quoted. Where no export, pressure named and no figure quoted
@@ -781,17 +815,17 @@ Before showing outputs for approval, verify:
 ## Example Invocations
 
 ```
-User: "Process TIC WIP"
-You: [Find latest TIC transcript, process it]
+User: "Process DEF WIP"
+You: [Find latest DEF transcript, process it]
 
-User: "/process-wip TIC"
-You: [Find latest TIC transcript, process it]
+User: "/process-wip DEF"
+You: [Find latest DEF transcript, process it]
 
-User: "Process The Iconic WIP from July 9"
-You: [Find TIC transcript from 2026-07-09, process it]
+User: "Process [Client] WIP from July 9"
+You: [Find [CODE] transcript from 2026-07-09, process it]
 
-User: "/process-wip AG 2026-07-08"
-You: [Find Accent Group transcript from that date, process it]
+User: "/process-wip [CODE] 2026-07-08"
+You: [Find transcript from that date, process it]
 ```
 
 ## Cost

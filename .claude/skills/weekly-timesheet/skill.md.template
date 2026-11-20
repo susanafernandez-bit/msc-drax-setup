@@ -36,12 +36,14 @@ For each calendar event, determine:
 - **Admin (2026)**: Events with "A | " prefix (email/Slack updates, project admin, timesheets, Certinia review)
 - **Internal Meetings (2026)**: Events with "IM | " or internal Zendesk meetings (standups, team syncs, town halls, AMAs)
 - **Training (2026)**: Events with "T | " prefix (Seismic assignments, enablement sessions, office hours)
+- **Internal Projects (2026)**: Events with "IP | " prefix (internal project work, non-billable)
+- **Travel (Customer) (2026)**: Events with "TR | " prefix (travel time, non-billable). Distinct from "T | " Training. Label it to match your Certinia travel project exactly (the shipped example is `Travel (Customer) (2026)`)
 - **Client - [Account Name] (2026)**: Events with "C | " prefix, OR an account name in the title with NO non-billable prefix
 - **Expert Access**: Events with an "EAC | " prefix. Billable client time, its own project, **never folded into a Client row**. See the Expert Access block under the mapping table below
 
-> **Critical:** if an event has a "T |", "A |", "IM |" or "P |" prefix, it belongs to that category **even when a client name is in the title**. Example: `T | [CODE] OCR` (session with a colleague) is **Training**, not a [CODE] billable client entry. `IM | [Client] Account Sync` is Internal, not [Client]. Only treat the account name as billable when there is no non-billable prefix in front of it.
+> **Critical:** if an event has a "T |", "A |", "IM |", "IP |", "TR |" or "P |" prefix, it belongs to that category **even when a client name is in the title**. Example: `T | [CODE] OCR` (session with a colleague) is **Training**, not a [CODE] billable client entry. `IM | [Client] Account Sync` is Internal, not [Client]. `IP | [Client] Workflow Build` is an Internal Project, not [Client]. `TR | Travel to...` is Travel, not Training. Only treat the account name as billable when there is no non-billable prefix in front of it.
 
-> **⚠️ Only those four prefixes, in that exact `X | ` form, beat an account name. A category-sounding word anywhere else in the title does NOT.** `[Internal]`, `[INTERNAL]`, "Internal", "Sync", "Team" and anything in square brackets are just words in a title. They do not make an event non-billable. **Internal Zendesk meetings that name the account ARE billable**, because a sync with the account team (CSM, AE, TAM) about that client is client work, and you did not write that title and does not control it. Examples that DO bill: `[Internal] Bi-weekly [Client] AU/NZ Account Team Sync` → **[Client]**, `[INTERNAL] [Client] Account Sync` → **[Client]**, `[CODE] | Internal Sync` → **[CODE]**, `a colleague/you - [CODE] Alignment` → **[CODE]**. Only you's own `IM |` prefix marks a meeting non-billable, because that is a title she chose. **Organiser is irrelevant** — an account-named meeting counts the same whether you booked it or the CSM did. `EAC |` is a fifth prefix in that same `X | ` form, but it is billable rather than a non-billable category, so it never competes with an account name: it identifies the client from the code after the pipe, exactly as `C |` does.
+> **⚠️ Only those six prefixes, in that exact `X | ` form, beat an account name. A category-sounding word anywhere else in the title does NOT.** `[Internal]`, `[INTERNAL]`, "Internal", "Sync", "Team" and anything in square brackets are just words in a title. They do not make an event non-billable. **Internal Zendesk meetings that name the account ARE billable**, because a sync with the account team (CSM, AE, TAM) about that client is client work, and you did not write that title and does not control it. Examples that DO bill: `[Internal] Bi-weekly [Client] AU/NZ Account Team Sync` → **[Client]**, `[INTERNAL] [Client] Account Sync` → **[Client]**, `[CODE] | Internal Sync` → **[CODE]**, `a colleague/you - [CODE] Alignment` → **[CODE]**. Only you's own `IM |`, `IP |` and `TR |` prefixes mark a block non-billable, because those are titles she chose. **Organiser is irrelevant** — an account-named meeting counts the same whether you booked it or the CSM did. `EAC |` is a seventh prefix in that same `X | ` form, but it is billable rather than a non-billable category, so it never competes with an account name: it identifies the client from the code after the pipe, exactly as `C |` does.
 >
 > **This was a real bug (found 10 August 2026).** The 6 August `[Internal] Bi-weekly [Client] AU/NZ Account Team Sync` (0.5h) was filed as an Internal Meeting because the bracketed word was read as if it were a prefix, under-billing [Client]. This rule already existed, correctly worded, in `.claude/skills/hours-report/skill.md` and was simply missing from this file — so the monthly hours report was right on this case while the timesheet was wrong. **Two skills reading the same calendar must not hold different rules.** When a categorisation rule changes, check both.
 
@@ -70,7 +72,7 @@ Only the **timesheet category labels** belong in this file, since they are the r
 
 `active: false` in the config (currently [CODE] and [CODE]) means out of portfolio, so no row unless the week genuinely has hours on it.
 
-> **Expert Access (`EAC |`) time goes in the timesheet, and it does NOT go in a Client row.** Added 17 August 2026. Expert Access is a separate purchase with its own Salesforce project, so `EAC | [CODE] | Discovery session` is real chargeable time that belongs in the 37.5-hour week, but adding it to `Client - ...` would book it against that customer's Assist Core project and inflate the figure the 28-hour cap is read from. Accounts carrying `"kind": "eac"` in the config are the EAC ones.
+> **Expert Access (`EAC |`) time goes in the timesheet, and it does NOT go in a Client row.** Added 17 August 2026. Expert Access is a separate purchase with its own Salesforce project, so `EAC | [CODE] | Discovery session` is real chargeable time that belongs in the 37.5-hour week, but adding it to `Client - ...` would book it against that customer's Assist Core project and inflate the figure the package cap is read from. Accounts carrying `"kind": "eac"` in the config are the EAC ones.
 >
 > **[CODE]'s project is `[SF project name]`**, read off the timesheet project picker on 17 August 2026. Every EAC project is linked to every Assist consultant, so it is selectable without anyone being added to it. **The date in the name is the term start, not the engagement date**, so an August 2026 engagement books to a February 2026 project. [CODE] also has `[SF project name]` in the picker, which is a **separate AI Expert engagement and not you's** — do not book EAC time to it.
 >
@@ -96,7 +98,7 @@ Only the **timesheet category labels** belong in this file, since they are the r
 - Lunch breaks (🍱 emoji or "Pls Don't Book Here")
 - Out of office blocks
 - Personal time ("P | " prefix or "Kid Time")
-- **Invited meetings you didn't accept** — for any event with attendees where you're an invitee, exclude it unless your `responseStatus` is `accepted`. That means drop both `declined` AND `needsAction` (no response). An un-RSVP'd optional workshop counts as 0. **BUT this applies only to invited events** — your own self-created focus/work blocks (`C |`, `EAC |`, `A |`, `T |`, `IM |` prefixes, no attendees, `self:true` organiser) have no RSVP and are real worked time; always keep them.
+- **Invited meetings you didn't accept** — for any event with attendees where you're an invitee, exclude it unless your `responseStatus` is `accepted`. That means drop both `declined` AND `needsAction` (no response). An un-RSVP'd optional workshop counts as 0. **BUT this applies only to invited events** — your own self-created focus/work blocks (`C |`, `EAC |`, `A |`, `T |`, `IM |`, `IP |`, `TR |` prefixes, no attendees, `self:true` organiser) have no RSVP and are real worked time; always keep them.
 - **`tentative` ("maybe") is an exclusion, including on you's own events.** Any event where her `responseStatus` is `tentative` is excluded. This needs saying separately because the rule above only covers events she was *invited* to, and an organiser is normally kept automatically — so a "maybe" on a meeting she booked herself slips through both checks. you books meetings for other people to attend. Set 10 August 2026: the 6 August `C | [Client] x Zendesk WIPs` was organised by her, marked `tentative`, and she was not in it (it existed so a colleague could meet them), so it counts as 0. **A `tentative` event with a `C |` prefix and attendees is the signature of this case** — she set it up and did not attend. Flag it when reporting back rather than excluding it silently, in case she did attend.
 - Working location markers (event_type: "workingLocation")
 
@@ -144,15 +146,16 @@ Produce a **two-tab `.xlsx` workbook** (not a CSV). Use Python + `openpyxl`. The
 
 - Header row: `Project/Assignment`, then an interleaved day/detail pair per day (`MON DD/MM`, `MON DD/MM — Detail`, `TUE DD/MM`, `TUE DD/MM — Detail`, … `FRI DD/MM — Detail`), then `SUM` as the final column.
 - Hours cells are 2 decimal places (e.g. 2.00, 7.50).
-- **Each day's hours column sits immediately left of that day's detail column**, so a day can be copied out as one adjacent pair. This is deliberate (changed 31 July 2026 at you's request) — do NOT revert to grouping all day columns together with the details after SUM.
-- Each detail cell lists the entry descriptions (calendar titles, non-billable prefix stripped, `" |"` tidied to `" -"`) that make up that category's hours for that day, one per line. Empty cell if that category had no time that day.
-- Rows: always include Admin (2026), Internal Meetings (2026), Training (2026); include a client row (`Client - [Name] (2026)`) only if it has hours. Then a blank row, then `DAILY TOTALS` (numeric only — detail cells left empty).
+- **Each day's hours column sits immediately left of that day's detail column**, so a day can be copied out as one adjacent pair. This is deliberate (changed 31 July 2026 at the original author's request) — do NOT revert to grouping all day columns together with the details after SUM.
+- Each detail cell lists the entry descriptions (calendar titles, non-billable prefix stripped, `" |"` tidied to `" -"`) that make up that category's hours for that day, one per line. Empty cell if that category had no time that day. A repeated title is shown ONCE — never once per occurrence, never as "(x2)": the cell describes the day's work, and the per-occurrence detail lives in the Detailed tab.
+- **A day's detail cell for one category must stay under 255 characters.** The Certinia timecard notes are built from the Detailed tab's timeline, and when a day's joined titles run past 255, `certinia_timecard.py` falls back to that day's Summary detail cell rather than refusing the card, so the cell has to be short enough to carry the note. When the individual titles would run past 255, combine them into one descriptive line naming the workstream and its parts (a day of QA sessions and prep reads as one line such as "QA sessions and prep: Collections, CX, Financial Hardship, Lending; Scorecard mock up in PROD; post-session notes"). The rule is generic on purpose, so it needs no expiry when a stream wraps. The Detailed tab keeps the full line-by-line timeline either way.
+- Rows: always include Admin (2026), Internal Meetings (2026), Internal Projects (2026), Training (2026); include your travel row when the week has `TR |` travel blocks; include a client row (`Client - [Name] (2026)`) only if it has hours. Then a blank row, then `DAILY TOTALS` (numeric only — detail cells left empty).
 - Row SUM = sum of that row's day hours. DAILY TOTALS = column sums.
 
 **Tab 2 — "Detailed"** (the calendar backup — keep exactly as prior weeks):
 
 - Per weekday, in order: a bold day header (`Monday DD/MM`), a column header row (`Time`, `Duration (h)`, `Code`, `Client`, `Description`), then one row per resolved calendar entry (overlaps already resolved into a clean sequential timeline), then a `Day total:` row.
-- `Code` = the prefix letter (A / IM / T / C). `Client` = the client name for `C` rows, `-` otherwise. `Description` = cleaned title.
+- `Code` = the prefix letter (A / IM / IP / T / TR / C). `Client` = the client name for `C` rows, `-` otherwise. `Description` = cleaned title.
 - **Day total = the Summary tab's merged-block day total** (see the rounding note above), NOT the sum of the individual line durations. This is what makes the two tabs reconcile.
 - At the bottom: a `WEEKLY SUMMARY BY CATEGORY` block (`Category` / `Hours` rows + `TOTAL`).
 
@@ -163,13 +166,26 @@ Produce a **two-tab `.xlsx` workbook** (not a CSV). Use Python + `openpyxl`. The
 
 ### 6. Save the File
 
-Save to: `<your workspace root>/Claude | Admin/AVS | Timesheet Entries/Timesheet_[StartDate]-[EndDate].xlsx`
+Save to: `<your workspace root>/Claude | Admin/[YOUR_INITIALS] | Timesheet Entries/Timesheet_[StartDate]-[EndDate].xlsx`
 
 Format filename: `Timesheet_DDMmmYYYY-DDMmmYYYY.xlsx` (e.g. `Timesheet_19Jul2026-25Jul2026.xlsx`). Use the Monday and the Saturday of the week for the date span in the filename (matching prior files), even though only Mon–Fri render inside.
 
 Write **only the `.xlsx`** — do not also emit a CSV.
 
-### 7. Report Back
+### 7. Certinia Timecard Draft (preview, then write on approval)
+
+After the workbook is saved, offer the Certinia draft write. The script is `.claude/scripts/certinia_timecard.py`. It reads the workbook, resolves projects and milestones from Certinia at write time, and builds one card per project. It reads everything personal from the gitignored configs, never from itself: the Salesforce resource ID from `sf_contact_id` in `.claude/.consultant`, and the sf org alias, internal project names, non-account engagements and extra label aliases from the `certinia_timecard` section of `.claude/scripts/hours_ledger_config.json`. Both are wizard steps, so both are filled in before this skill runs.
+
+**The approval gate is absolute: nothing touches Certinia until the user says yes to the preview.**
+
+1. Run the preview: `python3 .claude/scripts/certinia_timecard.py --file <workbook path>`. Show the full preview output in chat: per project, the resolved Certinia project, milestone, hours per day, and the merged per-day notes.
+2. The user approves or corrects. A correction to hours or notes means fixing the calendar or the workbook and re-running the preview — never editing the script's output by hand.
+3. First run of a week: write one card first (`--write --only "<row label>"`, recommended: an internal project row), have the user compare it in Certinia against what they would have entered by hand, then write the rest (`--write`).
+4. Status written is always `Saved`. The user opens Certinia, eyeballs, and clicks Submit.
+
+The script refuses on its own: existing card Submitted/Approved, notes over 255 chars (never silently truncated), unresolvable project or milestone. Surface any flags from the preview output to the user before the write.
+
+### 8. Report Back
 
 Tell you:
 - Week range covered

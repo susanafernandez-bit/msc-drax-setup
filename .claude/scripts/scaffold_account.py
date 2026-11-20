@@ -9,7 +9,7 @@ need account context or judgement.
 Use --dry-run to see every action without writing anything. This is the
 way to test against a throwaway account first.
 
-Proven-on-PBE checklist: see memory 'adding-an-account-to-drax'. This
+Proven-on-QRS checklist: see memory 'adding-an-account-to-drax'. This
 script automates Phase 1 and the clean appends; the rest stay manual.
 """
 
@@ -27,7 +27,6 @@ BOB = ROOT / "Claude | BoB"
 SKILLS = CLAUDE_DIR / "skills"
 SCRIPTS = CLAUDE_DIR / "scripts"
 LEDGER_CONFIG = SCRIPTS / "hours_ledger_config.json"
-SUMMARY_TEMPLATE = SKILLS / "cotality-summary" / "SKILL.md"
 TEMPLATE_SKILL = SKILLS / "_template-account-summary" / "SKILL.md"
 CONSULTANT_ID = CLAUDE_DIR / ".consultant"
 
@@ -37,16 +36,19 @@ def read_consultant():
     if not CONSULTANT_ID.exists():
         return None, None
     text = CONSULTANT_ID.read_text()
+    # JSON since 12 Oct 2026; the old key=value line format is still parsed as a
+    # fallback so an adopter's older file keeps working.
     try:
         data = json.loads(text)
         return data.get("name"), data.get("full_name")
-    except (json.JSONDecodeError, ValueError):
-        data = {}
-        for line in text.splitlines():
-            if "=" in line:
-                k, v = line.split("=", 1)
-                data[k.strip()] = v.strip()
-        return data.get("name"), data.get("full_name")
+    except ValueError:
+        pass
+    data = {}
+    for line in text.splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            data[k.strip()] = v.strip()
+    return data.get("name"), data.get("full_name")
 
 
 def ask(prompt, default=None):
@@ -64,6 +66,16 @@ def confirm(prompt):
 PROFILE_TEMPLATE = """# Account Profile: {name} ({code})
 
 **Assist Health: rating not recorded** · _new account, added {today}_ · history: [Health Notes/{quarter}.md](<../../../Claude | Admin/Health Notes/{quarter}.md>)
+
+**Live now:** [not yet known] · _as at {today}_
+**Emerging:** [not yet known] · _as at {today}_
+**Top risk:**
+- [not yet known]
+· _as at {today}_
+**Renewal:** [not yet known] · _as at {today}_
+**Entitlements:** [not yet known] · _as at {today}_
+**Zendesk team:** AE [not yet known] · CSM [not yet known] · _as at {today}_
+**Key contacts:** [not yet known] · _as at {today}_
 
 > _Profile built {today}. Replace this block with the handover summary once the knowledge transfer has happened. Anything marked `[not yet known]` is genuinely unknown._
 
@@ -84,7 +96,7 @@ _First session pending. Replace this block after the first WIP: one icon, one wh
 * **Industry:** [not yet known]
 * **Legal entity on the contract:** [not yet known]
 * **Locations:** [not yet known]
-* **Our Engagement:** Assist Core. 28 hours per month, hours do not carry over.
+* **Our Engagement:** Assist Core. [28] hours per month (the contract's figure; 28 is the standard), hours do not carry over.
 
 ---
 
@@ -94,7 +106,7 @@ _First session pending. Replace this block after the first WIP: one icon, one wh
 * [not yet known]
 
 **Zendesk Team:**
-* **{consultant}** — Managed Services Consultant (Assist), from {today}
+* **Lexie Smith** — Managed Services Consultant (Assist), from {today}
 * **CSM:** [not yet known]
 * **AE:** [not yet known]
 
@@ -103,6 +115,13 @@ _First session pending. Replace this block after the first WIP: one icon, one wh
 ---
 
 ## 3. Specific Preferences & Rules
+
+**Z2 ticket search keys** (fill in at the handover; the lookup method is in the scaffold's manual checklist):
+
+- Production org: [not yet known] (numeric ID, plus the `subdomain.zendesk.com-accountID` name)
+- Secondary orgs the account's tickets sit under, if any: [not yet known]
+- Primary admin requester: [not yet known] (name or email)
+- Search method: run `organization:<org id> <keyword>` and `requester:<admin email or domain> <keyword>` in parallel. Tickets do not always sit under the production org, and the requester-domain search is what finds those
 
 * **Terminology:** [not yet known]
 * **Timezone:** [not yet known]
@@ -169,13 +188,15 @@ _None yet._
 
 ## 11. Next Actions & Follow-ups
 
-- [ ] **Hold the first WIP and confirm the cadence** · Owner: {consultant_name}
-- [ ] **Get access to the customer-facing Asana board and read it end to end** · Owner: {consultant_name}
-- [ ] **Set the Assist Health rating after the first session** · Owner: {consultant_name}
+- [ ] **Hold the first WIP and confirm the cadence** · Owner: Lexie
+- [ ] **Get access to the customer-facing Asana board and read it end to end** · Owner: Lexie
+- [ ] **Set the Assist Health rating after the first session** · Owner: Lexie
 
 ---
 
-_Last major profile update: {today_long}_
+_Last major profile update: {today_written}_
+
+_Product announcements checked: never (account added {today_written})._
 """
 
 LATEST_TEMPLATE = """# {name} Slack Summaries - Latest Updates
@@ -192,37 +213,62 @@ ARCHIVE_TEMPLATE = """# {name} Slack Summaries - Full Archive
 ---
 """
 
+INITIATIVES_TEMPLATE = """# {code} Asana Initiatives
+
+**Board:** [board name and GID, captured when the account's Asana board is known]
+**Identifier:** the board's custom-ID field ({code}ID), registered in ~/.claude/asana-config.json when the board is wired.
+**Purpose:** the full card inventory and its mapping to the account profile. The profile carries live workstreams with their {code}ID tags; this file carries everything, including cards that are exploration, parked or pending a keep / close / park decision.
+**Maintenance:** refresh with `python3 .claude/scripts/asana_create.py list {code}`.
+
+## Live initiatives (mapped to the profile)
+
+| {code}ID | Card | Profile section |
+|---|---|---|
+
+## Cleanup candidates (open, not mapped to the profile)
+
+| {code}ID | Card | Keep / Close / Park |
+|---|---|---|
+
+## Rules for this file
+
+- A card earns a profile section while it is live work with narrative; it drops back to this file when it is exploration, parked or closed.
+- The profile's Live now and Emerging markers carry the {code}ID tags for the dashboard's board-status lookup; Section 5 headings carry them for navigation.
+- Closing a card never breaks anything: the {code}ID is the reference, not the card name.
+"""
+
 
 # ---------- phase 1: folders + starter files ----------
 
 def folder_tree(folder_num, name, code):
-    # Folders are named "CB_<code> | <Area>" (literal), matching the ledger's
-    # folder/profile_path strings and the documented BoB layout. An earlier
-    # version wrapped the areas inside a bare "CB_<code> |" folder, which every
-    # reader script rejected; found live 28 Sep 2026 when the morning brief run
-    # restructured 36 folders to this convention.
+    # Sibling "CB_[CODE] | Category" folders directly under the numbered
+    # account folder, matching every existing account and the paths the
+    # ledger config writes. Found wrong on the first real account add,
+    # 23 October 2026: the original built a single "CB_CODE |" container
+    # one level deeper.
     base = BOB / f"{folder_num} CB | {name}"
+    cat = lambda s: base / f"CB_{code} | {s}"
     return base, [
-        base / f"CB_{code} | Profile" / "Slack Summaries",
-        base / f"CB_{code} | Meeting Notes" / f"{code}_Meeting Prep",
-        base / f"CB_{code} | Meeting Notes" / f"{code}_Processed Notes",
-        base / f"CB_{code} | Meeting Notes" / f"{code}_Source Notes",
-        base / f"CB_{code} | Hours Reports" / f"{code}_Salesforce Exports",
-        base / f"CB_{code} | Hours Reports" / "Monthly Ledgers" / ".store",
-        base / f"CB_{code} | Hours Reports" / "Weekly Reports",
-        base / f"CB_{code} | Playbacks",
-        base / f"CB_{code} | Presentations",
-        base / f"CB_{code} | Projects",
+        cat("Profile") / "Slack Summaries",
+        cat("Meeting Notes") / f"{code}_Meeting Prep",
+        cat("Meeting Notes") / f"{code}_Processed Notes",
+        cat("Meeting Notes") / f"{code}_Source Notes",
+        cat("Hours Reports") / f"{code}_Salesforce Exports",
+        cat("Hours Reports") / "Monthly Ledgers" / ".store",
+        cat("Hours Reports") / "Weekly Reports",
+        cat("Playbacks"),
+        cat("Presentations"),
+        cat("Projects"),
     ]
 
 
 def build_phase1(folder_num, name, code, dry):
     base, dirs = folder_tree(folder_num, name, code)
     today = date.today().isoformat()
-    # The staleness check reads a long-form date ("25 September 2026"), not ISO.
-    today_long = f"{date.today().day} {date.today():%B} {date.today().year}"
     quarter = f"{today[:4]}-Q{(int(today[5:7]) - 1) // 3 + 1}"
-    consultant_name, consultant_full = read_consultant()
+    # The staleness check reads the profile marker and wants a written-out
+    # date, not an ISO one; an ISO date in the marker fails check 8.
+    today_written = date.fromisoformat(today).strftime("%d %B %Y").lstrip("0")
     actions = []
 
     for d in dirs:
@@ -239,7 +285,9 @@ def build_phase1(folder_num, name, code, dry):
     files = [
         (latest, LATEST_TEMPLATE.format(name=name)),
         (archive, ARCHIVE_TEMPLATE.format(name=name)),
-        (profile, PROFILE_TEMPLATE.format(name=name, code=code, today=today, today_long=today_long, quarter=quarter, consultant=consultant_full or "[CONSULTANT_FULL]", consultant_name=consultant_name or "[CONSULTANT]")),
+        (profile, PROFILE_TEMPLATE.format(name=name, code=code, today=today, today_written=today_written, quarter=quarter)),
+        (dirs[0].parent / f"{code.lower()}-asana-initiatives.md",
+         INITIATIVES_TEMPLATE.format(code=code)),
     ]
     for path, content in files:
         actions.append(f"write  {path.relative_to(ROOT)}")
@@ -256,11 +304,11 @@ def build_summary_skill(code, name, channel_name, dry):
     skill_file = target / "SKILL.md"
     actions = []
 
-    # Prefer the genericised template (the shared-repo path). It uses tokens
-    # [ACCOUNT], [CODE], [channel], [CONSULTANT], [CONSULTANT_FULL]. The
-    # consultant identity comes from .claude/.consultant, written by
-    # personalise.py. Fall back to cotality-summary (Lexie's own working path)
-    # when the template or the identity file is absent.
+    # The genericised template (the shared-repo path) is the single source. It
+    # uses tokens [ACCOUNT], [CODE], [channel], [CONSULTANT], [CONSULTANT_FULL].
+    # The consultant identity comes from .claude/.consultant, written by
+    # personalise.py; with no identity file the consultant tokens are left as
+    # placeholders for the adopter to fill.
 
     if TEMPLATE_SKILL.exists():
         text = TEMPLATE_SKILL.read_text()
@@ -296,36 +344,7 @@ def build_summary_skill(code, name, channel_name, dry):
             skill_file.write_text(text)
         return actions
 
-    if SUMMARY_TEMPLATE.exists():
-        text = SUMMARY_TEMPLATE.read_text()
-        text = text.replace("cotality-summary", f"{code.lower()}-summary")
-        text = text.replace("#cx-cotality", f"#{channel_name}")
-        text = text.replace("Cotality", name)
-        text = text.replace("COT", code)
-        # genericise the Cotality-specific zero-count example in the body
-        text = text.replace(
-            "On 27 July 2026 the daily brief reported `#cx-cotality` as 0 new messages when Paul Eccarius had answered a question Richard Winston put directly to Lexie, and Richard had closed the thread on the Sunday. Both were replies on a 23 July parent, invisible to a time-filtered channel read.",
-            "A past miss on a low-volume channel: the brief reported zero new messages when two replies had in fact landed on an older parent thread, invisible to a time-filtered read.",
-        )
-        # genericise the Cotality-specific "two real misses" dates
-        text = text.replace(
-            "Two real misses: 31 July 2026, a parallel AI build written as pressure on the Assist hours; 3 August 2026, an invented action to confirm an AI Expert session date. Both reached disk before Lexie caught them.",
-            "Two kinds of miss have reached disk before being caught: a parallel AI build written as pressure on the Assist hours, and an invented action to confirm an AI Expert session date. Watch the sort, not just the content.",
-        )
-        # blank the account-specific context section down to a placeholder
-        marker = "## Account context that changes how you read this channel"
-        if marker in text:
-            before, _ = text.split(marker, 1)
-            text = before + marker + "\n\n_Populate after the first few WIPs. This section holds the account-specific reading notes: who posts in the channel, which workstreams are not Lexie's, and anything that changes how an item should be read._\n"
-
-        actions.append(f"mkdir  {target.relative_to(ROOT)}")
-        actions.append(f"write  {skill_file.relative_to(ROOT)} (from cotality-summary)")
-        if not dry:
-            target.mkdir(parents=True, exist_ok=True)
-            skill_file.write_text(text)
-        return actions
-
-    actions.append("SKIP   no summary-skill template found (neither _template-account-summary nor cotality-summary)")
+    actions.append("SKIP   no summary-skill template found (_template-account-summary/SKILL.md)")
     return actions
 
 
@@ -371,46 +390,99 @@ def append_ledger_config(folder_num, name, code, domain, dry):
 
 # ---------- manual checklist ----------
 
-def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
+def manual_checklist(folder_num, name, code, channel_name, channel_id, entity, instances):
     folder = f"Claude | BoB/{folder_num} CB | {name}"
     rows = [
         (".claude/scripts/hours_ledger_config.json",
-         f"Fill in salesforce_account_id for {code} (query Account WHERE Name LIKE '%<partial>%' in tam-ops). "
+         f"Fill in salesforce_account_id for {code} (find it with: sf data query --query \"SELECT Id, Name FROM Account WHERE Name LIKE '%<partial>%'\" --target-org prod). "
          f"profile_path is already set."),
+        ("First account only: files without shipped templates",
+         "The setup wizard materialises slack-channels.md, DELIVERABLES.md and client-interests.md "
+         "from their templates, so those exist from day one. Health Notes/ and the agent roadmap "
+         "(if kept) have no templates: create the quarter file at its first entry and the roadmap "
+         "at its first build rather than expecting either to exist."),
         ("Claude | Admin/slack-channels.md",
-         f"Add one row: channel #{channel_name} (ID {channel_id}), type client, "
-         f"output path {folder}/CB_{code} | Profile/Slack Summaries"),
+         f"Add one row: channel #{channel_name} (ID {channel_id}), type "
+         f"'public (internal)' for a Zendesk-only channel or 'private (shared with the "
+         f"customer)' for one the customer reads along (the type is reading context, skills "
+         f"derive scanner behaviour from it), output path "
+         f"{folder}/CB_{code} | Profile/Slack Summaries"),
         ("Claude | Admin/DELIVERABLES.md (health notes table)",
-         f"Add a {code} column before 'Submitted to spreadsheet'. "
-         f"Mark prior months n/a (account not held). Current month stays blank (due)."),
-        ("Claude | Admin/DELIVERABLES.md (Value Playback table)",
-         f"Add a {code} row if the table is keyed by account."),
+         f"Add a {code} column before 'Submitted to spreadsheet', add the current month's row if "
+         f"it is missing, mark prior months n/a (account not held). Current month stays blank (due)."),
+        ("Claude | Admin/DELIVERABLES.md (Value Playback tables)",
+         f"Add {code} to every table: a column in the monthly pack tracker, a column in the "
+         f"quarterly roll-up, a row in the account-level state table, and a column in the hours "
+         f"consumption table."),
         ("Claude | Admin/Health Notes/{quarter}.md",
-         f"Add a baseline entry for {code}."),
+         f"Add a baseline entry for {code}. Create the quarter file if it does not exist yet."),
         ("CLAUDE.md (portfolio table)",
          f"Add a row: {name} | {code} | `{folder_num} CB | {name}` | state, handover note."),
         ("CLAUDE.md (account count line above the table)",
          f"Update the count if it says 'Five accounts' or similar."),
         ("Claude | Admin/client-interests.md",
-         f"Add the client's roadmap interests once known from the handover."),
-        (".claude/skills/daily-brief/SKILL.md (6 spots)",
-         "channel table, Part 5 account rows, Step 3b profile list, Step 3b section order, billable split, wins-harvest sources."),
-        (".claude/skills/daily-brief/BRIEF_TEMPLATE.md (5 spots)",
-         "hours one-liner, hours table, client activity table, Next Actions table, link reference block."),
-        (".claude/skills/hours-report", f"Add {code} to the account list."),
-        (".claude/skills/meeting-prep (2 spots)", f"Add {code} to the account list in both places."),
-        (".claude/skills/process-wip", f"Add {code} to the account list."),
-        (".claude/skills/weekly-timesheet", f"Add {code} to the account list."),
-        (".claude/skills/z3n (2 spots)", f"Add {code} to the account list in both places."),
+         f"Add the client's roadmap interests once known from the handover. Create the file at "
+         f"this row if it is the first account."),
+        (".claude/scripts/dashboard_config.json (the dashboard account registry)",
+         f"Add a {code} entry (code, name, sub, util_matches from the Certinia project name, "
+         f"cadence). Paths are not configured there: the dashboard resolves folder, profile, "
+         f"Salesforce Exports and _LATEST.md from the folder trees via account_lookup.py, so the "
+         f"tree folders this scaffold just built are all the path setup there is. A missing entry "
+         f"means the account never appears on the portfolio dashboard."
+         + (f" This account runs more than one Zendesk instance, so also add an instances "
+            f"list: {'; '.join(f'{c} = {n}' for c, n in instances)}. "
+            if instances else
+            " If the account runs more than one Zendesk instance, also add an instances "
+            "list, one entry per instance; instance names usually surface at the "
+            "knowledge transfer, so this can wait until then. ")
+         + "Each instance entry takes a short code, its name, and tokens matching how that "
+         "instance is named in calendar bookings and the profile's Live now / Emerging "
+         "lines, because the dashboard matches hours and workstreams to an instance by "
+         "those tokens. An instance with nothing active shows as quiet on Assist, so list "
+         "every instance the client owns, active or not."),
+        (".claude/skills/daily-brief/SKILL.md",
+         f"Add a new-account paragraph (reading rules for an account with no profile history "
+         f"yet) and the client domains line once the domain is known. Nothing else: the skill "
+         f"names no accounts anywhere since 20 November 2026. It reads channels from "
+         f"slack-channels.md, resolves accounts through account_lookup.py, and derives the "
+         f"wins-harvest account set from the registry's client rows, so a new account appears "
+         f"in all of those the moment its registry row and folder exist."),
+        (".claude/skills/daily-brief/BRIEF_TEMPLATE.md",
+         "Nothing needed: the template is account-agnostic since the 7 October 2026 redesign, "
+         "and the brief reads accounts from the DELIVERABLES.md columns and the channel registry."),
+        (".claude/skills/hours-report",
+         "Nothing needed: the skill resolves accounts through account_lookup.py (converted "
+         "20 November 2026), so the folder tree this scaffold just built is the whole setup."),
+        (".claude/skills/meeting-prep",
+         "Nothing needed: same lookup conversion, 20 November 2026. The two account-list "
+         "spots it used to need are gone."),
+        (".claude/skills/process-wip",
+         "Nothing needed: same lookup conversion, 20 November 2026."),
+        (".claude/skills/weekly-timesheet", f"Add {code} to the account list, with the Certinia project name."),
+        (".claude/skills/z3n (new-account caveat)",
+         f"Add a short new-account caveat paragraph stating which entitlements are confirmed "
+         f"and which are not, so feature answers never assume an unpurchased product. The "
+         f"account-code list and profile path table it used to need are gone since "
+         f"20 November 2026: z3n resolves through account_lookup.py."),
         (".claude/DRAX_CONFIG.md (2 spots)", f"Add {code} where accounts are listed."),
-        ("Claude | Admin/bob.md", f"Add {code} if it holds an account list."),
-        (".claude/agent-roadmap.md (count sweep)",
-         "Sweep prose for hard-coded portfolio counts ('four accounts', skill lists). Nothing checks it."),
+        (".claude/agent-roadmap.md, if kept (count sweep)",
+         "Sweep prose for hard-coded portfolio counts ('four accounts', skill lists). Nothing "
+         "checks it. The roadmap does not ship, so a fresh clone has no file to sweep."),
     ]
     if entity:
         rows.append(("Salesforce project name",
                      f"Confirm the legal-entity project string for {code} is '{entity}'. "
                      f"A customer can have two projects; never derive from a pattern."))
+    rows.append(("Asana board and {code}ID wiring",
+                 f"When the account's Asana board is known (usually at the knowledge transfer), add it to ~/.claude/asana-config.json "
+                 f"under projects as `{code}`, and, once the client-side custom-ID field exists, register its GID and prefix under "
+                 f"id_fields (`create_defaults` only where the board has a Status field). Then fill in the board header in "
+                 f"`{code.lower()}-asana-initiatives.md` and map the live initiatives to the profile. Pattern set 27 October 2026, PRA the pilot."))
+    rows.append(("Account profile Section 3 (Z2 ticket search keys)",
+                 "Look up the client's Zendesk (Z2) org record and fill in the block. Search organizations by name; "
+                 "where several same-named records come back (most usually deleted or merged, and nothing marks the live one), "
+                 "take a ticket known to belong to the client, read its organization_id, and confirm by matching the org's "
+                 "Salesforce Account ID field against the Salesforce account ID. Record the primary admin requester too."))
     return rows
 
 
@@ -419,24 +491,34 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
 def main():
     ap = argparse.ArgumentParser(description="Scaffold a new Assist account into Drax.")
     ap.add_argument("--dry-run", action="store_true", help="Print every action, write nothing.")
-    ap.add_argument("--code", help="Account code (e.g. AMY). Skips the prompt.")
-    ap.add_argument("--name", help="Account name (e.g. Amaysim). Skips the prompt.")
+    ap.add_argument("--code", help="Account code (e.g. ABC). Skips the prompt.")
+    ap.add_argument("--name", help="Account name (e.g. Acme). Skips the prompt.")
     ap.add_argument("--folder-num", help="Folder number (e.g. 08). Skips the prompt.")
-    ap.add_argument("--channel-name", help="Slack channel name without # (e.g. cx-amaysim).")
+    ap.add_argument("--channel-name", help="Slack channel name without # (e.g. cx-acme).")
     ap.add_argument("--channel-id", help="Slack channel ID.")
     ap.add_argument("--domain", help="Customer email domain (optional).")
     ap.add_argument("--entity", help="Salesforce legal entity / project name (optional).")
+    ap.add_argument("--instances", default="", help=(
+        "Multi-instance accounts: comma-separated CODE=Full Name pairs, "
+        "e.g. 'GE=Guest Experience,RS=Restaurant Solutions'. Empty if single-instance "
+        "or not yet known (instance names usually surface at the knowledge transfer)."))
     ap.add_argument("--yes", "-y", action="store_true", help="Skip the confirmation prompt.")
     args = ap.parse_args()
 
     print("=== Drax account scaffold ===\n")
-    code = (args.code or ask("Account code (uppercase, e.g. AMY)")).upper()
-    name = args.name or ask("Account name (e.g. Amaysim)")
+    code = (args.code or ask("Account code (uppercase, e.g. ABC)")).upper()
+    name = args.name or ask("Account name (e.g. Acme)")
     folder_num = args.folder_num or ask("Folder number (e.g. 08)")
-    channel_name = args.channel_name or ask("Slack channel name without # (e.g. cx-amaysim)")
-    channel_id = args.channel_id or ask("Slack channel ID (e.g. CN1JKMD8T)")
+    channel_name = args.channel_name or ask("Slack channel name without # (e.g. cx-acme)")
+    channel_id = args.channel_id or ask("Slack channel ID (e.g. C123ABC45DE)")
     domain = args.domain if args.domain is not None else ask("Customer email domain (optional, press Enter to skip)")
     entity = args.entity if args.entity is not None else ask("Salesforce legal entity / project name (optional, press Enter to skip)")
+
+    instances = []
+    for pair in (args.instances or "").split(","):
+        if "=" in pair:
+            ic, iname = pair.split("=", 1)
+            instances.append((ic.strip(), iname.strip()))
 
     if not (code and name and folder_num and channel_name):
         print("\nCode, name, folder number and channel name are all required. Stopping.")
@@ -472,7 +554,7 @@ def main():
 
     print("\n--- Manual edits remaining (need account context or judgement) ---")
     quarter = f"{date.today().year}-Q{(date.today().month - 1) // 3 + 1}"
-    for target, what in manual_checklist(folder_num, name, code, channel_name, channel_id, entity):
+    for target, what in manual_checklist(folder_num, name, code, channel_name, channel_id, entity, instances):
         print(f"  {target}")
         print(f"    {what}")
 

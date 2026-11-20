@@ -10,7 +10,12 @@
     "",
     "Matching is case-insensitive and on WORD BOUNDARIES, so short aliases like RS",
     "do not match inside another word. Aliases are the riskiest entries here: prefer",
-    "the longer form where one exists."
+    "the longer form where one exists.",
+    "",
+    "OPTIONAL per-account field: not_mine_note. The note for an account you handed",
+    "over, e.g. 'handed to [name], [date]'. check_profile_dates.py reads it: a wrong",
+    "date on a handed-over account is still a wrong date, but it is reported as a",
+    "note, never a fault. Leave the field off an account you still own."
   ],
   "_domains_comment": [
     "ATTENDEE DOMAINS. The customer's own email domain, used ONLY when the title",
@@ -63,24 +68,38 @@
     "THE PREFIX WINS OVER THE ACCOUNT NAME. Checked first, always.",
     "'T | Example Training' is Training, not client work. 'IM | Example Sync' is",
     "Internal, not billable. This is the rule most often got wrong by hand, which is",
-    "why it is mechanical here."
+    "why it is mechanical here.",
+    "",
+    "This prefix set is the convention the shipped skills assume (weekly-timesheet",
+    "and hours-report describe these same letters in their prose). It is not the",
+    "only way to work: if you title your calendar blocks differently, change the",
+    "letters here AND in those two skills' prose in the same pass, or the scripts",
+    "and the instructions drift apart."
   ],
   "nonbillable_prefixes": {
     "T": "Training prefix (internal session)",
     "A": "Admin prefix (non-billable)",
     "IM": "Internal Meeting prefix",
-    "P": "Personal",
-    "FLAX": "Leave / absence marker"
+    "IP": "Internal Project prefix (non-billable)",
+    "TR": "Travel prefix (non-billable; books to the Certinia Travel project)",
+    "P": "Personal"
   },
   "_billable_prefix_comment": [
-    "billable_prefix is the ONE prefix that carries the 28-hour monthly cap, and it",
-    "stays a single value because only Assist Core has that cap. billable_prefixes",
+    "billable_prefix is the ONE prefix that carries the monthly Assist package cap,",
+    "and it stays a single value because only Assist Core has that cap. The cap is",
+    "monthly_budget_hours: 28h for most accounts, the contract's figure where it",
+    "differs, overridable per account. billable_prefixes",
     "is the full set of prefixes that mean worked, chargeable client time. Add others",
-    "here only if you have a separate engagement type with its own prefix."
+    "here only if you have a separate engagement type with its own prefix.",
+    "'EAC' is the shipped example: Expert Access engagements are billable client",
+    "time on their own Salesforce project, so the prefix joins this list while",
+    "billable_prefix stays 'C' as the only cap-bearing one. Remove it if you have",
+    "no such engagement type."
   ],
   "billable_prefix": "C",
   "billable_prefixes": [
-    "C"
+    "C",
+    "EAC"
   ],
   "_exclude_comment": [
     "Matched against the whole title, case-insensitive, after the prefix check.",
@@ -128,5 +147,32 @@
   "exclude_event_types": [
     "workingLocation",
     "outOfOffice"
-  ]
+  ],
+  "certinia_timecard": {
+    "_comment": [
+      "Timecard draft write (certinia_timecard.py). Fill these with your own",
+      "values; nothing personal ships in the script itself. The Salesforce",
+      "resource ID is not here: it lives in .claude/.consultant under",
+      "sf_contact_id, the same home every other Salesforce query reads.",
+      "sf_org_alias: the sf CLI alias you query with (default 'prod').",
+      "values; nothing personal ships in the script itself.",
+      "internal_projects: your internal Certinia project names, keyed by the",
+      "timesheet workbook's category code (A/IM/IP/T).",
+      "extra_engagements: work billed to a Certinia project that is not one of",
+      "the accounts above (no salesforce_account_id): {code, matches (timesheet",
+      "labels), project_name (exact live Certinia name), project_id (recorded",
+      "as a cross-check)}.",
+      "client_aliases_extra: timesheet label variants not covered by each",
+      "account's names/aliases lists (former client names, odd spellings)."
+    ],
+    "sf_org_alias": "prod",
+    "internal_projects": {
+      "A": "Admin (2026)",
+      "IM": "Internal Meetings (2026)",
+      "IP": "Internal Projects (2026)",
+      "T": "Training (2026)"
+    },
+    "extra_engagements": [],
+    "client_aliases_extra": {}
+  }
 }

@@ -5,12 +5,15 @@ The daily brief's Step 2c reads `_Last major profile update: [date]_` from the
 bottom of each profile to decide whether an account is stale. Two ways that
 silently returns a wrong answer, both found live on 4 August 2026:
 
-  1. The line is absent entirely (PBE, added that morning). Nothing to read, so
+  1. The line is absent entirely (QRS, added that morning). Nothing to read, so
      the brief either reports the account stale forever or infers a date from
      somewhere else.
   2. The line is present but is NOT the newest date in the footer, because a
      later `_Updated [date]_` line was added above it without moving the marker
-     (ZM read 29 July while the footer's newest entry was 30 July).
+     (JKL read 29 July while the footer's newest entry was 30 July). From
+     2 November 2026 the same fault covers the top block's bold form too: a
+     `**Last Updated**: [date]` line moved forward while the marker stayed put
+     (AMY read 23 October while the top block said 1 November).
 
 Both fail quietly: the brief still prints a date, it is just the wrong one.
 This check reports and stops. It never edits a profile.
@@ -30,12 +33,14 @@ Exit codes:
   2  structural problem (no profiles found)
 """
 
+import json
 import re
 import sys
 from datetime import date
 from pathlib import Path
 
 BOB = Path("Claude | BoB")
+CONFIG_PATH = Path(".claude") / "scripts" / "hours_ledger_config.json"
 
 MARKER = re.compile(r"_Last major profile update:\s*(.+?)(?:\.)?_", re.IGNORECASE)
 # Added 14 August 2026 with the ad hoc help centre sweep. The brief's Step 2c
@@ -49,6 +54,10 @@ ANNOUNCE = re.compile(r"_Product announcements checked:\s*(.+?)(?:\.)?_", re.IGN
 STAMP_WORDS = re.compile(
     r"\b(updated|update|rebuilt|rebuild|prior updates|previous update)\b", re.IGNORECASE
 )
+# The top block's bold label line: `**Last Updated**: 1 November 2026 (...)`.
+# The bold wraps only the label, not the date or the prose, so this needs its
+# own pattern rather than a wrapper test. Added 2 November 2026.
+BOLD_STAMP = re.compile(r"\*\*\s*Last Updated\s*\*\*", re.IGNORECASE)
 # Any date written the way the profiles write them: "30 July 2026".
 LONG_DATE = re.compile(
     r"\b(\d{1,2})\s+"
@@ -67,13 +76,22 @@ MONTHS = {
     )
 }
 
-# Accounts that are not Lexie's. Still checked, because a wrong date on a
-# handed-over account is still a wrong date, but reported as a note not a fault.
-NOT_HERS = {
-    "eh": "handed to Steven Levy 23 July 2026",
-    "ag": "with CJ, confirmed permanent 14 August 2026",
-    "tic": "handed to Clik Rogan, transfer 6 August 2026",
-}
+# Accounts that are not the consultant's. Still checked, because a wrong date
+# on a handed-over account is still a wrong date, but reported as a note not a
+# fault. The notes live in the gitignored ledger config (per-account
+# `not_mine_note`), never hardcoded here: handovers are personal facts and this
+# file ships.
+def load_not_mine():
+    try:
+        with open(CONFIG_PATH, encoding="utf-8") as fh:
+            cfg = json.load(fh)
+    except OSError:
+        return {}
+    return {
+        a["code"].lower(): a["not_mine_note"]
+        for a in cfg.get("accounts", [])
+        if a.get("not_mine_note")
+    }
 
 
 def parse_dates(text):
@@ -89,26 +107,45 @@ def parse_dates(text):
 def stamp_dates(text):
     """Dates from update-stamp lines only.
 
-    A stamp is an italic footer line that says it is an update, a rebuild or a
-    previous update: `_Updated 30 July 2026: ..._`, `_Profile rebuilt 21 July
-    2026 ..._`, `_Prior updates: 15 July 2026, ..._`. Anything else carrying a
-    date (a next-meeting line, a deadline, a due date) is not a stamp and must
-    not be compared against the marker.
+    A stamp is either an italic footer line that says it is an update, a rebuild
+    or a previous update (`_Updated 30 July 2026: ..._`, `_Profile rebuilt 21
+    July 2026 ..._`, `_Prior updates: 15 July 2026, ..._`) or the top block's
+    bold label line (`**Last Updated**: 1 November 2026 (...)`). Anything else
+    carrying a date (a next-meeting line, a deadline, a due date) is not a
+    stamp and must not be compared against the marker.
     """
     out = []
     for line in text.splitlines():
         line = line.strip()
-        if not (line.startswith("_") and line.endswith("_")):
+        # Strip blockquote markers first: the top block's bold line is written
+        # as `> **Last Updated**: ...` inside a quote, and the `>` would defeat
+        # both wrapper tests below.
+        line = line.lstrip("> ").strip()
+        if line.startswith("_") and line.endswith("_"):
+            # Strip the italic underscores BEFORE the word test. `_` is a word
+            # character to `re`, so `\bupdated` never matches `_Updated` at the
+            # start of a line, and every stamp written in JKL's style was
+            # silently skipped. Caught on the second test run: JKL's real 30
+            # July fault stopped being reported the moment the false-positive
+            # fix went in.
+            inner = line.strip("_").strip()
+            if not STAMP_WORDS.search(inner):
+                continue
+        elif BOLD_STAMP.search(line):
+            # The bold form wraps only the label, not the whole line, so a
+            # start/end wrapper test cannot see it. Match the label itself.
+            # Found 2 November 2026 on AMY: a 1 November `**Last Updated**`
+            # line sat above a 23 October marker and the check passed, because
+            # this form was invisible to it.
+            inner = line
+        else:
             continue
-        # Strip the italic underscores BEFORE the word test. `_` is a word
-        # character to `re`, so `\bupdated` never matches `_Updated` at the start
-        # of a line, and every stamp written in ZM's style was silently skipped.
-        # Caught on the second test run: ZM's real 30 July fault stopped being
-        # reported the moment the false-positive fix went in.
-        inner = line.strip("_").strip()
-        if not STAMP_WORDS.search(inner):
-            continue
-        out.extend(parse_dates(inner))
+        # A date in the future is a deadline quoted in the stamp's prose (XYZ's
+        # 9 September 2026 stamp mentions a possible 1 June 2027 Flow Builder
+        # deadline extension), not the date the update happened. Counted, it
+        # makes the account look stale against a date that has not arrived yet,
+        # and the profile can never pass. Found 29 September 2026.
+        out.extend(d for d in parse_dates(inner) if d <= date.today())
     return out
 
 
@@ -119,11 +156,12 @@ def main():
         return 2
 
     faults, notes, announce_missing = [], [], []
+    not_mine = load_not_mine()
 
     for path in profiles:
         code = path.name.split("-")[0].lower()
         text = path.read_text(encoding="utf-8")
-        label = NOT_HERS.get(code)
+        label = not_mine.get(code)
 
         # The announcements stamp is checked FIRST, before any `continue` below
         # can skip it. Only an active account needs one: a handed-over profile is
@@ -150,6 +188,19 @@ def main():
             (notes if label else faults).append(f"{msg} ({label})" if label else msg)
             continue
 
+        # A second `Last major profile update` line is a fault even when the first
+        # one is current: the daily brief's staleness check may read either one.
+        # Seen live: a stale duplicate sat below a fresh marker and the brief
+        # reported the account weeks stale while the profile was two days old.
+        # The old line belongs in the footer as a `_Previous update:` entry instead.
+        duplicates = MARKER.findall(text)
+        if len(duplicates) > 1:
+            msg = (
+                f"{code.upper()}: {len(duplicates)} `_Last major profile update:` lines — "
+                f"the brief may read a stale one; demote the older to `_Previous update:`"
+            )
+            (notes if label else faults).append(f"{msg} ({label})" if label else msg)
+
         marker_dates = parse_dates(match.group(1))
         if not marker_dates:
             msg = f"{code.upper()}: marker present but no readable date in it → {match.group(1)[:60]!r}"
@@ -160,7 +211,7 @@ def main():
         # Compare only against other UPDATE STAMPS, never against every date in
         # the file or even in the footer. Profiles carry meeting dates, due dates
         # and deadlines in prose, and a "next WIP 25 December" line sitting in the
-        # footer read as an update stamp on the first test run and reported GYG as
+        # footer read as an update stamp on the first test run and reported ABC as
         # 150 days stale. So a candidate line has to look like a stamp: wrapped in
         # italics and saying it is an update or a rebuild.
         newest = max(stamp_dates(text), default=marker_date)

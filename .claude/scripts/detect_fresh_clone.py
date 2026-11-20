@@ -24,6 +24,6 @@ if not CLAUDE_MD.exists() and TEMPLATE.exists():
         "FRESH CLONE DETECTED: CLAUDE.md is missing and only CLAUDE.md.template "
         "is present. This looks like a freshly cloned Drax repo that has not been "
         "set up yet. Offer to run the /setup skill to personalise the files, install "
-        "dependencies and helper scripts, and connect Slack, Google Calendar, Apple "
-        "Mail and Salesforce. Do not start setup without asking first."
+        "dependencies and helper scripts, and connect Slack, Google Calendar, gmail "
+        "and Salesforce. Do not start setup without asking first."
     )

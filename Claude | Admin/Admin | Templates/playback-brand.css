@@ -1,0 +1,197 @@
+/*
+ Zendesk brand stylesheet for playback and presentation HTML.
+ Shared by every pack: link it from the pack's own HTML, never copy it.
+ Fonts: Bridge-template set (Inter Tight, Geist, Geist Mono), latin subsets,
+ SIL Open Font License, downloaded 11 November 2026, live in fonts/ beside this file.
+ Palette: official values extracted from the Assist Value Playback template PDF (11 Nov 2026).
+ The lime is the official accent and may be used as a data colour where every mark carries
+ a direct value label, since lime-on-cream is low contrast on its own.
+ Prose inside any artefact using this sheet follows .claude/PROSE_RULES.md.
+ Render: .claude/scripts/html_to_pdf.sh (headless Chrome, then PDFKit re-save for links).
+*/
+
+@font-face { font-family:'Inter Tight'; font-weight:400; src:url('fonts/InterTight-400.woff2'); }
+@font-face { font-family:'Inter Tight'; font-weight:600; src:url('fonts/InterTight-600.woff2'); }
+@font-face { font-family:'Inter Tight'; font-weight:700; src:url('fonts/InterTight-700.woff2'); }
+@font-face { font-family:'Geist'; font-weight:400; src:url('fonts/Geist-400.woff2'); }
+@font-face { font-family:'Geist'; font-weight:500; src:url('fonts/Geist-500.woff2'); }
+@font-face { font-family:'Geist Mono'; font-weight:400; src:url('fonts/GeistMono-400.woff2'); }
+@font-face { font-family:'Geist Mono'; font-weight:500; src:url('fonts/GeistMono-500.woff2'); }
+
+:root {
+  /* Official values, extracted 11 Nov 2026 from the Assist Value Playback
+     template PDF itself (fill-colour operator tally), not sampled from slides. */
+  --ink:        #16140C;  /* body text (template warm black) */
+  --black:      #11110D;  /* header band, table header (template warm black) */
+  --lime:       #D1F470;  /* official accent lime, from the template */
+  --lime-light: #DEF991;  /* official lighter lime tint, from the template */
+  --paper:      #FEFAF2;  /* page background (template warm cream) */
+  /* neutral utilities below are not brand accents; greys sit outside the template's palette */
+  --secondary:  #6B7278;  /* secondary text */
+  --kicker:     #C4C9CD;  /* kicker text on black */
+  --card:       #FFFFFF;  /* card surface */
+  --hairline:   #DDDDD8;  /* hairlines, card borders */
+  --track:      #E4E4DF;  /* progress-bar track */
+  --serif: 'Inter Tight', -apple-system, sans-serif;
+  --sans:  'Geist', -apple-system, sans-serif;
+  --mono:  'Geist Mono', 'SF Mono', monospace;
+}
+
+@page { size: 1280px 720px; margin: 0; }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--serif);
+  color: var(--ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.slide {
+  width: 1280px; height: 720px;
+  background: var(--paper);
+  padding: 0 64px;
+  page-break-after: always;
+  overflow: hidden;
+  position: relative;
+  display: flex; flex-direction: column;
+}
+.slide:last-child { page-break-after: auto; }
+
+/* Cover: dark full-bleed, large title, date line, presenter at the bottom
+   (the Assist Value Playback template's cover shape) */
+.slide.cover { background: var(--black); }
+.cover-inner {
+  flex: 1; display: flex; flex-direction: column;
+  padding-top: 96px;
+}
+.cover .kicker {
+  font-family: var(--mono); font-weight: 500;
+  font-size: 15px; letter-spacing: 0.26em;
+  color: var(--lime); text-transform: uppercase;
+}
+.cover h1 {
+  font-family: var(--serif); font-weight: 700;
+  font-size: 60px; line-height: 1.06; color: #FFFFFF;
+  margin-top: 18px; max-width: 900px;
+}
+.cover .rule { width: 88px; height: 6px; background: var(--lime); margin: 30px 0 22px; }
+.cover .datesub {
+  font-family: var(--sans); font-weight: 400;
+  font-size: 21px; color: var(--kicker);
+}
+.cover .presenter {
+  margin-top: auto; padding-bottom: 44px;
+  font-family: var(--sans); font-size: 15px; color: var(--kicker);
+}
+.cover .presenter strong { color: #FFFFFF; font-weight: 500; }
+
+/* Header band: black, full width, thin lime rule beneath */
+.band {
+  background: var(--black);
+  margin: 0 -64px;
+  padding: 30px 64px 26px;
+  border-bottom: 4px solid var(--lime);
+}
+.band .kicker {
+  font-family: var(--mono); font-weight: 500;
+  font-size: 13px; letter-spacing: 0.22em;
+  color: var(--kicker); text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.band h1 {
+  font-family: var(--serif); font-weight: 700;
+  font-size: 34px; line-height: 1.15; color: #FFFFFF;
+}
+.band .subline {
+  font-family: var(--sans); font-weight: 400;
+  font-size: 15px; color: var(--kicker); margin-top: 6px;
+}
+
+.content { flex: 1; padding-top: 36px; }
+
+/* Combined view: hours graph left, the work it produced stacked right.
+   Graph mirrors the dashboard milestone chart (gridlines, dashed cap line,
+   rounded-top bars, value above bar) in the Zendesk palette. */
+.split { display: flex; gap: 44px; align-items: flex-start; }
+.split .graphcol { flex: 0 0 44%; }
+.split .workcol { flex: 1; }
+.chartlabel {
+  font-family: var(--mono); font-weight: 500;
+  font-size: 14px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--ink);
+  /* margin widened 14 -> 24px, 11 Nov 2026: an over-cap chart's top gridline
+     sits near the top of the viewBox and read as crowding the label */
+  padding-bottom: 8px; margin-bottom: 24px;
+  border-bottom: 3px solid var(--lime);
+  display: inline-block;
+}
+.axis   { font-family: var(--mono); font-weight: 500; font-size: 10px; fill: var(--secondary); }
+.bval   { font-family: var(--serif); font-weight: 600; font-size: 12.5px; fill: var(--ink); }
+.mlab   { font-family: var(--mono); font-weight: 500; font-size: 11px; fill: var(--secondary); letter-spacing: 0.12em; }
+.termline {
+  font-family: var(--sans); font-size: 15px; color: var(--ink);
+  margin-top: 10px;
+}
+.termline strong { font-weight: 500; }
+
+/* Hours notes: small italic bullets under the chart total (set 11 Nov 2026).
+   The standing management-time note and any month-specific hours note live here,
+   kept visually below the total rather than inline with it. */
+.termnote {
+  font-family: var(--sans); font-style: italic;
+  font-size: 12.5px; line-height: 1.4; color: var(--secondary);
+  margin-top: 8px;
+}
+.termnote ul { list-style: none; }
+.termnote li {
+  padding-left: 14px; margin-bottom: 4px; position: relative;
+}
+.termnote li::before {
+  content: ''; position: absolute; left: 0; top: 6px;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--secondary);
+}
+
+/* Spotlight: month blocks (stacked in the combined view) */
+.workstack { display: flex; flex-direction: column; gap: 20px; }
+.month .label {
+  font-family: var(--mono); font-weight: 500;
+  font-size: 14px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--ink);
+  padding-bottom: 8px; margin-bottom: 12px;
+  border-bottom: 3px solid var(--lime);
+}
+.month ul { list-style: none; }
+.month li {
+  font-size: 15px; line-height: 1.45;
+  padding-left: 16px; margin-bottom: 10px; position: relative;
+}
+.month li::before {
+  content: ''; position: absolute; left: 0; top: 9px;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--secondary);
+}
+
+/* Next steps: numbered rows */
+.steps { display: flex; flex-direction: column; gap: 18px; }
+.step { display: flex; align-items: flex-start; gap: 20px; }
+.step .num {
+  font-family: var(--mono); font-weight: 500; font-size: 15px;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--black); color: var(--lime);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+.step h2 {
+  font-family: var(--serif); font-weight: 600; font-size: 19px;
+  margin-bottom: 4px;
+}
+.step p { font-family: var(--sans); font-size: 15px; line-height: 1.45; color: var(--secondary); }
+
+/* Footnote: italic grey, pinned to the bottom, states periods, scope and source */
+.footnote {
+  margin-top: auto; padding: 14px 0 24px;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--sans); font-style: italic;
+  font-size: 12.5px; line-height: 1.4; color: var(--secondary);
+}

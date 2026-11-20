@@ -1,0 +1,32 @@
+# Admin Centre deep links into a customer instance
+
+URL shapes for linking a named object in a customer's Zendesk instance, for use in customer-facing docs and workbooks. Zendesk does not document these URL shapes, and they are not guaranteed identical across instances, so verify a shape on the account before shipping a link in anything customer-facing. As you verify, record the instance and date in the Notes column; a shape with no verification on record stays unlinked.
+
+| Object | URL shape | Notes |
+|---|---|---|
+| Single trigger | `https://{subdomain}.zendesk.com/admin/objects-rules/rules/triggers/{trigger_id}` | Works with the trigger ID from the API pull. On one instance the shape was `/admin/objects-rules/rules/triggers/{id}`, not the `/admin/workspaces/triggers/triggers/{id}` shape other Zendesk surfaces use; check which shape the account serves |
+| Automation | `https://{subdomain}.zendesk.com/admin/objects-rules/rules/automations/{automation_id}` | Numeric ID from the API pull |
+| Group | `https://{subdomain}.zendesk.com/admin/people/team/groups/{group_id}` | |
+| SLA policy | `https://{subdomain}.zendesk.com/admin/objects-rules/rules/slas/edit-policy/sla/{sla_id}` | |
+| Group SLA policy | `https://{subdomain}.zendesk.com/admin/objects-rules/rules/slas/edit-policy/group-sla/{id}` | The ID is the ULID-style string the API returns, not a number |
+| Macro | `https://{subdomain}.zendesk.com/admin/workspaces/agent-workspace/macros/{macro_id}` | |
+| View | `https://{subdomain}.zendesk.com/admin/workspaces/agent-workspace/views/{view_id}` | |
+| Webhook | `https://{subdomain}.zendesk.com/admin/apps-integrations/webhooks/webhooks/{id}/details` | The ID is the ULID-style string the API returns |
+| Ticket form | `https://{subdomain}.zendesk.com/admin/objects-rules/tickets/ticket-forms/edit/{form_id}` | |
+| Agent-facing ticket | `https://{subdomain}.zendesk.com/agent/tickets/{ticket_id}` | |
+| Business hours schedules | `https://{subdomain}.zendesk.com/admin/objects-rules/rules/schedules` | List page only. Selecting a schedule in Admin Centre does not change the URL, so there is no deep link to a single schedule. Link the list and name the schedule in the text |
+| Apps | `https://{subdomain}.zendesk.com/admin/apps-integrations/apps/support-apps` | List page only. No per-app URL, so app names stay unlinked |
+| Ticket field | `https://{subdomain}.zendesk.com/admin/objects-rules/tickets/ticket-fields/{field_id}` | |
+| Targets (legacy notification targets) | No verified shape | Name only until a shape is verified on the account |
+
+Rules for using them:
+
+- The reader needs an admin login on that instance, so these links belong in customer-facing docs to admins, not to end users
+- Link the object by name, with the URL on the name. Do not paste raw URLs into the text (in a workbook, hyperlink the name cell with the name as the display text, never a raw-URL column)
+- Where no object URL exists (schedules, apps), link the list page with wording that says so, never a link that looks like it points at the one object
+- Verify the shape on the account's instance before shipping: the 404 risk is on the URL pattern, not the object, which comes verified from the config pull
+- Nothing authored (a tool name, an assistant name) may ride along inside the artefact's metadata: cell comments carry an author field that the customer can see, so derivation notes go in visible cells, not comments
+
+## Z2, Zendesk's own support instance
+
+A ticket on the internal support instance links as `https://support.zendesk.com/agent/tickets/{ticket_id}`. The subdomain is **`support`**, the same instance the public Help Centre runs on; it is not `z2`, though everyone says "Z2" for the instance. The reader needs a Zendesk login, so this shape belongs on internal surfaces (preps, profiles, internal notes) and never in a customer-facing doc.

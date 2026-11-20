@@ -20,23 +20,20 @@ the big file, the session sees only what it needs.
 
 What it does:
   1. Reads the fenced ```markdown block out of BRIEF_TEMPLATE.md.
-  2. Drops the alternative Hours form that today does not use, so the written
-     file carries exactly one of the two valid shapes (check 2 fails on both).
-  3. Drops the 🏆 Last Week's Wins section Tue-Fri, heading and rule together.
-  4. Drops the two conditional blockquotes unless told to keep them.
-  5. Stamps the date and time from the system clock (see stamp_clock below).
-  6. Writes the result to DAILY_BRIEF.md, and prints the placeholder inventory
+  2. Drops the 🏆 Last Week's Wins section Tue-Fri, heading and rule together.
+  3. Drops the two conditional blockquotes unless told to keep them.
+  4. Stamps the date and time from the system clock (see stamp_clock below).
+  5. Writes the result to DAILY_BRIEF.md, and prints the placeholder inventory
      so the run knows exactly what it has to fill.
 
-What it deliberately does NOT do: decide anything. Which Hours form, whether the
+What it deliberately does NOT do: decide anything. Whether the
 health-note or pack blockquote is due, what goes in a placeholder — all
 judgement, all still the model's. This script only draws the form, and fills the
 three blanks that are a clock reading rather than a judgement.
 
 Usage:
     python3 .claude/scripts/scaffold_brief.py                    # default
-    python3 .claude/scripts/scaffold_brief.py --hours expanded   # table form
-    python3 .claude/scripts/scaffold_brief.py --health-note --packs
+    python3 .claude/scripts/scaffold_brief.py --health-note --packs --utilisation
     python3 .claude/scripts/scaffold_brief.py --stdout           # print, no write
     python3 .claude/scripts/scaffold_brief.py --json             # inventory only
 
@@ -57,12 +54,9 @@ REPO = Path(__file__).resolve().parents[2]
 TEMPLATE = REPO / ".claude" / "skills" / "daily-brief" / "BRIEF_TEMPLATE.md"
 BRIEF = REPO / "Claude | Admin" / "DAILY_BRIEF.md"
 
-# The marker lines inside the template block that introduce each Hours form.
-# Matched on a distinctive prefix rather than the whole line, so rewording the
-# explanation in the template does not break the split.
-HOURS_DEFAULT_MARKER = "[DEFAULT — no trigger fired."
-HOURS_EXPANDED_MARKER = "[EXPANDED — one or more triggers fired."
-
+# Hours section now has one form only (redesigned 7 Oct 2026).
+# The two-form logic below is retained as a no-op so callers passing --hours
+# do not break; the flag is accepted but ignored.
 WINS_HEADING = "## 🏆 Last Week's Wins"
 HEALTH_NOTE_MARKER = "> ⏰ **Start this week**:"
 PACKS_MARKER = "> 📊 **[Month] packs**:"
@@ -84,43 +78,12 @@ def extract_block(template_text):
 
 
 def strip_hours_form(block, keep):
-    """Keep one Hours form, drop the other and both bracketed instruction lines.
+    """No-op since redesign of 7 Oct 2026 — hours now has one form only.
 
-    The template carries both shapes under one heading with a bracketed note
-    introducing each. A written brief must contain exactly one: verify_brief.py
-    check 8 counts the two basis labels and fails when both appear.
+    The --hours flag is still accepted so existing callers do not break, but
+    the template no longer carries two forms, so nothing is stripped here.
     """
-    lines = block.split("\n")
-    i_def = next((i for i, l in enumerate(lines)
-                  if l.startswith(HOURS_DEFAULT_MARKER)), None)
-    i_exp = next((i for i, l in enumerate(lines)
-                  if l.startswith(HOURS_EXPANDED_MARKER)), None)
-    if i_def is None or i_exp is None or i_exp < i_def:
-        raise ValueError(
-            "could not find both Hours form markers in the template block — "
-            "check BRIEF_TEMPLATE.md still introduces them with "
-            f"'{HOURS_DEFAULT_MARKER}' and '{HOURS_EXPANDED_MARKER}'"
-        )
-    # The expanded form runs from its marker to the section's closing rule.
-    i_end = next((i for i in range(i_exp, len(lines))
-                  if lines[i].strip() == "---"), len(lines))
-
-    if keep == "default":
-        # Everything between the default body and the section rule goes.
-        kept = lines[:i_def] + lines[i_def + 1:i_exp] + lines[i_end:]
-    else:
-        kept = lines[:i_def] + lines[i_exp + 1:]
-    # Collapse the blank-line run the removal leaves behind.
-    out, blanks = [], 0
-    for l in kept:
-        if l.strip() == "":
-            blanks += 1
-            if blanks > 1:
-                continue
-        else:
-            blanks = 0
-        out.append(l)
-    return "\n".join(out)
+    return block
 
 
 def strip_wins(block):
@@ -198,6 +161,20 @@ def stamp_clock(block, now=None):
     return block
 
 
+def stamp_wins_quarter(block, now=None):
+    """Rewrite the Wins file link to the current quarter.
+
+    The template hardcodes a quarter (it went in as Q3 and was still Q3 in
+    October, the first rollover). The link is a clock reading like the date
+    stamps, so it is computed here: any Wins/YYYY-QN.md span in the block is
+    replaced with the quarter today actually sits in.
+    """
+    now = now or datetime.now().astimezone()
+    q = (now.month - 1) // 3 + 1
+    current = f"Wins/{now.year}-Q{q}.md"
+    return re.sub(r"Wins/\d{4}-Q\d\.md", current, block)
+
+
 def inventory(block):
     """Every placeholder the run has to fill, with its line number.
 
@@ -252,6 +229,7 @@ def build(hours, is_monday, health_note, packs, utilisation=False):
     if not utilisation:
         block = strip_blockquote(block, UTILISATION_MARKER)
     block = stamp_clock(block)
+    block = stamp_wins_quarter(block)
     return block.rstrip() + "\n"
 
 
@@ -259,7 +237,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", choices=("default", "expanded"),
                     default="default",
-                    help="which Hours form to keep (Step 1b-ii decides)")
+                    help="accepted but ignored: one Hours form since 7 Oct 2026")
     ap.add_argument("--health-note", action="store_true",
                     help="keep the ⏰ health-notes blockquote (Step 2f decides)")
     ap.add_argument("--packs", action="store_true",

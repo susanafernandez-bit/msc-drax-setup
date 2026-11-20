@@ -29,7 +29,7 @@ Turn a problem + an account profile into a client-facing recommendation doc, a s
 
 Work out what the recommendation should address from:
 - **Explicit problem** the user stated (e.g. "the exceptions field", "the OCR rollout")
-- **An account code** — e.g. "[CODE]" means read `Claude | BoB/NN CB | [Client]/CB_[CODE] | Profile/[code]-account-profile.md`. Read the profile before drafting.
+- **An account code** — resolve it with `python3 .claude/scripts/account_lookup.py CODE` and read the profile at the path it returns, before drafting. If the code does not resolve, the script exits with the known codes listed: ask which account rather than guessing.
 - If neither is clear, ask: "What problem is this recommendation addressing, and which account?"
 
 Read the ATTENTION REQUIRED block, the **Plan & Entitlements** table in Section 4, the relevant project in Section 5, the stakeholders in Section 2, and Section 11. What matters: who is actually doing the build, what the account is entitled to, what is currently blocked and why, what the client has already been told, and any approval process that gates the obvious solution.
@@ -62,6 +62,12 @@ Wrap z3n's design assessment output in the six-section client-facing format:
 
 [Optional: a "Detailed build design..." line pointing to a separate Technical Architect scoping document, if the build detail sits outside the recommendation.]
 
+## Implementation plan
+[ONLY when the recommendation covers a build with more than one stage. The staged sequence in client language: what happens in each stage, and what must be settled before the next starts. A single-object change has no implementation plan; its sequence lives in the internal build check.]
+
+## UAT approach
+[ONLY when the work has a distinct test phase or the client runs the testing themselves. What gets tested, by whom, what a pass looks like, and the sign-off that closes the stage. Where the change lands inside a standing WIP with no distinct test phase, the section is omitted.]
+
 ## Decisions we need from you
 [Numbered list. Each decision the client owes an answer on before build, in client language, with a named owner never "the account team".]
 
@@ -72,17 +78,21 @@ Wrap z3n's design assessment output in the six-section client-facing format:
 [One paragraph: when, gated on what.]
 ```
 
-**Section sizing.** Only include a section if it carries something the previous section did not. If a section would restate the one above, drop it. A one-paragraph answer is correct when the question is one paragraph.
+**Section sizing.** Only include a section if it carries something the previous section did not. If a section would restate the one above, drop it. No prose restating what a table already shows: the lead line carries the position, the table carries the facts. A one-paragraph answer is correct when the question is one paragraph.
 
-## Step 4: Apply you's writing style
+## Step 4: Apply the writing rules
 
-Read `.claude/PROSE_RULES.md` and apply it throughout. The rules that matter most here:
-- Australian English spelling
-- Simple, professional, warm, grounded. Complete, polished sentences.
-- No em-dashes or hyphens joining clauses. Use commas, full stops, brackets, or colons. Genuinely hyphenated words (follow-up, go-live) are fine.
-- No corporate buzzwords or filler.
-- Lead with the plain-language answer, detail underneath.
-- **No metaphors and no stock idioms.** Say what the thing does with a plain verb.
+Any prose drafted for the customer follows `.claude/PROSE_RULES.md`, without exception. Do not restate its rules here.
+
+Where the doc is produced for handing to the client, it follows the client-facing deliverable standard, structure and render, which lives in the "Client-facing deliverables" section of `.claude/PROSE_RULES.md`.
+
+The account-review drafting rules bind this doc too:
+
+- **Never present a guess in the same tone as a verified fact.** A z3n finding that is not verified is written as to-confirm in the doc, never as settled.
+- **Zendesk terminology checked against z3n at the point of writing**, every section that names a product feature. z3n is invoked once for the design (Step 2); the restatement into client language is where terminology drifts.
+- **Recommendations are positions, not configuration steps.** Build detail sits in the Technical Architect scoping doc, pointed at, not folded in.
+
+**Deep links to objects in the customer's instance** (a trigger, a schedule, a group the doc names as existing) follow the z3n knowledge file `knowledge/guides/admin-centre-deep-links.md`: URL shapes are per-instance and only verified shapes get linked, with the object named in the text carrying the link. Never restate the URL shapes here.
 
 ## Step 5: Draft and confirm
 
@@ -94,13 +104,15 @@ Show the user the proposed recommendation doc in chat first. Ask: "Draft this in
 
 ## Step 6: Save the doc to the project folder
 
-Save to `Claude | BoB/NN CB | ACCOUNT/CB_[CODE] | Projects/[Project Name]/[Project]_Recommendation.md`. Use the Write tool. Do NOT save to the profile folder, a deliverables folder, or anywhere else. The project folder is the home because the recommendation is working material tied to a build, not a source of truth or a deliverable.
+Save to `[account folder from step 1]/CB_[CODE] | Projects/[Project Name]/[Project]_Recommendation.md`. Use the Write tool. Do NOT save to the profile folder, a deliverables folder, or anywhere else. The project folder is the home because the recommendation is working material tied to a build, not a source of truth or a deliverable.
 
 **Filename**: `[Project]_Recommendation.md` (e.g. `[CODE]_Project-Name_Recommendation.md`). Match the existing project-file naming in that folder.
 
 ## Notes
 
 - **The recommendation doc never sends.** Sending is `draft-email`'s job. This skill drafts only.
+- **The conditional sections appear only when they have content (set 20 November 2026).** Implementation plan, UAT approach and the other ONLY-when sections are omitted entirely when their condition is not met, so a thin engagement gets a thin proposal. A proposal that pads empty stages reads as process for its own sake.
+- **The doc is a proposal, not a statement of work.** Assist Core scope is governed by the Description of Professional Services. The recommendation proposes an approach, a plan and an estimate; it never carries scope, fee or term language.
 - **The flow diagram renders as HTML embedded in the doc.** The Markdown ASCII version is the editable source. If the doc goes to the customer as a PDF, use `.claude/scripts/html_to_pdf.sh` to render the HTML.
 - **Multi-channel problems get a channel-difference note.** After the Recommendation table, add one line noting where the approach differs by channel (e.g. "On voice and email, the verification is human-driven rather than bot-driven, possibly via a custom app"). Only when the problem is multi-channel.
 - **The Mindful notes are problem-type-specific.** Source them from the z3n knowledge base (e.g. `guides/ocr-cutover-playbook.md` for OCR routing problems) or a per-problem knowledge file, tagged by problem type, so when a similar problem is raised on another account the skill pulls the relevant Mindful notes from the common folder rather than re-deriving them each time.

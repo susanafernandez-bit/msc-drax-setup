@@ -1,0 +1,112 @@
+---
+name: monthly-pack
+description: Build a monthly Assist pack (the monthly unit of the Value Playback) for one account. Assembles hours against the cap, the month's wins in customer language, and next steps into branded HTML for the consultant's review. Never auto-creates; PDF, Drive copy and email draft happen only after approval.
+user-invocable: true
+---
+
+# Monthly Pack Skill
+
+You are helping a Managed Services Consultant at Zendesk build a monthly Assist pack: the activity report and hours consumption for one account and one month. It is the unit of work behind the Value Playback, and the quarterly playback is assembled from three of these (see `Claude | Admin/DELIVERABLES.md`, "Value Playback and the monthly pack"). The quarterly roll-up is a separate later skill that reads saved packs; this skill never builds it.
+
+## The gate, before anything else
+
+**Never auto-create a pack.** This skill runs only on an explicit ask. The brief's reminder step raises that a pack is due; it never triggers this skill.
+
+**The flow ends at the HTML for the consultant's review. The PDF is rendered only after they approve it.** Set 11 November 2026 after the first pack was rendered to PDF before review. A pack that finishes itself unprompted is the wrong build, not a faster one.
+
+## Usage
+
+- `/monthly-pack [CODE]` — the latest completed month
+- `/monthly-pack [CODE] [Month YYYY]` — a specific month
+- "Build the [Client] October pack" — natural language
+
+A pack can cover several months where it is a catch-up (the first pack built covered three months in one pack). The month blocks and the chart bars then carry those months, and the cover date line reads as a range.
+
+## Step 1: Assemble the inputs
+
+Every input already exists. Only the assembly is this skill's job.
+
+**Hours, fresh from the Salesforce export, never a remembered figure.**
+1. Check the account's newest export in `CB_[CODE] | Hours Reports/[CODE]_Salesforce Exports/`. If its as-at date is stale (more than a day or two old), run `python3 .claude/scripts/refresh_salesforce_hours.py` first.
+2. Run `python3 .claude/scripts/milestone_hours.py --code [CODE] --closed [N]`. The month is a Salesforce Milestone, not the calendar month, so the bars are milestones covering the pack's months. Carry the tool's as-at line into the review summary for the consultant: a figure without its date reads as current.
+3. The cap comes from `hours_ledger_config.json` (the account's Assist package hours, 28h default, per-account where the contract differs).
+4. **Renewal boundary:** the tool reports the current term only. Where the pack's months span a renewal, the previous term's milestones are still in the same CSV; read them directly rather than dropping the earlier bars.
+
+**Wins.** `Claude | Admin/Wins/YYYY-QN.md`, filtered to the month's weeks and the account. The wins file is raw material, not a paste source: it is written in an internal voice (internal people, channels, commentary) and every line gets translated to customer language in Step 2. Pillar tags are an internal organising device and never appear in the pack.
+
+**Narrative.** The account profile first (top block, Assist Engagement entries for the month, Section 5 workstreams, Recent Activity), then that month's processed notes in `CB_[CODE] | Meeting Notes/[CODE]_Processed Notes/`.
+
+**Next steps.** The profile's Live now workstreams plus the Asana inventory in the profile folder (`[code]-asana-initiatives.md`, refreshable via `python3 .claude/scripts/asana_create.py list [CODE]`). Dates and owners come from what was actually agreed, never invented.
+
+## Step 2: Read the prose rules, then draft
+
+**Read `.claude/PROSE_RULES.md` before drafting any line of the pack.** It governs every sentence the consultant or a client reads here: lead with the subject, one fact once, no corrections in the output, no metaphors, state findings factually, Australian English, no hyphens or em-dashes joining clauses.
+
+Three rules are specific to this surface:
+
+- **The ownership test, on every bullet.** Ask who delivered the thing. If the customer built it, or another Zendesk team built it, the line says "advised the approach" or "guided", never a delivered item. ProServe hours billed to the Assist package still appear in the hours chart (they consumed the package, which is what the chart measures), but the work line names the delivery honestly. An AI Expert build never appears at all. Commercial events are not ours either: a renewal the customer executed is context at most, never a work bullet (set 11 November 2026, from the first pack review). A session Assist did not attend is not Assist work; check attendance before writing a session up as one.
+- **Next steps carry only the workstreams drawing the Assist package hours.** A parallel build outside the package (another team's stream the package does not fund) does not appear as a next step. Set 11 November 2026, from the first pack review.
+- **Spotlight bullets run one to two lines each.** The slide is fixed-height and clips whatever does not fit, so a long bullet cuts the months below it off the page (found in the first pack review). Two bullets per month is the resting shape; three only for the focus month, all of them short.
+- **The customer-facing scrub.** No internal system names (Asana, Salesforce, Certinia, milestone, Z2, Drax, Slack channel names), no source lines or links to internal documents, and "WIP" becomes "weekly check-in". Use the client's own terminology as the account profile records it (where a client calls customers "Guests" or names its bot, that word is the pack's word).
+- **Figures going in front of the customer match their own screen** where the customer can check them (shared macros and views, not API totals).
+
+Bullets are one to two lines each, in the first pack's register: what was done or agreed, plain and specific.
+
+## Step 3: Build the chart and the HTML
+
+1. Chart: `python3 .claude/skills/monthly-pack/pack_chart.py --cap [CAP] "August=31.5" "September=18" "October=31.75"` (one `LABEL=HOURS` per bar). Two modes, both automatic: with every bar inside the cap it uses the standard geometry (7h gridlines to 21h, the 21h-to-cap band compressed so the cap line sits near the bars, the cap noted on the right); where a bar exceeds the cap the band extends instead, out to the next 7h multiple above the tallest bar, the cap line becomes a dashed gridline labelled on the left, and there is no right-side cap text (an over-cap bar at the right edge covers it, found in the first pack review). Every bar carries a value label.
+2. Fill `.claude/skills/monthly-pack/pack_template.html`'s `{{PLACEHOLDERS}}`: client name, cover dates, spotlight subline, chart SVG, the hours summary line under the chart, month blocks, next steps, footnote, plus `{{CONSULTANT}}` (the consultant's full name from `.claude/.consultant`) and `{{BRAND_CSS}}` (the URL-encoded `file://` absolute path to `Claude | Admin/Admin | Templates/playback-brand.css` in this workspace; the pipe and space characters are `%7C` and `%20`). **The client name is the Salesforce account name carrying the current term's Assist project, not the short name** (a client can hold two Salesforce accounts, and the pack names the one carrying the current Assist project; set 11 November 2026, from the first pack review). Where the account has one unambiguous name the customer uses itself, that name still wins.
+
+The hours block under the chart is three small italic bullets (the `.termnote` class in the brand sheet), set 11 November 2026 from the first pack review: the total against the package; a standing second line carried by every pack, "Planning and project management time is included: the working sessions, preparation, notes and prioritisation around each month's delivery." (the DoPS makes planning and management billable, and this states it before a customer asks why the hours look the way they do); and, only where a month's total includes another team's build hours billed to the package, a third line naming those hours. **No bold anywhere in the notes: bold inside the italic block renders as a run the PDF text layer drops** (a total figure vanished from the read-back until the bold was stripped, 11 November 2026), and the verification step depends on every line extracting.
+3. Save as `Claude | BoB/[NN CB | Client]/CB_[CODE] | Playbacks/YYYY/YYYY-MM/[CODE]_Playback_YYYY-MM.html`. The folder holds the pack's `.html` (the editable source) and the rendered `.pdf` (the deliverable), nothing else.
+4. The brand stylesheet is linked by absolute path and **never copied into the pack**. Fonts and palette come from it.
+
+The footnote states the working basis in one line (agreed at the month's sessions, dates are working targets confirmed at the weekly check-in) and never names an internal source.
+
+## Step 4: The review gate
+
+Show the consultant the HTML (open it in the browser) and list the judgement calls for them: which months the bars cover, the hours as-at date, the term line wording, the spotlight bullets, and the next steps chosen. Ask: "Approve the HTML to render? (yes/edit/cancel)".
+
+Edits go into the `.html` and re-review. Nothing renders before a yes.
+
+## Step 5: On approval, render and verify
+
+1. `bash .claude/scripts/html_to_pdf.sh [pack].html` (headless Chrome, then the PDFKit re-save; the ~10x size growth is the working links and is not optimised away).
+2. Verify the PDF before handing it over:
+   - **Text read-back**: `swift .claude/scripts/read_pdf.swift [pdf]`, and check the content against the HTML.
+   - **Embedded fonts**: `swift .claude/scripts/read_pdf_attrs.swift [pdf]`, and check Inter Tight / Geist appear rather than fallbacks.
+   - **Colours**: same attrs read, and check the official palette is present: lime `#D1F470`, cream `#FEFAF2`, warm blacks `#16140C` / `#11110D`.
+
+If verification fails, fix the HTML and re-render. Never hand over an unverified PDF.
+
+## Step 6: File the Drive copy and draft the email
+
+In the same pass as the render:
+
+1. **Client-facing Drive copy: ask where it goes before filing.** Prompt: "Where should the client-facing copy be saved?" with the default offered first: the client's own folder in the mirrored client-facing tree, `My Drive/01 BoBs/Assist | [NN] [Client]/[CODE] | Presentations/`, creating the `| Presentations` subfolder where the client folder lacks one. The consultant confirms the default or names another folder (or skips the copy). The tree is two-way synced, so a local `cp` lands in Drive. Title: `[Client] | Assist Value Playback [Month YYYY]`. **Whatever folder is chosen, never file one client's artefact into another client's folder** (the first run put the copy in the wrong client's folder, corrected the same day, which is why the destination is asked rather than assumed). The working files stay in the BoB build tree; the copy is a snapshot, so re-copy it if the source is ever re-rendered.
+2. **Gmail draft** via the `draft-email` flow (its Steps 1 to 4 apply, including the plain-text body and the PROSE_RULES pointer): a short covering email for the pack, **no recipients unless the consultant gave them**. The PDF attachment is a deliberate manual step for the consultant: file content never transits the model as base64, since that cannot be guaranteed byte-perfect. The flow ends at the draft.
+3. **Tick the tracker**: put the delivery date in the account's cell for that month in `Claude | Admin/DELIVERABLES.md` (monthly pack tracker). An empty cell past its due date keeps getting raised.
+
+## Quality checks
+
+- ✅ Invoked explicitly, never auto-created
+- ✅ Hours from the current Salesforce export, with the as-at date shown to the consultant
+- ✅ Ownership test applied to every work bullet; customer-built work reads as advised, not delivered
+- ✅ Scrub complete: no internal system names, no source lines, "WIP" reads "weekly check-in"
+- ✅ Chart: cap line from config, value label on every bar, months match the spotlight blocks
+- ✅ Brand sheet linked by absolute path, not copied; fonts embedded and official colours verified in the PDF
+- ✅ PDF rendered only after HTML approval, and verified before handover
+- ✅ Drive copy destination asked and confirmed, titled `[Client] | Assist Value Playback [Month YYYY]`, never in another client's folder; Gmail draft has no recipients unless given; attachment left manual
+- ✅ DELIVERABLES.md tracker cell ticked with the date
+- ✅ PROSE_RULES: banned phrases absent, no metaphors, no clause-joining dashes, Australian spelling
+
+## Error handling
+
+- **No export for the account**: say so and stop; never calculate hours from the calendar or memory (the calendar counts only the consultant and misses other resources)
+- **The month's milestone is ambiguous or the term renewed mid-window**: read the CSV directly, name both projects, and put the boundary in the review summary for the consultant rather than resolving it silently
+- **No processed notes for the month**: draft from the profile alone and say that is what happened
+- **html_to_pdf.sh fails or verification fails**: report the failure; never hand over the HTML as if it were the deliverable
+
+## Cost
+
+Runs in Claude Code conversation. The chart script and render are local and free; the PDF re-save via `swiftc` takes a few seconds on first compile.

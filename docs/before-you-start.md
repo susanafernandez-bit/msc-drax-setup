@@ -8,7 +8,21 @@ If you're testing an early version, you may find some of these steps incomplete.
 
 ## 1. Install Claude Code
 
-Drax runs inside Claude Code. If you don't have it installed, install it first. It runs in the terminal or in VS Code. You need it before anything in this setup works.
+Drax runs inside Claude Code. You need it before anything in this setup works. If `claude` already runs on your machine, skip to the next section.
+
+At Zendesk, Claude Code runs through the AI Gateway, not a personal Claude account, so install it the Zendesk way:
+
+1. Connect the VPN (Global Protect). Nothing below works without it.
+2. Open https://ai-gateway.zende.sk/claude-code, tap Regenerate, and copy the command it shows. Paste it into Terminal and press Enter. That installs Claude Code with the gateway configured.
+3. If Terminal then says `claude` is not found, run this and try again:
+
+```
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+```
+
+To work in VS Code as well, install the Claude Code extension from the marketplace (publisher: Anthropic). It reads the same setup, nothing extra to configure.
+
+The full internal guides, including the manual route (Homebrew plus a gateway token in `~/.claude/settings.json`) and troubleshooting for 401 and 403 errors: [Installing Claude Code, MCP servers & Cursor](https://docs.google.com/document/d/1d-NegR_3sNn0OQ9qdMfWthog8TTxMmIo13eyPvf5HJk/edit) and [Setting up Claude Code in Terminal](https://docs.google.com/document/d/1FYDbhMcp2d5IIFqgh_Nsc6l8HFpz1G4i_9u-9RPz5q0/edit).
 
 ## 2. Clone this repo
 
@@ -26,9 +40,9 @@ When you open the folder, the setup wizard should trigger on its own (it detects
 
 ---
 
-## 4. The Zendesk MCP gateway (six servers)
+## 4. The Zendesk MCP gateway (nine servers)
 
-These six all sit on the same internal gateway. Once you're authed with the gateway, they all work. Add each one, they differ only in the name at the end of the URL:
+These all sit on the same internal gateway. Once you're authed with the gateway, they all work. Add each one, they differ only in the name at the end of the URL:
 
 ```
 claude mcp add --transport http google-calendar https://mcp-gateway.zende.sk/mcps/google-calendar
@@ -37,11 +51,16 @@ claude mcp add --transport http researcher https://mcp-gateway.zende.sk/mcps/res
 claude mcp add --transport http z2-help-center https://mcp-gateway.zende.sk/mcps/z2-help-center
 claude mcp add --transport http society https://mcp-gateway.zende.sk/mcps/society
 claude mcp add --transport http zendesk-search-mcp https://mcp-gateway.zende.sk/mcps/zendesk-search-mcp
+claude mcp add --transport http atlassian https://mcp-gateway.zende.sk/mcps/atlassian
+claude mcp add --transport http google-drive https://mcp-gateway.zende.sk/mcps/google-drive
+claude mcp add --transport http google-gmail https://mcp-gateway.zende.sk/mcps/google-gmail
 ```
+
+atlassian covers Jira and Confluence; google-drive lets Claude read Google Docs and Sheets in-chat (meeting notes and transcripts that never got exported); google-gmail is the email route (see section 6).
 
 If a command's flag differs in your version of Claude Code, check `claude mcp add --help`. The URL pattern is the part that matters.
 
-`unleash` is deliberately not included. It returns 401 and IT has not confirmed a fix.
+`unleash` is permanently removed. It returns 401 and IT has not confirmed a fix.
 
 ## 5. Slack
 
@@ -49,10 +68,10 @@ Slack is the one connection with two parts, because reading and posting use diff
 
 ### Reading (the MCP)
 
-Add the Slack MCP through the same gateway as the other six. There are two ways:
+Add the Slack MCP through the same gateway as the other servers. There are two ways:
 
 - **Token route (recommended).** More reliable, stays connected. With VPN on, sign in via Okta at https://mcp-gateway.zende.sk/access-tokens and create a Personal Access Token. Then add the Slack MCP with that token as an `Authorization: Bearer` header. The exact flag for passing a header is in `claude mcp add --help`; the URL is `https://mcp-gateway.zende.sk/mcps/slack`.
-- **Plain MCP route.** Add it the same way as the other six, no token. Simpler, but it disconnects often, which breaks the headless daily brief.
+- **Plain MCP route.** Add it the same way as the other eight, no token. Simpler, but it disconnects often, which breaks the headless daily brief.
 
 The token lasts about a year. The `drax-health` skill flags it when it's near expiry.
 
@@ -62,36 +81,32 @@ The skills that post to Slack (process-wip, session-recap) use incoming webhooks
 
 To create a webhook in Slack: go to the channel, Integrations, Add an app, Incoming Webhooks (or use Workflow Builder). Copy the URL it gives you.
 
-## 6. Apple Mail (email)
+## 6. Email (google-gmail)
 
-The email triage reads your local Mac mail client, not a Claude connector. Add your Zendesk Google account to Apple Mail:
+The email skills (check-mail, the daily brief's email step, draft-email) read and draft through the google-gmail gateway server, not a local mail client. It was added in section 4; the one remaining step is authorisation:
 
-1. Open Apple Mail.
-2. Mail menu, Add Account.
-3. Choose Google.
-4. Sign in with your Zendesk email address.
-5. Enable Mail.
+1. In an interactive Claude Code session, run `/mcp`.
+2. Find google-gmail and authorise it. This opens the Google OAuth flow once.
+3. Verify with a lightweight read (for example listing labels).
 
-This is a standard Google Workspace connection, no Zendesk-specific step.
+Gateway Google servers need OAuth before first use, and OAuth only runs in an interactive session, never a headless one. If the scheduled daily brief reports a gmail auth error on its health line, re-authorise the same way.
 
-## 7. Salesforce, via tam-ops
+No Apple Mail connection is needed. Gmail drafts created by draft-email appear in Apple Mail's Drafts mailbox automatically if the account is connected there anyway.
 
-Your hours refresh runs through the internal tam-ops toolkit. If you have access:
+## 7. Salesforce, via the Salesforce CLI
 
-```
-git clone https://github.com/zendesk/tam-ops ~/repos/tam-ops
-```
-
-Then bootstrap it. The venv must be built on Python 3.12, not the default, or every HTTPS call fails with a certificate error that looks like an auth problem (Netskope's corporate certificate and Python 3.13+ strict verification). Build with:
+The hours and utilisation refresh scripts (`refresh_salesforce_hours.py`, `refresh_personal_utilisation.py`) query Salesforce directly through the `sf` CLI, no other repo needed. Install it and authenticate once:
 
 ```
-cd ~/repos/tam-ops
-rm -rf venv && TAM_PYTHON=/opt/homebrew/opt/python@3.12/bin/python3.12 ./scripts/bootstrap.sh --email YOUR.EMAIL@zendesk.com --skip-salesforce-auth
+brew install sf
+sf org login web --alias prod --instance-url https://zendesk.my.salesforce.com
 ```
 
-Then sign in to Salesforce through the repo-local CLI when prompted. Run `tam_doctor` before any live workflow to confirm auth is valid (it treats a check as good for about 15 minutes).
+A browser window opens for the Okta sign-in, and the session is cached afterwards, so the scripts run headless and only fail if the cached session expires. The fix is the same login command again.
 
-If you don't have access to the tam-ops repo, skip this. You'll pull your Salesforce hours export by hand each week and drop the CSV into the account's Salesforce Exports folder, which `milestone_hours.py` reads unchanged. All hours reporting still works.
+Each account's Salesforce Account ID goes in `hours_ledger_config.json` under `salesforce_account_id`; the `/setup` wizard and `/scaffold-account` ask for it when an account lands.
+
+tam-ops (`~/repos/tam-ops`) is no longer required for anything in this setup. It remains useful for the ad-hoc plan, entitlement and Gong lookups (DRAX_CONFIG capability 14) if you have access to the repo.
 
 ## 8. Scheduled daily brief (optional)
 

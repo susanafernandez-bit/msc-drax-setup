@@ -3,7 +3,7 @@
 Fetch Zendesk configuration via API.
 
 Pulls the account's configuration from a Zendesk instance and saves each object
-type as its own JSON file. 32 endpoints across two groups, `--list` to see them.
+type as its own JSON file. 38 endpoints across three groups, `--list` to see them.
 
 Built: 20 August 2026
 Reason: Chrome extension inverts negated operators (is_not -> is), breaking
@@ -38,6 +38,44 @@ Updated: 10 September 2026
           pulls just the KB layer. articles includes full body HTML and pulls
           the default brand only; a multi-brand account needs a per-brand_id
           run or the search endpoint with multibrand=true.
+Updated: 6 October 2026
+        - Added 4 omnichannel routing endpoints in a "routing" group:
+          routing_queues (GET /api/v2/queues), routing_queue_defs
+          (GET /api/v2/queues/definitions), capacity_rules
+          (GET /api/v2/capacity/rules) and unified_agent_statuses
+          (GET /api/v2/agent_availabilities/agent_statuses). All GET only.
+          These read the OCR configuration: queues and their conditions,
+          capacity rules with per-agent email and messaging capacities, and
+          the unified/custom agent statuses. They 403/404 cleanly on accounts
+          without OCR, and an empty queue list usually means OCR is on but no
+          custom queues exist yet. The routing settings themselves (whether
+          OCR is enabled, assignment method, reassign-through-queues) have no
+          API; that state still needs the Admin Centre or the instance.
+          Response wrapper keys for these four are hints, not verified:
+          find_key() falls back as usual. Pagination on the unified statuses
+          endpoint is cursor-based with page[before]/page[after]; the
+          standard page[size]=100 cursor path covers it. Untested against a
+          live instance until the first TNGD pull.
+Updated: 16 October 2026
+        - Authentication moved from API token to OAuth. Zendesk is phasing out
+          API tokens: new token creation stops 27 October 2026 and all tokens
+          stop working 30 April 2027 (Help Centre article 10782665392538).
+          The script now exchanges a confidential OAuth client's ID and secret
+          for a short-lived access token (grant_type=client_credentials,
+          scope 'read', 1-hour expiry) and sends it as a Bearer header. The
+          OAuth client is created once per review in Admin Center >
+          Apps and integrations > APIs > OAuth clients and deleted when the
+          analysis is complete.
+Updated: 27 October 2026
+        - Added 2 Help Center endpoints to the helpcenter group: user_segments
+          (visibility restrictions, who can see which sections) and
+          content_tags (Guide content tags, which the articles payload's
+          content_tag_ids reference). Both are small config lists with no
+          customer data; an empty list is itself a review finding (no
+          visibility restrictions, no AI tagging). Translations were
+          considered and left out: no account-wide endpoint exists, only
+          per-article calls, so a multilingual audit stays a per-review
+          decision rather than a default pull.
 
 Usage:
     python3 fetch_zendesk_config.py
@@ -46,6 +84,7 @@ Usage:
     python3 fetch_zendesk_config.py --skip agents
     python3 fetch_zendesk_config.py --only helpcenter
     python3 fetch_zendesk_config.py --skip helpcenter
+    python3 fetch_zendesk_config.py --only routing
 
     Prompts for credentials or reads from .env in the current folder.
     Output: ./zendesk_config_<subdomain>/<name>.json
@@ -53,7 +92,8 @@ Usage:
 Security:
     - GET requests only. This script cannot change anything in the instance.
     - Credentials can be saved to .env for reuse. .env belongs in .gitignore.
-    - Delete .env and revoke the API token when the analysis is complete.
+    - Delete .env and delete the OAuth client in Admin Center when the
+      analysis is complete, so the client secret can't be reused.
     - agents.json holds staff names and email addresses (personal data).
       Everything else is configuration only. Use --skip agents if not needed.
 """
@@ -115,14 +155,42 @@ ENDPOINTS = [
     ("articles",            "/api/v2/help_center/articles",           "articles",            {"page[size]": 100}, "list",   "Help Center articles (default brand, includes body HTML)"),
     ("sections",            "/api/v2/help_center/sections",           "sections",            {"page[size]": 100}, "list",   "Help Center sections"),
     ("categories",          "/api/v2/help_center/categories",         "categories",          {"page[size]": 100}, "list",   "Help Center categories"),
+    # Added 27 October 2026 for account reviews: visibility segments (who can
+    # see which sections) and content tags (AI knowledge clustering; the
+    # articles payload carries content_tag_ids that point at this list).
+    # user_segments is Guide Team+ (403 on plans without it, skipped cleanly);
+    # content_tags is Guide API rather than help_center path, but the wrapper
+    # key and cursor pagination behave the same. Both verified against the
+    # developer docs' OpenAPI spec 27 October 2026; untested live until the
+    # next review pull.
+    ("user_segments",       "/api/v2/help_center/user_segments",     "user_segments",       {"page[size]": 100}, "list",   "Help Center visibility segments (who can see which sections)"),
+    ("content_tags",        "/api/v2/guide/content_tags",            "content_tags",        {"page[size]": 100}, "list",   "Guide content tags (AI knowledge clustering, joins to content_tag_ids on articles)"),
+    # Omnichannel routing. Group: routing. Select with --only routing, skip
+    # with --skip routing. Read-only views of the OCR configuration. An empty
+    # routing_queues list usually means OCR is on with no custom queues yet;
+    # 403/404 means the account has no OCR or the token lacks the admin role.
+    # The routing settings themselves (on/off, assignment method,
+    # reassign-through-queues) have no API.
+    # Verified live on a customer instance, 12 October 2026: /api/v2/queues rejects
+    # the page[size] cursor param with a 400 ("page must be an integer"), so it
+    # runs on plain offset pagination with no params; /api/v2/queues/definitions
+    # returns an object under "definitions", not a list, so it is fetched as an
+    # object; /api/v2/capacity/rules returns a bare top-level list with no
+    # wrapper, handled in fetch().
+    ("routing_queues",      "/api/v2/queues",                          "queues",              None,                "list", "OCR routing queues: conditions, priority order, primary/secondary groups"),
+    ("routing_queue_defs",  "/api/v2/queues/definitions",              "definitions",         None,                "object", "queue condition/action definitions (operators and value metadata)"),
+    ("capacity_rules",      "/api/v2/capacity/rules",                  "capacity_rules",      {"page[size]": 100}, "list", "OCR capacity rules: per-rule email and messaging capacities"),
+    ("unified_agent_statuses", "/api/v2/agent_availabilities/agent_statuses", "agent_statuses", {"page[size]": 100}, "list", "default and custom unified agent statuses"),
 ]
 
 PII_ENDPOINTS = {"agents"}
 
-HELP_CENTER = {"articles", "sections", "categories"}
+HELP_CENTER = {"articles", "sections", "categories", "user_segments", "content_tags"}
+ROUTING = {"routing_queues", "routing_queue_defs", "capacity_rules", "unified_agent_statuses"}
 
 GROUPS = {
-    "ticketing":  [e[0] for e in ENDPOINTS if e[0] not in HELP_CENTER],
+    "ticketing":  [e[0] for e in ENDPOINTS if e[0] not in HELP_CENTER and e[0] not in ROUTING],
+    "routing":    [e[0] for e in ENDPOINTS if e[0] in ROUTING],
     "helpcenter": [e[0] for e in ENDPOINTS if e[0] in HELP_CENTER],
 }
 
@@ -145,16 +213,16 @@ def load_env():
                 key, value = line.split("=", 1)
                 env[key] = value
 
-    required = ["ZENDESK_EMAIL", "ZENDESK_TOKEN", "ZENDESK_SUBDOMAIN"]
+    required = ["ZENDESK_CLIENT_ID", "ZENDESK_CLIENT_SECRET", "ZENDESK_SUBDOMAIN"]
     if all(key in env for key in required):
         return env
     return None
 
 
-def save_env(email, token, subdomain):
+def save_env(client_id, client_secret, subdomain):
     """Save credentials to .env file."""
-    env_content = f"""ZENDESK_EMAIL={email}
-ZENDESK_TOKEN={token}
+    env_content = f"""ZENDESK_CLIENT_ID={client_id}
+ZENDESK_CLIENT_SECRET={client_secret}
 ZENDESK_SUBDOMAIN={subdomain}
 """
     with open(".env", "w") as f:
@@ -175,24 +243,54 @@ def check_gitignore():
 
 
 def get_credentials():
-    """Get credentials from .env or prompt user."""
+    """Get OAuth client credentials from .env or prompt user."""
     env = load_env()
 
     if env:
         print("✓ Credentials loaded from .env")
-        return env["ZENDESK_EMAIL"], env["ZENDESK_TOKEN"], env["ZENDESK_SUBDOMAIN"]
+        return env["ZENDESK_CLIENT_ID"], env["ZENDESK_CLIENT_SECRET"], env["ZENDESK_SUBDOMAIN"]
 
     print("No .env file found. Enter credentials:\n")
-    email = input("Zendesk email: ").strip()
-    token = input("API token: ").strip()
-    subdomain = input("Subdomain (e.g., 'zipmoneyau'): ").strip()
+    print("Create a confidential OAuth client first:")
+    print("Admin Center > Apps and integrations > APIs > OAuth clients")
+    print("Allowed scopes: read\n")
+    client_id = input("OAuth client ID: ").strip()
+    client_secret = input("Client secret: ").strip()
+    subdomain = input("Subdomain (e.g., 'acme'): ").strip()
 
     save = input("\nSave credentials to .env for future runs? (y/n): ").strip().lower()
     if save == "y":
-        save_env(email, token, subdomain)
+        save_env(client_id, client_secret, subdomain)
         check_gitignore()
 
-    return email, token, subdomain
+    return client_id, client_secret, subdomain
+
+
+def get_access_token(subdomain, client_id, client_secret):
+    """Exchange the OAuth client's ID and secret for a short-lived access token."""
+    url = f"https://{subdomain}.zendesk.com/oauth/tokens"
+    data = {
+        "grant_type": "client_credentials",
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "scope": "read",
+        "expires_in": 3600,
+    }
+    try:
+        response = requests.post(url, data=data, timeout=60)
+    except requests.exceptions.RequestException as exc:
+        sys.exit(f"✗ Could not reach {url}: {exc}")
+
+    if response.status_code == 400:
+        sys.exit("✗ Token request rejected (400). Check the client ID and secret, and "
+                 "that the OAuth client allows the 'read' scope.")
+    if response.status_code != 200:
+        sys.exit(f"✗ Token request failed ({response.status_code}): {response.text[:200]}")
+
+    access_token = response.json().get("access_token")
+    if not access_token:
+        sys.exit(f"✗ No access token in the response: {response.text[:200]}")
+    return access_token
 
 
 def next_url(data):
@@ -233,18 +331,18 @@ def find_key(data, expected):
     return None, False
 
 
-def fetch_object(endpoint, key, auth, subdomain, params=None):
+def fetch_object(endpoint, key, headers, subdomain, params=None):
     """Fetch a single-object endpoint (account settings). Returns a dict or None."""
     url = f"https://{subdomain}.zendesk.com{endpoint}"
 
     try:
-        response = requests.get(url, auth=auth, params=params, timeout=60)
+        response = requests.get(url, headers=headers, params=params, timeout=60)
     except requests.exceptions.RequestException as exc:
         print(f"  ✗ {exc}")
         return None
 
     if response.status_code == 401:
-        print("\n✗ Authentication failed. Check your email and API token.")
+        print("\n✗ Authentication failed. Check the OAuth client ID, secret and subdomain.")
         sys.exit(1)
 
     if response.status_code in (403, 404):
@@ -264,7 +362,7 @@ def fetch_object(endpoint, key, auth, subdomain, params=None):
     return data
 
 
-def fetch(endpoint, key, auth, subdomain, params=None, label=""):
+def fetch(endpoint, key, headers, subdomain, params=None, label=""):
     """
     Fetch every page from an endpoint. Returns a list, or None if the endpoint
     is unavailable on this instance (403/404) so the run can continue.
@@ -278,7 +376,7 @@ def fetch(endpoint, key, auth, subdomain, params=None, label=""):
         try:
             response = requests.get(
                 url,
-                auth=auth,
+                headers=headers,
                 params=params if page == 1 else None,
                 timeout=60,
             )
@@ -290,7 +388,7 @@ def fetch(endpoint, key, auth, subdomain, params=None, label=""):
             return None
 
         if response.status_code == 401:
-            print("\n✗ Authentication failed. Check your email and API token.")
+            print("\n✗ Authentication failed. Check the OAuth client ID, secret and subdomain.")
             sys.exit(1)
 
         if response.status_code == 429:
@@ -312,6 +410,12 @@ def fetch(endpoint, key, auth, subdomain, params=None, label=""):
             return None
 
         data = response.json()
+        # capacity rules returns a bare top-level list with no wrapper
+        # object, so there is no key to find and no pagination to follow
+        if isinstance(data, list):
+            all_items.extend(data)
+            print(f"  {len(data)} items (bare list response, single page)")
+            return all_items
         actual_key, used_fallback = find_key(data, key)
         if actual_key is None:
             print(f"  ✗ No list found in the response. Keys: {list(data.keys())}")
@@ -354,12 +458,13 @@ def main():
     if args.list:
         print("\nAvailable endpoints:\n")
         for name, _endpoint, _key, _params, _shape, note in ENDPOINTS:
-            group = "helpcenter" if name in HELP_CENTER else "ticketing"
+            group = "helpcenter" if name in HELP_CENTER else ("routing" if name in ROUTING else "ticketing")
             print(f"  {name:<20} {note}  [{group}]")
         print(f"\nGroups: {', '.join(GROUPS.keys())}")
-        print("  --only helpcenter    pull articles, sections, categories")
+        print("  --only helpcenter    pull articles, sections, categories, user segments, content tags")
         print("  --skip helpcenter    pull everything except Help Center")
-        print("  --only ticketing     pull all config endpoints, no Help Center")
+        print("  --only ticketing     pull all config endpoints, no Help Center, no routing")
+        print("  --only routing       pull OCR queues, queue definitions, capacity rules, statuses")
         print("  --brand-id ID        pull Help Center for one brand (run --only brands first)")
         print()
         return
@@ -399,8 +504,9 @@ def main():
 
     print("\n=== Zendesk Configuration Fetch ===\n")
 
-    email, token, subdomain = get_credentials()
-    auth = (f"{email}/token", token)
+    client_id, client_secret, subdomain = get_credentials()
+    access_token = get_access_token(subdomain, client_id, client_secret)
+    headers = {"Authorization": f"Bearer {access_token}"}
 
     print(f"\nFetching {len(selected)} endpoint(s) from {subdomain}.zendesk.com")
     if args.brand_id:
@@ -413,9 +519,9 @@ def main():
     for name, endpoint, key, params, shape, _note in selected:
         print(f"{name}...")
         if shape == "object":
-            payload = fetch_object(endpoint, key, auth, subdomain, params)
+            payload = fetch_object(endpoint, key, headers, subdomain, params)
         else:
-            payload = fetch(endpoint, key, auth, subdomain, params, name)
+            payload = fetch(endpoint, key, headers, subdomain, params, name)
 
         if payload is None:
             skipped.append(name)
@@ -447,7 +553,8 @@ def main():
 
     print("\n⚠️  SECURITY REMINDER:")
     print("  1. Delete .env when the analysis is complete")
-    print("  2. Revoke the API token in Zendesk Admin Center")
+    print("  2. Delete the OAuth client in Admin Center > Apps and integrations >")
+    print("     APIs > OAuth clients, so the client secret can't be reused")
     print("  3. agents.json holds staff names and emails. Everything else is")
     print("     configuration only, no customer data.")
     print()

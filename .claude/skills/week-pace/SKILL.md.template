@@ -1,0 +1,22 @@
+---
+name: week-pace
+description: "Where is the 37.5-hour week at? Runs the weekly pace tally (week_pace.py): per-day totals, completed-days pace, billable share, today's bookings and the week projection with current bookings."
+user-invocable: true
+---
+
+# Week Pace Skill
+
+Thin wrapper: fetch this week's calendar and run the tally script. Every number and every categorisation rule lives in `.claude/scripts/week_pace.py` and `hours_ledger_config.json`; this skill adds no rules of its own and writes no files.
+
+1. **Fetch this week's calendar** via the Google Calendar MCP: Monday 00:00 to Friday 23:59, all 24 hours of each day, unfiltered (no search query, no business-hours narrowing; early starts and evening blocks are normal, not edge cases). Save the raw `list_events` JSON output to `/tmp/week_pace_calendar.json`.
+2. **Run the tally**:
+
+   ```bash
+   python3 .claude/scripts/week_pace.py --json /tmp/week_pace_calendar.json
+   ```
+
+3. **Report the output in chat**, keeping its figures exactly as printed: per-day totals, the completed-days pace line, billable share, today's booked hours, the week projection, and the flags.
+4. **Flags are part of the answer, never trimmed.** An unaccepted client-named invite counts as zero until accepted, and Lexie should be told which ones those are; a tentative `C |` block was booked by the consultant but may not have been attended.
+5. **Optional arg**: a week-start date (`YYYY-MM-DD`) checks a different week; pass it through as `--week-start`. No other args are supported.
+
+Any prose in the reply follows `.claude/PROSE_RULES.md`.

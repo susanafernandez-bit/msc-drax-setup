@@ -28,10 +28,10 @@ took the help centre out of the daily brief on 14 August 2026.
 DRY RUN IS THE DEFAULT. --apply writes, and only after backing the file up.
 
 Usage:
-    python3 .claude/scripts/sweep_completed.py --source GYG
-    python3 .claude/scripts/sweep_completed.py --source GYG --apply
+    python3 .claude/scripts/sweep_completed.py --source ABC
+    python3 .claude/scripts/sweep_completed.py --source ABC --apply
     python3 .claude/scripts/sweep_completed.py --all --apply --backfill
-    python3 .claude/scripts/sweep_completed.py --source COT --days 30
+    python3 .claude/scripts/sweep_completed.py --source XYZ --days 30
 
 Built 14 August 2026, the sitting that retired TASK_LIST.md and TASK_OVERRIDES.md.
 """
@@ -200,7 +200,7 @@ def write_archive(blocks, as_of):
 
 def main():
     ap = argparse.ArgumentParser(allow_abbrev=False)
-    ap.add_argument("--source", help="source code, e.g. GYG. Repeatable via --all")
+    ap.add_argument("--source", help="source code, e.g. ABC. Repeatable via --all")
     ap.add_argument("--all", action="store_true", help="every live source")
     ap.add_argument("--days", type=int, default=14,
                     help="age floor in days for a dated row (default 14)")

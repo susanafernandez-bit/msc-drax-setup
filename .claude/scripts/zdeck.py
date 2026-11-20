@@ -14,7 +14,7 @@ screenshots for review. One set of coordinates, one set of copy, no drift.
 
 Coordinates are inches, matching python-pptx. Font sizes are points. HTML
 multiplies by SCALE (127.5 px per inch), so a 13.333 x 7.5 inch slide renders
-at 1700 x 960, the same size as the TIC preview PNGs.
+at 1700 x 960, the same size as the DEF preview PNGs.
 
 Usage:
     from zdeck import Deck, BLACK, LIME, INK
@@ -45,7 +45,7 @@ from pptx.util import Inches, Pt
 
 # ---------------------------------------------------------------- palette
 # Zendesk black and lime, as sampled from the Assist template render and used
-# on the TIC hours slide.
+# on the DEF hours slide.
 BLACK = RGBColor(0x16, 0x14, 0x0C)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 LIME = RGBColor(0xDE, 0xF9, 0x91)
@@ -59,7 +59,7 @@ GREEN = RGBColor(0x26, 0x72, 0x26)
 OLIVE = RGBColor(0x78, 0xAA, 0x00)
 RED = RGBColor(0xB8, 0x2A, 0x1F)
 CORAL = RGBColor(0xE2, 0x5A, 0x4F)
-# The lighter statement palette from the TIC hours slide.
+# The lighter statement palette from the DEF hours slide.
 INK = RGBColor(0x16, 0x20, 0x2B)
 MID = RGBColor(0x6B, 0x72, 0x78)
 HAIR = RGBColor(0xDD, 0xDD, 0xD8)

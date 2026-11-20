@@ -1,16 +1,16 @@
 ---
 name: draft-email
-description: Create an email draft in Apple Mail from provided or referenced content (e.g. a WIP recap, a follow-up, a client update). Saves it to Drafts so it persists and syncs. Optional args - a topic/source (e.g. "[CODE] WIP recap", "follow up to a colleague") and/or recipients.
+description: Create an email draft in Gmail via the google-gmail MCP server, from provided or referenced content (e.g. a WIP recap, a follow-up, a client update). Saves a persistent draft with a review link. Optional args - a topic/source (e.g. "[CODE] WIP recap", "follow up to a colleague") and/or recipients.
 user-invocable: true
 ---
 
 # Draft Email Skill
 
-You are helping a Managed Services Consultant at Zendesk create an email draft in Apple Mail. The draft is saved to the Drafts mailbox (not left as an unsent compose window), so it persists and syncs to Gmail where the account allows.
+You are helping a Managed Services Consultant at Zendesk create an email draft. Drafts are created through the `google-gmail` MCP server's `create_draft`, which saves a real Gmail draft: it persists, it is reviewable at the returned `viewUrl`, and it appears in the local mail client's Drafts mailbox through the Google account's draft sync.
 
 ## Your Task
 
-Turn provided or referenced content into a polished email draft and save it to Apple Mail Drafts. Do NOT send it, ever. Drafting only.
+Turn provided or referenced content into a polished email draft and save it as a Gmail draft. Do NOT send it, ever. Drafting only.
 
 ## Usage
 
@@ -35,6 +35,8 @@ If drafting from WIP notes, produce a **client-facing recap**: warm, practical, 
 
 ## Step 2: Apply you's writing style
 
+Read `.claude/PROSE_RULES.md` before drafting. It is the single definition of how the prose reads, and it applies to email like every other surface. The bullets below carry only what is specific to email; none of them restates the rules.
+
 - Australian English spelling
 - Simple, professional, warm, grounded. Complete, polished sentences.
 - **No em-dashes or hyphens joining clauses** (per Claude.md) — use commas, full stops, brackets, or colons. Genuinely hyphenated words (follow-up, go-live) are fine.
@@ -44,100 +46,49 @@ If drafting from WIP notes, produce a **client-facing recap**: warm, practical, 
 
 ## Step 3: Draft and confirm
 
-Show the user the proposed **Subject** and **Body** in chat first. Ask: "Draft this into Apple Mail? (yes/edit/cancel)"
+Show the user the proposed **Subject** and **Body** in chat first. Ask: "Draft this into Gmail? (yes/edit/cancel)"
 
 - **edit**: adjust and re-show
 - **cancel**: stop, create nothing
 - **yes**: proceed to Step 4
 
-## Step 4: Save the draft to Apple Mail
+## Step 4: Save the draft via the google-gmail server
 
-Save to the Drafts mailbox (persists + syncs) rather than opening an unsaved compose window. Use this AppleScript pattern via the Bash tool. Only add recipients if the user explicitly provided them; otherwise leave the To field empty.
+Use `create_draft`. Only add recipients if the user explicitly provided them; otherwise leave the To field empty.
 
-```bash
-osascript <<'APPLESCRIPT'
-set theSubject to "SUBJECT HERE"
-set theBody to "BODY HERE"
-tell application "Mail"
-	set newMsg to make new outgoing message with properties {subject:theSubject, content:theBody, visible:false}
-	-- Recipients only if explicitly provided:
-	-- tell newMsg to make new to recipient with properties {address:"name@example.com"}
-	save newMsg
-end tell
-APPLESCRIPT
-```
+| Field | Value |
+|---|---|
+| `subject` | the agreed subject |
+| `body` | the plain-text body. No Markdown markers, they render as literal asterisks in Gmail |
+| `to`, `cc`, `bcc` | only where the user gave them explicitly |
+| `includeSignature` | leave it unset (defaults false). The body already carries its own sign-off; set it true only if the user asks for their Gmail web signature |
 
-Notes:
-- `save newMsg` writes it to Drafts. `visible:false` avoids popping a window; the saved draft appears in the Drafts mailbox.
-- Do NOT call `send`. This skill never sends.
-- Escape any double quotes inside the subject/body for AppleScript, or build the body with the content assigned to the variable safely.
+The tool creates the draft and never sends. It returns the draft's `id` and a `viewUrl` for review and editing in Gmail web, and the draft appears in the local mail client's Drafts mailbox through the Google account's draft sync.
 
 ## Step 4b: Reply Mode (replying to someone's email)
 
-**Critical lesson (confirmed): the Mail `reply` command does NOT reliably accept programmatically-set body text in this Mail version — the body comes out empty.** Setting `content` after `reply` gets wiped when Mail loads the quote/signature, and `System Events` keystroke is blocked (no Accessibility permission). So do NOT use `reply`.
+**Replies use `create_draft` with `replyToMessageId`.** That field is the fix for the whole workaround this step used to be: the old Apple Mail path could not use Mail's `reply` command (it dropped programmatically-set bodies) and could not set threading headers, so it built a new message with the original quoted in the body and threaded by subject only. `replyToMessageId` sets the real threading headers, so every client sees the reply inside the conversation. **It does not quote the original: the confirmed behaviour, read back from a sent reply on 29 October 2026 and confirmed recipient-side the same day, is that the recipient gets the reply text only, with none of the original message below it.** Every client-facing reply therefore quotes the line it is answering by default, placed below the reply in the form the old Apple Mail path used, with a divider added so the break is unmistakable: the reply text, then a blank line, then a dash divider line (`----------`), then the attribution (`On [date], [sender] wrote:`), then the quoted sentence prefixed with `> `. Selective, never the full history stack. A customer reading a single message, not a conversation view, still sees what they asked and what you said, with the quote set apart the way a normal inline quote reads. Internal replies can lean on the thread instead.
 
-**The reliable pattern:** build a NEW message with the body baked in at creation (this always populates), set the subject to `Re: [original subject]`, add the original sender as `to` plus everyone from the original thread as `cc`, and **quote the original email beneath the reply** so the chain history is preserved. This threads by subject in Gmail and works every time.
-
-1. Find the source email (search Mail by sender/keyword) and read it, so the reply responds to what was actually said. Capture its **date received**, **sender display**, and **full body** — you will quote these.
-2. Capture: original **subject**, the **sender** (becomes `to`), and the **cc list** from the thread (stays `cc`). Present the recipient list to the user to confirm/trim before creating.
-3. Draft the reply body (Steps 1-3 style rules apply). Show for approval.
-4. Build the full body as your reply, then a separator, then a quoted block of the original:
-
-```
-[your reply text]
-
-On [date received], [original sender] wrote:
-
-[full original body]
-```
-
-The original body normally carries the earlier quoted chain inside it, so quoting the immediate message usually brings the whole thread along.
-
-5. Create with this pattern. **Write the body to a temp file and have AppleScript read it as UTF-8** — this avoids quote/escaping bugs now that the body contains a whole quoted email. Body still baked in at creation (the part that makes it populate):
-
-```bash
-BODYFILE=$(mktemp /tmp/draft-reply.XXXXXX)
-cat > "$BODYFILE" <<'EOF'
-[your reply text]
-
-On Thu, 17 Jul 2026 at 09:15, Jane Client <jane@example.com> wrote:
-
-[full original body, including any earlier quoted chain]
-EOF
-
-osascript <<APPLESCRIPT
-set bodyFile to POSIX file "$BODYFILE"
-set theBody to read bodyFile as «class utf8»
-tell application "Mail"
-	set newMsg to make new outgoing message with properties {subject:"Re: ORIGINAL SUBJECT", content:theBody, visible:false}
-	tell newMsg
-		make new to recipient with properties {address:"sender@example.com"}
-		make new cc recipient with properties {address:"cc1@example.com"}
-		-- repeat cc lines for each thread participant
-	end tell
-	save newMsg
-end tell
-APPLESCRIPT
-rm -f "$BODYFILE"
-```
-
-**`save newMsg` is required** — without it the message stays in an unsaved compose state and won't sync to Gmail (this bit us in testing). `visible:false` + `save` writes it straight to the Drafts mailbox, matching new-email mode, so it syncs and you review it in Gmail.
+1. Find the source email: `search_threads` by sender and/or distinctive subject words, then `get_message` (`messageFormat: PLAIN_TEXT`) to read it, so the reply responds to what was actually said. Capture the **message ID** — that becomes `replyToMessageId`.
+2. Capture the recipients: the original **sender** becomes `to`; the thread's other participants stay `cc`. **Copy every address verbatim from the fetched message fields, never retype one: a mistyped address goes out silently, because a draft is not address-validated on send** (caught on a live reply: a cc address had a dropped dot and went out uncorrected). Before creating, compare each address in the `create_draft` call against the strings from the fetch, character by character, dots included. Present the list to the user to confirm/trim before creating, showing the exact addresses.
+3. Draft the reply body (Steps 1-3 style rules apply). Show subject and body for approval.
+4. **Subject `Re:` guard:** if the original subject already starts with `Re:` (any case), reuse it as-is; otherwise `Re: [original subject]`. Threading no longer depends on the subject matching, but a doubled prefix still reads wrong.
+5. Create: `create_draft` with `subject`, `body`, the recipients, and `replyToMessageId` set to the source message's ID.
 
 Reply-mode notes:
-- **Subject `Re:` guard:** if the original subject already starts with `Re:` (any case), reuse it as-is. Do not produce `Re: Re: ...`.
-- `visible:false` + `save newMsg`: no compose window pops up, the draft persists to the Drafts mailbox and syncs to Gmail for review there. Signature appends automatically.
+- The draft threads into the original conversation through the real reply headers, so the old subject-only-threading tradeoff is gone: every client sees it as a reply.
 - Recipients ARE added in reply mode (sender + original cc), unlike new-email mode. Always confirm the list with the user first.
-- **Threading tradeoff (state this to the user when relevant):** it threads by *subject*, not by the hidden `In-Reply-To`/`References` headers (AppleScript can't reliably set those). Gmail recipients see it fold into the conversation; non-Gmail clients (Outlook, Apple Mail) may show it as a separate message. Either way the full context is now visible in the body, which is the point.
-- How much history comes through depends on what the source email carried. If the user needs deeper history than the source holds, tell them to paste into a real Reply All window instead.
+- The original is not quoted in the sent reply (confirmed 29 October 2026, recipient-side the same day). Threading puts the reply in the conversation, but nothing of the source text appears below the reply body. **Client-facing replies quote the line being answered by default**, internal replies can lean on the thread. If the user needs deeper history than the reply carries, tell them to paste into a real Reply All window instead.
 - Never send.
 
 ## Step 5: Confirm
 
-Confirm to the user: "✅ Draft saved to Apple Mail Drafts: [subject]". Note that whether it appears in Gmail web depends on the account using the server Drafts folder; if it only shows in Apple Mail, that's the account's local-drafts setting.
+Confirm to the user: "✅ Draft saved to Gmail Drafts: [subject]" and paste the `viewUrl`, so the review is one click. If the `viewUrl` contains a literal pipe, escape it as `\|` before pasting it as a Markdown link (rule defined in check-mail's Technical Notes). The draft also appears in the local mail client's Drafts mailbox through the Google account's draft sync; if it does not, that is the client's local-drafts setting, not a lost draft.
 
 ## Important Notes
 
 - **Never send.** Drafting only, always.
 - **No recipients unless explicitly given.**
+- **Plain URLs are rewritten by the server into Google click-tracking redirects** (`google.com/url?q=...&source=gmail`) in both the plain-text and HTML versions of the draft, confirmed 29 October 2026 by creating a draft with a plain URL and reading it back. The rewrite happens at creation and cannot be avoided from the tool call. Read the draft back (`get_draft`) before handing over the review link whenever the body carries a URL, and flag a rewritten link in the confirm line so it is fixed by hand before sending.
 - Client-facing drafts must exclude internal-only content (engagement ratings, hours, commercial detail).
 - Australian English, no clause-joining dashes.

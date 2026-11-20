@@ -5,8 +5,8 @@ harvest_tasks.py — locates task rows across the live task sources, and counts.
 TWO LIVE MODES, both called by the daily brief:
 
   --scan-open        Extract the open `- [ ]` rows from every live task source:
-                     the five active account profiles, ADMIN_TASKS.md,
-                     INT_Kevin Profile.md and each open EAC engagement profile,
+                     every active account profile, ADMIN_TASKS.md,
+                     the internal manager profile and each open EAC engagement profile,
                      with line numbers, sub-section, owner and any date. This
                      stops
                      Step 2e opening ~470,000 characters of profile to use the
@@ -132,7 +132,7 @@ def _load_sources():
 SOURCES = _load_sources()
 
 # The task heading in each file. Account profiles use `## 11. Next Actions &
-# Follow-ups`, Kevin's uses `## Open Threads & Commitments` and an EAC
+# Follow-ups`, the internal manager profile uses `## Open Threads & Commitments` and an EAC
 # engagement profile uses `## 10. Open Actions`; all three were verified against
 # the live files rather than assumed. The number is optional because a profile
 # renumbering its sections must not break the parse. "Open Actions" was added
@@ -153,7 +153,7 @@ MONTHS = {m: i for i, m in enumerate(
 
 # Field separator inside a task row. THREE forms, and all three are live.
 # Rows written from about late July 2026 use ` · `, but older ones use ` - ` or
-# ` — `, e.g. "Confirm GYG's plan - Due: Mon 28 July - Owner: Lexie - Status:".
+# ` — `, e.g. "Confirm ABC's plan - Due: Mon 28 July - Owner: Lexie - Status:".
 # Splitting on `·` alone made the Due value swallow the Owner and Status fields
 # on 14 of the 140 open rows, so a date field read "Mon 28 July - Owner: Lexie -
 # Status: Not started - Fill the". Found on the first verbose run, 8 Aug 2026.
@@ -177,9 +177,9 @@ def task_section(lines):
 
     The two file shapes end differently and this was checked on all six files
     rather than assumed: the account profiles put Section 11 last and it ends at
-    a horizontal rule before the footer, while INT_Kevin Profile.md has a
+    a horizontal rule before the footer, while the internal manager profile has a
     `## Recent Activity` heading after it. So the end is whichever of the two
-    comes FIRST. Taking only the `---` would swallow Kevin's next two sections
+    comes FIRST. Taking only the `---` would swallow the manager profile's next two sections
     and report activity notes as tasks.
     """
     start = next((i for i, l in enumerate(lines) if TASK_HEADING.match(l)), None)
@@ -309,13 +309,13 @@ def scan_open(sources, include_done=False):
 
             # `Watch:` rows are NOT dropped. They are flagged and handed over,
             # because the reframing (turning a watch into the ask Lexie owns)
-            # needs reading, not matching. ZM carried eight of these on
+            # needs reading, not matching. JKL carried eight of these on
             # 8 August 2026, three past their date, and the oldest would have
-            # been picked as ZM's top priority. See SKILL.md Step 2e.
+            # been picked as JKL's top priority. See SKILL.md Step 2e.
             # `Hold:` is the second prefix, added 18 August 2026. It means
             # parked, which is NOT what `Watch:` means: a watch is owed by
             # someone else and needs chasing, a hold is nobody's action right
-            # now and must not compete for a top-priority slot. GYG carried four
+            # now and must not compete for a top-priority slot. ABC carried four
             # of these under a heading reading IMMEDIATE (This Week), one parked
             # since 30 July, and they surfaced as actions every morning.
             # A hold needs a `Review:` date or it is simply a hidden task, which

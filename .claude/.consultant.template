@@ -9,6 +9,8 @@
     "sf_contact_id: your Salesforce Contact ID. Find it by querying",
     "  Contact WHERE Name LIKE '%<your name>%' with pse__Is_Resource__c = true.",
     "  There may be two Contacts on your email; only one is a resource.",
+    "certinia_timecard.py reads it for the timecard draft write, so the",
+    "wizard's consultant step is a prerequisite for that skill's Step 7.",
     "manager_profile: path (relative to the repo root) to your manager 1:1 profile,",
     "  the file harvest_tasks.py reads for manager-visible open actions.",
     "eac_engagements: one entry per open Expert Access engagement, removed at close.",
@@ -25,8 +27,12 @@
   "sf_contact_id": "003XXXXXXXXXXXXXXX",
   "manager_profile": "Claude | Admin/Admin | Internal Meetings/INT_Manager Profile.md",
   "eac_engagements": [
-    {"code": "EAC:EXAMPLE", "label": "Expert Access, Example Client", "active": true,
-     "path": "Claude | EAC/01 EAC | EXAMPLE/EAC_EX | Profile/example-engagement-profile.md"}
+    {
+      "code": "EAC:EXAMPLE",
+      "label": "Expert Access, Example Client",
+      "active": true,
+      "path": "Claude | EAC/01 EAC | EXAMPLE/EAC_EX | Profile/example-engagement-profile.md"
+    }
   ],
   "extra_sources": []
 }

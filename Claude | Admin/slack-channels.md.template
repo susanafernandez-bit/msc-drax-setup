@@ -1,0 +1,30 @@
+# Slack Channel Registry
+
+Single source of truth for every Slack channel Drax monitors on a schedule. Skills read this file instead of keeping their own channel lists.
+
+**Verified**: [date] (all IDs read successfully, none archived). Keep a one-line note per change with its date and reason: channels added, renamed, retired, and handovers that moved an account to another consultant.
+
+**[N] channels are scanned on a schedule**: [client row count] client rows plus [internal count] internal channels. Rows under a "Retired" heading are not scanned, and each says why.
+
+## How to use this file
+
+- Read a channel with `mcp__slack__slack_read_channel` using the **ID**, never by name. IDs work for public and private channels alike; name search does not find private ones.
+- **Summaries folder** empty = FYI only. Do not write summary or history files, do not track action items, do not flag profiles.
+- **Type is reading context, not plumbing**: a `private (shared with the customer)` row means the customer reads along, so who said what matters more, and anything the consultant posts there is client-facing. A `public (internal)` row means the account team speaks candidly. Skills pass this into the scanner's prompt, derived from the row; it is never repeated as a hand-named channel list anywhere else.
+- Lookback window for every channel here follows the one rule in `daily-brief` (24h Tue-Fri, back to Friday on Mondays, or back to the last summary date after a gap). There are no per-channel exceptions.
+- `#ask-*` channels are deliberately NOT in this registry. They are searched by topic and by name in `z3n`, so new ones are picked up automatically.
+- A new account's channel is added by `/scaffold-account`, which prints the row to add here.
+
+## Client channels
+
+| Account | Code | Channel | ID | Type | Summaries folder (under `Claude \| BoB/`) |
+|---------|------|---------|----|------|------------------------------------------|
+| [Account name] | [CODE] | #[channel-name] | [CHANNELID] | public (internal) or private (shared with the customer) | `[NN] CB \| [Name]/CB_[CODE] \| Profile/Slack Summaries/` |
+
+One line per account for anything not derivable from the row itself: several rows feeding one summaries folder, or a new account with no history yet. Shared-vs-internal reading context comes from each row's Type column (see the legend in How to use), so it is never repeated in prose.
+
+## Retired channels
+
+| Channel | ID | Why retired |
+|---------|----|-------------|
+| [channel] | [ID] | [Handed to which consultant, when, and why it stopped being scanned] |

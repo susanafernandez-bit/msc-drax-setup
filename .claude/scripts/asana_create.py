@@ -10,11 +10,11 @@ Subcommands:
   list <label>                          Print cards on a board with their item ID, GID, name, state
   create <label> --name "..." [--notes "..."]
                                         Create a new card, auto-assigning the next sequential item ID
-  comment <label> --item-id COTID-14 --text "..."
+  comment <label> --item-id XYZID-14 --text "..."
                                         Add a comment to the card matching that item ID
 
-<label> is a key in ~/.claude/asana-config.json -> projects (e.g. COT, TEST).
-The item-ID field (e.g. COTID) is configured per project under id_fields, and is
+<label> is a key in ~/.claude/asana-config.json -> projects (e.g. XYZ, TEST).
+The item-ID field (e.g. XYZID) is configured per project under id_fields, and is
 the stable cross-system reference: card-name matching is avoided because a renamed
 card silently stops matching. The confirmation step happens in chat before this
 script is called. Never prints the token."""
@@ -62,34 +62,58 @@ def call(method, path, token, body=None):
         return None, {"error": str(e)}
 
 
-def fetch_tasks(token, proj, id_field):
-    """Return list of {gid, name, completed, item_id} for all tasks on the board."""
-    fields = "name,completed,custom_fields"
-    status, data = call("GET", f"projects/{proj}/tasks?limit=100&opt_fields={fields}", token)
-    if status != 200:
-        print(f"Failed to read board {proj}: HTTP {status}")
-        print(json.dumps(data, indent=2))
-        return []
+def fetch_tasks(token, proj, id_field, status_field_gid=None, project_field_gid=None):
+    """Return list of {gid, name, completed, item_id, status, initiative,
+    modified_at} for all tasks on the board. Status is the board's Status
+    custom field enum, when the board has one; initiative is the board's
+    Project custom field (its own name and gid per board, e.g. 'GYG PX
+    Project'), an enum on every board configured so far; modified_at is the
+    last time the card changed in any way."""
+    fields = "name,completed,custom_fields,modified_at"
+    # Paginate: the API caps at 100 tasks a page, and boards over 100 cards
+    # (PRA has 136) silently lost the rest before this loop.
     out = []
     field_gid = id_field.get("field_gid") if id_field else None
-    for t in data.get("data", []):
-        item_id = ""
-        if field_gid:
+    offset = ""
+    while True:
+        status, data = call(
+            "GET", f"projects/{proj}/tasks?limit=100&opt_fields={fields}{offset}", token)
+        if status != 200:
+            print(f"Failed to read board {proj}: HTTP {status}")
+            print(json.dumps(data, indent=2))
+            return []
+        for t in data.get("data", []):
+            item_id = ""
+            card_status = ""
+            initiative = ""
             for cf in t.get("custom_fields", []):
-                if cf.get("gid") == field_gid:
+                if field_gid and cf.get("gid") == field_gid:
                     item_id = cf.get("text_value") or ""
-        out.append({"gid": t["gid"], "name": t["name"],
-                    "completed": t.get("completed", False), "item_id": item_id, "project": proj})
+                if status_field_gid and cf.get("gid") == status_field_gid:
+                    ev = cf.get("enum_value") or {}
+                    card_status = ev.get("name") or ""
+                if project_field_gid and cf.get("gid") == project_field_gid:
+                    ev = cf.get("enum_value") or {}
+                    initiative = ev.get("name") or cf.get("text_value") or ""
+            out.append({"gid": t["gid"], "name": t["name"],
+                        "completed": t.get("completed", False), "item_id": item_id,
+                        "status": card_status, "initiative": initiative,
+                        "modified_at": t.get("modified_at", ""),
+                        "project": proj})
+        nxt = (data.get("next_page") or {}).get("offset")
+        if not nxt:
+            break
+        offset = f"&offset={nxt}"
     return out
 
 
 def sibling_project_gids(label, id_field):
     """Return project GIDs of every board sharing this label's id_field field_gid,
     including this label's own. The custom-ID field is shared across boards (e.g. all
-    five GYG boards share GYGID), so an item ID is unique across the whole set and a
-    card may live on a sibling board, not the one named by the label. COTID and GYGID
-    are different fields, so a COT search stays within COT and a GYG search stays
-    within the five GYG boards."""
+    five ABC boards share ABCID), so an item ID is unique across the whole set and a
+    card may live on a sibling board, not the one named by the label. XYZID and ABCID
+    are different fields, so an XYZ search stays within XYZ and an ABC search stays
+    within the five ABC boards."""
     if not id_field:
         return None
     with open(CONFIG_PATH) as f:
@@ -105,13 +129,22 @@ def sibling_project_gids(label, id_field):
 
 
 def cmd_list(args):
-    token, proj, id_field, _ = load_config(args.label)
-    tasks = fetch_tasks(token, proj, id_field)
+    token, proj, id_field, defaults = load_config(args.label)
+    sfg = (defaults or {}).get("status_field_gid")
+    pfg = (defaults or {}).get("project_field_gid")
+    tasks = fetch_tasks(token, proj, id_field, status_field_gid=sfg,
+                        project_field_gid=pfg)
+    if getattr(args, "json", False):
+        print(json.dumps(tasks, indent=1))
+        return
     print(f"{len(tasks)} cards on {args.label} board (GID {proj})")
     for t in sorted(tasks, key=lambda x: x["completed"]):
         mark = "x" if t["completed"] else " "
         iid = t["item_id"] or "(none)"
-        print(f"[{mark}] {iid:12}  {t['gid']}  {t['name']}")
+        st = t["status"] or "-"
+        init = t["initiative"] or "-"
+        mod = (t["modified_at"] or "")[:10]
+        print(f"[{mark}] {iid:12}  {t['gid']}  {t['name']}  |  {st}  |  {init}  |  moved {mod}")
 
 
 def cmd_create(args):
@@ -176,6 +209,8 @@ def main():
 
     pl = sub.add_parser("list", help="List cards on a board")
     pl.add_argument("label")
+    pl.add_argument("--json", action="store_true",
+                    help="machine-readable output: one JSON array of cards with status and modified_at")
     pl.set_defaults(func=cmd_list)
 
     pc = sub.add_parser("create", help="Create a new card with the next item ID")
@@ -186,7 +221,7 @@ def main():
 
     pm = sub.add_parser("comment", help="Add a comment to a card by item ID")
     pm.add_argument("label")
-    pm.add_argument("--item-id", required=True, help="e.g. COTID-14")
+    pm.add_argument("--item-id", required=True, help="e.g. XYZID-14")
     pm.add_argument("--text", required=True)
     pm.set_defaults(func=cmd_comment)
 

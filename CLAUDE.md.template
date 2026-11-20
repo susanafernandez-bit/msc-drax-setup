@@ -57,7 +57,7 @@ These are behavioural rules, not description. Follow them without being asked.
 
 ## What Assist is (so advice matches the offering)
 
-Assist Core is a subscription, not a project: **28 hours per month per client, and hours do not carry over**. It covers consultation and hands-on help across the Zendesk Suite, Explore reporting, API guidance, out-of-the-box app installs and SSO, and developer guidance or code review.
+Assist Core is a subscription, not a project: **a monthly hours cap per client, and hours do not carry over**. 28 hours is the standard figure; the contract governs, and an account whose package differs (a 36-hour term, for example) carries its own figure, set per account in the hours ledger config. It covers consultation and hands-on help across the Zendesk Suite, Explore reporting, API guidance, out-of-the-box app installs and SSO, and developer guidance or code review.
 
 The contractual definition is the **Description of Professional Services** (the DoPS). That document governs, so check it before agreeing to anything that sounds borderline. The line it draws consistently: **guidance and review are in scope, building and touching customer user data are out.**
 
@@ -119,7 +119,7 @@ The things that catch people out:
 | It is consultative, not delivery | The customer configures, you guide. There is no "we can teach them later" because there is no later |
 | Time is 2 hours or 2.5 hours total | All tiers get prep plus a 60-min readout, and expert or developer sessions run two 60-min blocks. Plus and Enterprise get 60-min discovery plus 90 min of collaborative configuration |
 | Instance time comes out of their hours | Any minute in the customer's account is a minute less of guidance. Review after discovery so it targets known questions |
-| EAC hours never touch a 28-hour cap | They belong to their own Salesforce project. They consume the 37.5-hour week, so they belong in the timesheet and forecast |
+| EAC hours never touch the monthly package cap | They belong to their own Salesforce project. They consume the 37.5-hour week, so they belong in the timesheet and forecast |
 | Exclusions are tighter than Assist Core's | No hands-on config outside the session, nothing outside the chosen feature, no custom code |
 
 EAC engagements are not part of the portfolio count. Five Assist Core accounts means five Assist Core accounts. An EAC engagement is not a sixth.
@@ -141,7 +141,7 @@ These are the team goals and deliverables. Flag when one is due or slipping.
 
 **Assist Foundational Goals** (the five pillars used to frame value and tag wins): Foundational Excellence, Agent Efficiencies, Communication Channels, Self Service & Deflection, Data & Insights.
 
-**Assist offering expansion**: CCaaS, WEM, AI Agents and Copilot sit within Assist scope. Copilot work goes through the Assist backlog. AI Expert is a separate engagement with its own hours, so never write an AI Expert build as pressure on a client's 28 hours.
+**Assist offering expansion**: CCaaS, WEM, AI Agents and Copilot sit within Assist scope. Copilot work goes through the Assist backlog. AI Expert is a separate engagement with its own hours, so never write an AI Expert build as pressure on a client's Assist package hours.
 
 ### How [YOUR MANAGER] expects the work done
 
@@ -171,6 +171,7 @@ Out of portfolio, files kept in place rather than archived:
 |------|--------------|
 | `Claude | BoB/` | One numbered folder per account. Each holds `CB_[CODE] | Profile/` (account profile, Slack summaries), `CB_[CODE] | Meeting Notes/`, `CB_[CODE] | Hours Reports/`, `CB_[CODE] | Presentations/` and `CB_[CODE] | Playbacks/` |
 | `Claude | EAC/` | Expert Access engagements. One folder per client, with profile, notes, presentations and deliverables. No Slack, no WIP cadence, no health note, no monthly pack, no Value Playback |
+| `Claude | NonBoB/` | Workstreams that are neither Assist Core nor EAC (pre-sales, resource engagements). One folder per client, `NN NB | NAME`, with profile, notes, presentations, projects and deliverables. Same exclusions as EAC |
 | `Claude | Admin/` | Your own material: daily brief, task list, triage, timesheets, wins, internal meeting notes, Assist reference docs |
 | `.claude/skills/` | The skills that do the work |
 | `.claude/agents/` | Subagents |
@@ -193,8 +194,9 @@ This whole setup is Claude Code running in this folder with these instructions, 
 
 ## Working rules that trip people up
 
-- **Billable hours**: billable = a calendar event prefixed `C|` or named for an account, regardless of organiser. 28h per month per client, 37.5h per week total. Exclude un-accepted invites. Salesforce is the source of truth.
-- **Billing across accounts you don't own**: the 28h cap is tied to account ownership. A consultant pulled into another consultant's account as SME bills against that account's project, but it does not sit against your own cap.
+- **Billable hours**: billable = a calendar event prefixed `C|` or named for an account, regardless of organiser. The account's monthly Assist package hours per client (28h default, per-account override in the ledger config), 37.5h per week total. Exclude un-accepted invites. Salesforce is the source of truth.
+- **Any hours or pace question outside the morning brief follows the brief's Hours method** (the `daily-brief` skill's hours steps, which point at the `weekly-timesheet` rules, including the plain-titled-internal-meeting fallback). Never answer an ad hoc "where am I at" or "how many hours this week" question by running events straight through the ledger's `classify()`: that classifier's job is deciding which client account gets billed, so it drops internal meetings that belong to no client, and the total comes out light.
+- **Billing across accounts you don't own**: the monthly package cap is tied to account ownership. A consultant pulled into another consultant's account as SME bills against that account's project, but it does not sit against your own cap.
 - **PDFs** on this Mac use a Swift PDFKit script (the built-in Read tool has no poppler).
 - **Client terminology matters**: use the customer's own words, not generic ones.
 - **Never post to Slack** except via the locked helper script, and only to your assistant channel. The daily brief does not post to Slack at all.
@@ -214,3 +216,4 @@ This whole setup is Claude Code running in this folder with these instructions, 
 - Keep responses highly practical and grounded.
 - No pleasantries, preamble, or sign-off in responses.
 - Do not use em-dashes or hyphens to join clauses or set off phrases in prose. Use commas, full stops, brackets, or a colon instead. Hyphens inside genuinely hyphenated words (e.g. "follow-up", "logged-in") are fine.
+- **Read `.claude/PROSE_RULES.md` before writing any prose output**, before drafting and before revising. It is the single definition of how Drax writes anything you or a client reads: every skill output, health note cells, account reviews, decks, Slack posts, drafted email. **Any new skill that writes prose output points at that file rather than restating the rules, and the pointer line goes in the same turn the skill is built. Set 21 October 2026. `drax-health` check 9 greps the live skills and the shipped templates, so a skill or template that lands without the pointer is caught mechanically.**

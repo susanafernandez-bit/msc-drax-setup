@@ -14,7 +14,7 @@
     "  sum_hours: 'Day|key' -> hours, one entry per worked cell.",
     "  desc_map: 'Day|key' -> list of description lines for that cell.",
     "  detail_rows: per day, a list of [start_time, hours, prefix, account_label,",
-    "    description]. prefix is the billable/non-billable code (C, A, IM, T, EAC).",
+    "    description]. prefix is the billable/non-billable code (C, A, IM, IP, T, TR, EAC).",
     "    account_label is the client label shown on the row, or '-' for non-client."
   ],
   "days": ["Mon","Tue","Wed","Thu","Fri"],
@@ -24,6 +24,7 @@
     {"key":"Admin","label":"Admin (2026)"},
     {"key":"Internal","label":"Internal Meetings (2026)"},
     {"key":"Training","label":"Training (2026)"},
+    {"key":"Travel","label":"Travel (Customer) (2026)"},
     {"key":"EXAMPLE1","label":"Example Company Pty Ltd - Assist Core - Month 2026"},
     {"key":"EXAMPLE2","label":"Example Company 2 Pty Ltd - Custom Assist - Month 2026"}
   ],

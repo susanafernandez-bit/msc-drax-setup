@@ -23,7 +23,7 @@ User will invoke with:
 
 ## Client Codes
 
-Same as `process-wip`: `[CODE]` for each active account. Plus retired codes if needed.
+Resolve the account with `python3 .claude/scripts/account_lookup.py CODE-or-name`, which accepts either. No account list is held here: the folder tree owns the paths, and handed-over accounts' folders remain in the tree, so their codes still resolve for a look-back.
 
 ## Client Folder Structure
 
@@ -122,7 +122,7 @@ If **yes**: Proceed to Step 4
 
 Post the **main post** using the locked helper script with the `--channel` flag in `--fields` mode. The **thread reply is not auto-posted**: the webhook returns no message timestamp, so it cannot thread. Instead, show the thread content to the user at Step 3 and again here for them to paste manually once the main post lands.
 ```bash
-/Users/alexis.smith/.claude/scripts/post-to-slack.sh --fields --channel [staging-channel] '{
+<DRIVE>/.claude/scripts/post-to-slack.sh --fields --channel [staging-channel] '{
   "date": "[date]",
   "client": "[Client]",
   "attendees": "•  [Client]: [colleague], [colleague]\n•  Zendesk: you, [colleague]",

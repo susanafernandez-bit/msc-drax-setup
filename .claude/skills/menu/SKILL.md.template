@@ -32,12 +32,15 @@ Timekeeping:
 10. hours-report - Generate hours reports (weekly or monthly) for client accounts
 10b. hours-check - "If I commit to this work, where does the month land?" A pull tool for the moment you're about to agree to a piece of work mid-WIP
 
+Reporting & Value:
+10c. monthly-pack - Build a monthly Assist pack (the monthly Value Playback unit) for one account: hours against the cap, the month's wins, next steps, branded HTML
+
 Knowledge & Consulting:
 11. z3n - Zendesk consultant assistant (config advice, best practice, research)
 12. harvest - Pull product knowledge out of a transcript or thread into z3n (no notes)
 
 Communication:
-13. draft-email - Draft an email in Apple Mail (e.g. client recap from a WIP)
+13. draft-email - Draft an email in Gmail (e.g. client recap from a WIP)
 13b. draft-recommendation - Draft a client-facing recommendation doc (solution proposal) from a problem + account profile, invoking z3n for the design assessment
 
 Client Summaries:
