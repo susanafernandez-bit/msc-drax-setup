@@ -23,7 +23,7 @@ User will invoke with:
 
 ## Client Codes
 
-Same as `process-wip`: `[CODE]` for each active account. Plus retired codes if needed.
+Resolve the account with `python3 .claude/scripts/account_lookup.py CODE-or-name`, which accepts either. No account list is held here: the folder tree owns the paths, and handed-over accounts' folders remain in the tree, so their codes still resolve for a look-back.
 
 ## Client Folder Structure
 

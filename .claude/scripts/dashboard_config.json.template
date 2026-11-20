@@ -1,10 +1,17 @@
 {
   "_comment": [
     "Local, personalised config for gather_dashboard.py. The scripts are generic;",
-    "this file carries your account registry so the live copy stays out of the shared repo.",
+    "this file carries your account facts so the live copy stays out of the shared repo.",
     "The setup step materialised this from dashboard_config.json.template; fill it in for",
     "your own book. One entry per account. Placeholder values below show the shape of each",
     "field; replace every one.",
+    "",
+    "Paths are NOT configured here. gather_dashboard resolves every folder, profile,",
+    "Salesforce Exports folder and _LATEST.md from the folder trees via account_lookup.py,",
+    "so an entry needs only the facts below. Closed entries under eac.closed and",
+    "nonbob_closed are the exception: they keep their recorded profile_path, because a",
+    "closed engagement's folder is provenance for where its history lives, not a live",
+    "fact that moves with the book.",
     "",
     "Instances: include the list only where the client runs more than one Zendesk",
     "instance; remove it for single-instance accounts. Each entry needs a short code, a",
@@ -19,10 +26,6 @@
       "code": "XX",
       "name": "Client Name",
       "sub": "short context, e.g. the product or holding (blank if none)",
-      "folder": "NN CB | Client Name",
-      "profile": "CB_XX | Profile/xx-account-profile.md",
-      "sf_folder": "CB_XX | Hours Reports/XX_Salesforce Exports",
-      "latest": "CB_XX | Profile/Slack Summaries/_LATEST.md",
       "util_matches": [
         "The Salesforce legal entity name your hours land under"
       ],
@@ -57,7 +60,6 @@
       "current_work_badge": "live, watch, or wrapped",
       "risk": "Optional: the top risk, one line",
       "hours_note": "Optional: cap note, e.g. no cap, project owner manages",
-      "profile_path": "Optional: the profile path under Claude | EAC/ or similar",
       "task_source": "Optional: the tasks source label",
       "account_owner": "Who owns the work",
       "customer": "Named customer contacts",

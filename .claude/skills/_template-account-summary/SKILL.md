@@ -12,11 +12,13 @@ This skill uses the `slack-scanner` agent to do the reading, and the channel reg
 
 ## Your Task
 
-1. **Look up the channel.** Read `Claude | Admin/slack-channels.md` and find the [ACCOUNT] row: channel name, ID, and summaries folder. Use those, not values from memory.
+1. **Look up the channel.** Read `Claude | Admin/slack-channels.md` and find the [ACCOUNT] row: channel name, ID, Type, and summaries folder. Use those, not values from memory.
 
 2. **Work out the window.** Read the top of `_LATEST.md` in the summaries folder to find the most recent entry's date. The window runs from the end of that entry's period to now. If `_LATEST.md` has no entries, use the last 24 hours (or back to Friday if today is a Monday).
 
 3. **Spawn the scanner.** Call the `slack-scanner` agent with the channel ID, channel name, window start and end (AEST), and account code [CODE]. Wait for its structured output.
+
+   **The scanner's reading context comes from the registry row's Type column, never a hand-named list.** A `private (shared with the customer)` row means the customer reads along, so tell that scanner who said what matters more and that anything the consultant posts there is client-facing; a `public (internal)` row means the account team speaks candidly. The legend lives in the registry's How-to-use section.
 
 4. **Check coverage before trusting the content.** The scanner returns a COVERAGE block. If `Truncated: yes`, or the window covered is materially narrower than the window requested, say so to [CONSULTANT] plainly rather than presenting the summary as complete. A zero message count with clean coverage is a genuine quiet period; a zero count with a truncation note is a failed read.
 
@@ -64,4 +66,4 @@ This skill uses the `slack-scanner` agent to do the reading, and the channel reg
 
 ## Account context that changes how you read this channel
 
-_Populate after the first few WIPs. This section holds the account-specific reading notes: who posts in the channel, which workstreams are not [CONSULTANT]'s, and anything that changes how an item should be read._
+_Populate after the first few WIPs. This section holds the account-specific reading notes: who posts in the channel, which workstreams are not [CONSULTANT]'s, and anything that changes how an item should be read. The shared/internal reading context is never one of them: it derives from each registry row's Type column (legend in the registry's How-to-use section), so a channel rename or a new shared channel never stales this skill._

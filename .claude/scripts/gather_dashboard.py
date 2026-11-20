@@ -77,6 +77,108 @@ OUT_DEFAULT = ROOT / "Claude | Admin" / "dashboard_snapshot.json"
 DELIVERABLES = ROOT / "Claude | Admin" / "DELIVERABLES.md"
 SLACK_REGISTRY = ROOT / "Claude | Admin" / "slack-channels.md"
 
+# Resolved per-account paths, filled by resolve_account_paths() below from
+# the folder trees via account_lookup.py (set 20 November 2026). The config
+# carries account facts only (codes, matching tokens, cadence, instances):
+# the per-account path copies it held until today were a second copy of
+# facts the trees already own, the same staleness class the z3n account
+# table had. Keyed by account code and held outside the config dicts, so
+# resolved Path objects never leak into the snapshot JSON. Closed entries
+# (eac.closed, nonbob_closed) keep their recorded paths: they are
+# provenance for where history lives, like the registry's out-of-scope
+# rows, and are never re-resolved against trees that active accounts move
+# through.
+ACCOUNT_PATHS = {}
+NONBOB_PATHS = {}
+
+
+def resolve_account_paths():
+    """Resolve every config account's paths from the folder trees.
+
+    Discovery, not convention: the Hours Reports and Salesforce Exports
+    folders are found by name inside the account folder, so a folder named
+    outside the scaffold convention still resolves. When discovery fails,
+    the scaffold convention is the fallback and a warning prints, because
+    the sites downstream already guard missing paths with .exists()."""
+    import account_lookup
+
+    accounts, _notes, _found = account_lookup.scan()
+    index = {}
+    for rec in accounts:
+        index[rec["code"].lower()] = rec
+        index[rec["name"].lower()] = rec
+
+    def resolve_rec(code, name):
+        rec = index.get((code or "").lower()) or index.get((name or "").lower())
+        if rec is None and name:
+            hits = [r for r in accounts if name.lower() in r["name"].lower()]
+            if len(hits) == 1:
+                rec = hits[0]
+        return rec
+
+    def profile_of(rec):
+        if rec["profile_dir"] is None:
+            return None
+        profile_file, _note = account_lookup.find_profile(rec)
+        if profile_file is None:
+            return None
+        return rec["profile_dir"] / profile_file
+
+    warnings = []
+    for acct in CONFIG.get("accounts", []):
+        code = acct.get("code", "")
+        rec = resolve_rec(code, acct.get("name"))
+        if rec is None:
+            warnings.append(
+                f"dashboard_config account {code} does not resolve in the folder trees; "
+                "its dashboard sections will fail loudly. Fix the folder or the config code.")
+            continue
+        folder = ROOT / rec["folder"]
+        profile = profile_of(rec)
+        hours_dir = sf_folder = None
+        for sub in folder.iterdir():
+            if sub.is_dir() and sub.name.endswith("| Hours Reports"):
+                hours_dir = sub
+                for sf in sub.iterdir():
+                    if sf.is_dir() and sf.name == f"{code}_Salesforce Exports":
+                        sf_folder = sf
+                        break
+                if sf_folder is None:
+                    for sf in sub.iterdir():
+                        if sf.is_dir() and "Salesforce Exports" in sf.name:
+                            sf_folder = sf
+                            break
+                break
+        if hours_dir is None:
+            hours_dir = folder / f"CB_{code} | Hours Reports"
+            warnings.append(f"{code}: no '| Hours Reports' folder found under {folder}; "
+                            "using the scaffold convention path")
+        if sf_folder is None:
+            sf_folder = hours_dir / f"{code}_Salesforce Exports"
+        latest = (profile.parent / "Slack Summaries" / "_LATEST.md"
+                  if profile is not None else None)
+        ACCOUNT_PATHS[code] = {
+            "folder": folder,
+            "profile": profile,
+            "hours_dir": hours_dir,
+            "sf_folder": sf_folder,
+            "latest": latest,
+        }
+
+    for nb in CONFIG.get("nonbob", []):
+        rec = resolve_rec(nb.get("code"), nb.get("name"))
+        nb_profile = profile_of(rec) if rec is not None else None
+        if nb_profile is not None:
+            NONBOB_PATHS[nb.get("code", "")] = nb_profile
+        elif nb.get("profile_path"):
+            NONBOB_PATHS[nb.get("code", "")] = ROOT / nb["profile_path"]
+
+    for w in warnings:
+        print(f"path resolution warning: {w}", file=sys.stderr)
+
+
+resolve_account_paths()
+
 
 def parse_slack_registry():
     """Client channel rows from slack-channels.md, keyed by account code.
@@ -141,7 +243,9 @@ def human_date(s: str):
 
 
 def parse_profile(acct):
-    path = BOB / acct["folder"] / acct["profile"]
+    path = ACCOUNT_PATHS[acct["code"]]["profile"]
+    if path is None:
+        return {"error": f"no profile file resolves for {acct['code']}"}
     if not path.exists():
         return {"error": f"profile not found: {path}"}
     out = {"markers": {}, "marker_dates": {}}
@@ -204,7 +308,7 @@ def parse_profile(acct):
 
 
 def parse_sf(acct):
-    folder = BOB / acct["folder"] / acct["sf_folder"]
+    folder = ACCOUNT_PATHS[acct["code"]]["sf_folder"]
     out = {"as_at": None, "months": {}, "milestone_ends": {}, "milestone_status": {}}
     # Companion account-facts JSON from the weekly refresh: ARR off the
     # Account record plus the Assist term end, for the entitlements card.
@@ -348,7 +452,7 @@ def milestone_history(acct, today):
     The oldest bar is dropped: the export window cuts it mid-milestone, so
     its total reads low. Which milestones show is a gather judgement; the
     render step lays out what arrives and never re-derives it."""
-    folder = BOB / acct["folder"] / acct["sf_folder"]
+    folder = ACCOUNT_PATHS[acct["code"]]["sf_folder"]
     files = sorted(folder.glob("*_Salesforce_as_at_*.csv"))
     if not files:
         return None
@@ -440,7 +544,7 @@ def certinia_weeks(acct, by_project):
 
 
 def ledger_mtd(acct, month):
-    path = BOB / acct["folder"] / acct["sf_folder"].split("/")[0] / "Monthly Ledgers" / ".store" / f"{month}-{acct['code']}.json"
+    path = ACCOUNT_PATHS[acct["code"]]["hours_dir"] / "Monthly Ledgers" / ".store" / f"{month}-{acct['code']}.json"
     if not path.exists():
         return {"hours": None, "through": None}
     store = json.loads(path.read_text(encoding="utf-8"))
@@ -493,8 +597,8 @@ def parse_latest(acct):
     both a #channel tag and a trailing [link](...) to count, so a legacy
     bullet, a coverage note or the Action/Watch line never lands in points,
     and old entries fall back to headline-only rendering."""
-    path = BOB / acct["folder"] / acct["latest"]
-    if not path.exists():
+    path = ACCOUNT_PATHS[acct["code"]]["latest"]
+    if path is None or not path.exists():
         return None
     headline, meta, action_line, points = None, None, None, []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -540,7 +644,10 @@ def parse_latest(acct):
 
 
 def parse_radar(acct):
-    path = BOB / acct["folder"] / Path(acct["profile"]).parent / "radar_latest.json"
+    profile = ACCOUNT_PATHS[acct["code"]]["profile"]
+    if profile is None:
+        return None
+    path = profile.parent / "radar_latest.json"
     if not path.exists():
         return None
     try:
@@ -1015,7 +1122,7 @@ def capacity_block(month, today, util_rows, window_weeks, cal_path, ledger_cfg):
 
 
 def ledger_store_rows(acct, month):
-    path = (BOB / acct["folder"] / acct["sf_folder"].split("/")[0]
+    path = (ACCOUNT_PATHS[acct["code"]]["hours_dir"]
             / "Monthly Ledgers" / ".store" / f"{month}-{acct['code']}.json")
     if not path.exists():
         return []
@@ -1233,13 +1340,14 @@ def main():
             # Long-form non-BoB engagements keep tasks in their engagement
             # profile, which harvest reads as a source; cover stints do not.
             nb["tasks"] = task_rows(harvest, nb["task_source"], limit=4)
-        if nb.get("profile_path"):
-            nb["profile_path"] = str((ROOT / nb["profile_path"]).resolve())
+        nb_profile = NONBOB_PATHS.get(nb.get("code", ""))
+        if nb_profile is not None:
+            nb["profile_path"] = str(nb_profile.resolve())
             # Markers from the engagement profile, so the capacity tab's
             # outside-the-book rows show the same streams split.
             nb["markers"], nb["marker_dates"] = {}, {}
-            if Path(nb["profile_path"]).exists():
-                for line in Path(nb["profile_path"]).read_text(encoding="utf-8").splitlines():
+            if nb_profile.exists():
+                for line in nb_profile.read_text(encoding="utf-8").splitlines():
                     m = MARKER_RE.match(line.strip())
                     if m:
                         nb["markers"][m.group(1)] = m.group(2)
@@ -1285,7 +1393,7 @@ def main():
         entry["pipeline"] = (pipeline_block(acct, snap["asana"],
                                             entry["asana_boards"], cfg_path)
                              if cfg_path.exists() else None)
-        entry["profile_path"] = str((BOB / acct["folder"] / acct["profile"]).resolve())
+        entry["profile_path"] = str(ACCOUNT_PATHS[acct["code"]]["profile"].resolve())
         snap["accounts"].append(entry)
 
     snap["nonbob"] = CONFIG.get("nonbob", [])

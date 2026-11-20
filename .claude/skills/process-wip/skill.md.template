@@ -27,13 +27,7 @@ User will invoke with:
 
 ## Client Codes
 
-Add your active accounts here, one line per account:
-
-```
-- **[CODE]** - [Client Name]
-```
-
-The code drives folder lookup and Asana board selection. Populate from your portfolio in CLAUDE.md.
+Resolve the account with `python3 .claude/scripts/account_lookup.py CODE-or-name`, which accepts either and reads the account folders directly. No account list is held in this skill: the folder tree owns the paths, so a new or handed-over account needs no edit here (set 20 November 2026, replacing a hand-populated code list).
 
 ## Client Folder Structure
 

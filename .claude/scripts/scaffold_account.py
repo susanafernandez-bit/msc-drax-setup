@@ -402,8 +402,11 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity, i
          "(if kept) have no templates: create the quarter file at its first entry and the roadmap "
          "at its first build rather than expecting either to exist."),
         ("Claude | Admin/slack-channels.md",
-         f"Add one row: channel #{channel_name} (ID {channel_id}), type client, "
-         f"output path {folder}/CB_{code} | Profile/Slack Summaries"),
+         f"Add one row: channel #{channel_name} (ID {channel_id}), type "
+         f"'public (internal)' for a Zendesk-only channel or 'private (shared with the "
+         f"customer)' for one the customer reads along (the type is reading context, skills "
+         f"derive scanner behaviour from it), output path "
+         f"{folder}/CB_{code} | Profile/Slack Summaries"),
         ("Claude | Admin/DELIVERABLES.md (health notes table)",
          f"Add a {code} column before 'Submitted to spreadsheet', add the current month's row if "
          f"it is missing, mark prior months n/a (account not held). Current month stays blank (due)."),
@@ -421,9 +424,11 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity, i
          f"Add the client's roadmap interests once known from the handover. Create the file at "
          f"this row if it is the first account."),
         (".claude/scripts/dashboard_config.json (the dashboard account registry)",
-         f"Add a {code} entry (code, name, folder, profile, sf_folder, latest, util_matches from "
-         f"the Certinia project name, cadence). A missing entry means the account never appears "
-         f"on the portfolio dashboard."
+         f"Add a {code} entry (code, name, sub, util_matches from the Certinia project name, "
+         f"cadence). Paths are not configured there: the dashboard resolves folder, profile, "
+         f"Salesforce Exports and _LATEST.md from the folder trees via account_lookup.py, so the "
+         f"tree folders this scaffold just built are all the path setup there is. A missing entry "
+         f"means the account never appears on the portfolio dashboard."
          + (f" This account runs more than one Zendesk instance, so also add an instances "
             f"list: {'; '.join(f'{c} = {n}' for c, n in instances)}. "
             if instances else
@@ -436,21 +441,29 @@ def manual_checklist(folder_num, name, code, channel_name, channel_id, entity, i
          "those tokens. An instance with nothing active shows as quiet on Assist, so list "
          "every instance the client owns, active or not."),
         (".claude/skills/daily-brief/SKILL.md",
-         f"Add {code} to every per-account spot in the live skill: the account-code list, the "
-         f"client channel table (or rely on the registry, on copies that read slack-channels.md "
-         f"instead), a new-account paragraph, the wins-harvest profile list, and the client "
-         f"domains line."),
+         f"Add a new-account paragraph (reading rules for an account with no profile history "
+         f"yet) and the client domains line once the domain is known. Nothing else: the skill "
+         f"names no accounts anywhere since 20 November 2026. It reads channels from "
+         f"slack-channels.md, resolves accounts through account_lookup.py, and derives the "
+         f"wins-harvest account set from the registry's client rows, so a new account appears "
+         f"in all of those the moment its registry row and folder exist."),
         (".claude/skills/daily-brief/BRIEF_TEMPLATE.md",
          "Nothing needed: the template is account-agnostic since the 7 October 2026 redesign, "
          "and the brief reads accounts from the DELIVERABLES.md columns and the channel registry."),
-        (".claude/skills/hours-report", f"Add {code} to the account list."),
-        (".claude/skills/meeting-prep (2 spots)", f"Add {code} to the account list in both places."),
-        (".claude/skills/process-wip", f"Add {code} to the account list."),
+        (".claude/skills/hours-report",
+         "Nothing needed: the skill resolves accounts through account_lookup.py (converted "
+         "20 November 2026), so the folder tree this scaffold just built is the whole setup."),
+        (".claude/skills/meeting-prep",
+         "Nothing needed: same lookup conversion, 20 November 2026. The two account-list "
+         "spots it used to need are gone."),
+        (".claude/skills/process-wip",
+         "Nothing needed: same lookup conversion, 20 November 2026."),
         (".claude/skills/weekly-timesheet", f"Add {code} to the account list, with the Certinia project name."),
-        (".claude/skills/z3n (2 spots + caveat)",
-         f"Add {code} to the account-code list and the profile path table, and add a short "
-         f"new-account caveat paragraph stating which entitlements are confirmed and which "
-         f"are not, so feature answers never assume an unpurchased product."),
+        (".claude/skills/z3n (new-account caveat)",
+         f"Add a short new-account caveat paragraph stating which entitlements are confirmed "
+         f"and which are not, so feature answers never assume an unpurchased product. The "
+         f"account-code list and profile path table it used to need are gone since "
+         f"20 November 2026: z3n resolves through account_lookup.py."),
         (".claude/DRAX_CONFIG.md (2 spots)", f"Add {code} where accounts are listed."),
         (".claude/agent-roadmap.md, if kept (count sweep)",
          "Sweep prose for hard-coded portfolio counts ('four accounts', skill lists). Nothing "
