@@ -431,7 +431,7 @@ def shift_month_back(d):
     return d.replace(day=1) - dt.timedelta(days=1)
 
 
-def milestone_history(acct, today):
+def milestone_history(acct, today, hl_cfg=None):
     """Bar series for the render step's milestone chart card (13 Oct design):
     per-milestone all-resources hours against the account's monthly Assist
     package cap (28h default, per-account override in the ledger config),
@@ -506,20 +506,79 @@ def milestone_history(acct, today):
             # Status wins when the refresh wrote it: an Open milestone past
             # its target date is still the live one (the date test alone would
             # close it). Filled zero months carry no status, so they keep the
-            # date test.
-            if g.get("status") == "Open":
+            # date test. One guard (20 Nov 2026, HUP's next-term Month 1):
+            # a zero-hour placeholder whose end date is already past is never
+            # the live milestone, whatever its status field says — a live
+            # milestone slipping past its end always has timecards against it.
+            end_future = False
+            if g["end"]:
+                try:
+                    end_future = dt.date.fromisoformat(g["end"]) >= today
+                except ValueError:
+                    pass
+            if g.get("status") == "Open" and (g["hours"] > 0 or end_future):
                 is_open = True
             else:
-                is_open = False
-                if g["end"]:
-                    try:
-                        is_open = dt.date.fromisoformat(g["end"]) >= today
-                    except ValueError:
-                        pass
+                is_open = end_future
             bars.append({"label": f"M{n}", "hours": round(g["hours"], 2),
                          "end": g["end"], "open": is_open})
     if len(bars) > 1:
         bars = bars[1:]  # the export window cuts the oldest mid-milestone
+
+    # Merge bars whose milestones end in the same calendar month: a mid-month
+    # renewal closes the old term's final milestone and opens the new term's
+    # first inside one month (REA, September 2026), and two bars for one
+    # month read as a data fault. The merged bar keeps one part per
+    # milestone so the render can stack them in two shades and the two
+    # contracts stay visible (the consultant's call, 20 Nov 2026).
+    merged = []
+    for b in bars:
+        key = b["end"][:7] if b["end"] else None
+        if key and merged and merged[-1].get("end", "")[:7] == key:
+            prev = merged[-1]
+            prev.setdefault("parts", [{"label": prev["label"],
+                                       "hours": prev["hours"],
+                                       "end": prev["end"],
+                                       "open": prev["open"]}])
+            prev["parts"].append({"label": b["label"], "hours": b["hours"],
+                                  "end": b["end"], "open": b["open"]})
+            prev["hours"] = round(prev["hours"] + b["hours"], 2)
+            prev["label"] = "+".join(p["label"] for p in prev["parts"])
+            prev["open"] = prev["open"] or b["open"]
+            prev["end"] = max(prev["end"], b["end"])
+        else:
+            merged.append(dict(b))
+    bars = merged
+
+    # Shared-cap groups (the consultant's call, 20 Nov 2026): split the
+    # group's milestone bars per member using the ledger stores (calendar
+    # attribution, the consultant's own time), because Certinia reports the
+    # shared project as one figure and cannot separate the members. The
+    # residual segment is other Assist resources, so the bar's total stays
+    # the Certinia all-resources figure.
+    grp = next((a.get("cap_group") for a in (hl_cfg or {}).get("accounts", [])
+                if a.get("code") == acct["code"] and a.get("cap_group")), None)
+    if grp:
+        members = [a for a in hl_cfg["accounts"]
+                   if a.get("cap_group") == grp and a.get("active")]
+        for b in bars:
+            if not b["end"]:
+                continue
+            month = b["end"][:7]
+            parts = {}
+            for m in members:
+                spath = (ROOT / m["folder"] / "Monthly Ledgers" / ".store"
+                         / f"{month}-{m['code']}.json")
+                if spath.exists():
+                    store = json.loads(spath.read_text(encoding="utf-8"))
+                    tot = round(sum(d.get("total", 0.0)
+                                    for d in store.get("days", {}).values()), 2)
+                    if tot:
+                        parts[m["code"]] = tot
+            if len(parts) > 1:
+                parts["others"] = round(max(0.0, b["hours"]
+                                            - sum(parts.values())), 2)
+                b["split"] = parts
     return {"as_at": as_at, "bars": bars}
 
 
@@ -607,6 +666,14 @@ def parse_latest(acct):
             m = re.match(r"^## \[(.+?)\] — (.+)$", line)
             if m:
                 headline = {"date": m.group(1), "text": m.group(2)}
+                continue
+            # Old-format entries (pre-13-Nov scanner build) head with the
+            # plain weekday-and-date line; accept it so the activity card
+            # renders headline-only instead of nothing.
+            mo = re.match(r"^## (?:Monday|Tuesday|Wednesday|Thursday|Friday|"
+                          r"Saturday|Sunday) (\d{1,2} \w+ \d{4})", line)
+            if mo:
+                headline = {"date": mo.group(1), "text": ""}
                 continue
         if headline and meta is None:
             m = re.match(r"^(\d+ msgs?[^·]*)·\s*(.+)$", line)

@@ -107,6 +107,14 @@ The floor is 60%, set in `brief_utilisation.py` to match the published account u
 
 Match product update / announcement emails to the clients who care, so the consultant can share them or prep for future conversations. Use the client interest map (`Claude | Admin/client-interests.md`) to match. For each match, suggest a move: share with client / read for own prep / note only, with a one-line "why" from the interest map context.
 
+**Persist the radar for the dashboard (added 20 November 2026).** After the matches are settled, write each account's matched updates to `radar_latest.json` in that account's profile folder (the same folder as the account profile):
+
+```json
+{"as_at": "<today, ISO date>", "items": [{"update": "<announcement title>", "why": "<one line from the interest map>", "email_link": "<the email's viewUrl, where the mail source exposes one>"}]}
+```
+
+One file per active Assist Core account, every run; an account with no matches still gets `{"as_at": ..., "items": []}` so the dashboard's Radar card distinguishes "no matches" from "no data". Best-effort: a write failure is a health-line bullet, never a blocked brief.
+
 **A verifiable question with a stated source is worth raising; an unverified list of account names is not.** Keep worked examples in the live skill file, not here.
 
 ## Step 2: Check All Slack Channels

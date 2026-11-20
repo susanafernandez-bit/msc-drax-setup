@@ -891,6 +891,8 @@ def milestone_chart_card(acct):
                f'stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4 3"/>')
     svg.append(f'<text x="{W - MR}" y="{cy - 4:.1f}" text-anchor="end" '
                f'font-size="10" fill="var(--text-muted)">{cap:g}h cap</text>')
+    has_parts = any(b.get("parts") for b in bars)
+    has_split = any(b.get("split") for b in bars)
     for i, b in enumerate(bars):
         cx = ML + slot * (i + 0.5)
         h, is_open = b["hours"], b.get("open")
@@ -912,21 +914,84 @@ def milestone_chart_card(acct):
                   ' · over the cap' if h > cap else ''))
         over_cls = ' fill="var(--crit-text)" font-weight="600"' if h > cap \
             else ' fill="var(--text-secondary)"'
-        svg.append(f'<g class="ms-bar"><path d="{ms_bar_path(bx, by, bw, ph + MT - by)}" '
-                   f'fill="{col}" fill-opacity="{fill_op}"{stroke}><title>{e(tip)}</title></path>'
-                   f'<text x="{cx:.0f}" y="{by - 5:.1f}" text-anchor="middle" '
-                   f'font-size="11" font-variant-numeric="tabular-nums"{over_cls}>'
-                   f'{fmt_h(h)}</text>'
-                   f'<text x="{cx:.0f}" y="{H - 24}" text-anchor="middle" font-size="11" '
-                   f'fill="var(--text-secondary)">{e(b["label"])}</text>'
-                   f'<text x="{cx:.0f}" y="{H - 10}" text-anchor="middle" font-size="10" '
-                   f'fill="var(--text-muted)">{e("open · " + human(end) if is_open else human(end))}</text></g>')
+
+        # Segmented bars (gather decisions, laid out here): "parts" = two
+        # milestones ending in the same month (a mid-month renewal), stacked
+        # in two shades of the state colour; "split" = a shared-cap group's
+        # per-member calendar attribution, blue per member and grey for other
+        # Assist resources, so the total stays the Certinia figure.
+        segs = None
+        if b.get("parts"):
+            segs = [(p["label"], p["hours"], col, "1")
+                    for p in b["parts"]]
+            if len(segs) == 2:
+                segs[1] = (segs[1][0], segs[1][1], col, "0.55")
+            tip += " · " + " · ".join(
+                f'{p["label"]} ({human(p["end"])}): {fmt_h(p["hours"])}'
+                for p in b["parts"])
+        elif b.get("split"):
+            fills = {"others": "#b8c0cc"}
+            member_cols = ["var(--blue)", "#87bef5"]
+            mi = 0
+            for name, val in b["split"].items():
+                if name != "others":
+                    fills[name] = member_cols[min(mi, 1)]
+                    mi += 1
+            segs = [(name, val, fills.get(name, "var(--blue)"), "1")
+                    for name, val in b["split"].items() if val > 0]
+            tip += (" · calendar split: " + " · ".join(
+                f"{name} {fmt_h(v)}" for name, v in b["split"].items()))
+
+        if segs:
+            parts_svg = []
+            cum = 0.0
+            for j, (name, val, fill, op) in enumerate(segs):
+                y_bot = Y(cum)
+                cum += val
+                y_top = Y(cum)
+                div = (f'<line x1="{bx:.1f}" x2="{bx + bw:.1f}" y1="{y_bot:.1f}" '
+                       f'y2="{y_bot:.1f}" stroke="#fff" stroke-width="1"/>') if j else ""
+                parts_svg.append(
+                    f'<rect x="{bx:.1f}" y="{y_top:.1f}" width="{bw:.1f}" '
+                    f'height="{max(0.5, y_bot - y_top):.1f}" rx="2" fill="{fill}" '
+                    f'fill-opacity="{op}">{div}</rect>')
+            outline = (f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" '
+                       f'height="{ph + MT - by:.1f}" rx="3" fill="none" '
+                       f'stroke="{col}" stroke-width="1"/>') if is_open else ""
+            svg.append(f'<g class="ms-bar"><title>{e(tip)}</title>'
+                       + "".join(parts_svg) + outline
+                       + f'<text x="{cx:.0f}" y="{by - 5:.1f}" text-anchor="middle" '
+                         f'font-size="11" font-variant-numeric="tabular-nums"{over_cls}>'
+                         f'{fmt_h(h)}</text>'
+                       + f'<text x="{cx:.0f}" y="{H - 24}" text-anchor="middle" font-size="11" '
+                         f'fill="var(--text-secondary)">{e(b["label"])}</text>'
+                       + f'<text x="{cx:.0f}" y="{H - 10}" text-anchor="middle" font-size="10" '
+                         f'fill="var(--text-muted)">{e("open · " + human(end) if is_open else human(end))}</text></g>')
+        else:
+            svg.append(f'<g class="ms-bar"><path d="{ms_bar_path(bx, by, bw, ph + MT - by)}" '
+                       f'fill="{col}" fill-opacity="{fill_op}"{stroke}><title>{e(tip)}</title></path>'
+                       f'<text x="{cx:.0f}" y="{by - 5:.1f}" text-anchor="middle" '
+                       f'font-size="11" font-variant-numeric="tabular-nums"{over_cls}>'
+                       f'{fmt_h(h)}</text>'
+                       f'<text x="{cx:.0f}" y="{H - 24}" text-anchor="middle" font-size="11" '
+                       f'fill="var(--text-secondary)">{e(b["label"])}</text>'
+                       f'<text x="{cx:.0f}" y="{H - 10}" text-anchor="middle" font-size="10" '
+                       f'fill="var(--text-muted)">{e("open · " + human(end) if is_open else human(end))}</text></g>')
     svg.append("</svg>")
     note = (f"All resources, Assist Core milestones only, against the {cap:g}h cap. "
             "Salesforce export as at " + e(sf_as_at(hist.get("as_at")))
             + ", refreshed Mondays. The oldest milestone in the export is dropped: "
             "the 180-day window cuts it mid-milestone. The lighter bar is the open "
             "milestone, partial by definition. Hover a bar for its milestone dates.")
+    if has_parts:
+        note += (" A stacked two-shade bar is one calendar month carrying two "
+                 "milestones (a mid-month renewal closes the old term and opens "
+                 "the new); hover it for each milestone's dates and hours.")
+    if has_split:
+        note += (" The stacked blue segments split the shared subscription's "
+                 "members by calendar attribution (the consultant's own time, "
+                 "Salesforce cannot separate the one shared project); grey is "
+                 "other Assist resources.")
     sub = (f' <span style="font-size:11px;color:var(--text-muted);'
            f'text-transform:none">last {len(bars)} · all resources</span>')
     return card("", "".join(svg) + f'<div class="hours-note">{note}</div>',
