@@ -1314,7 +1314,10 @@ def util_trend_svg(weekly, target):
     legend: the strip's own label names it."""
     if not weekly:
         return ""
-    W, H, top, base, labels_y = 560, 92, 8, 74, 90
+    # top=18 leaves room for the per-bar hours label above a full-height bar
+    # (20 Nov 2026, the consultant's call: every bar carries its actual
+    # billable hours, so a thin week is flagged at a glance without hovering).
+    W, H, top, base, labels_y = 560, 104, 18, 78, 96
 
     def y(v):
         v = max(0, min(100, v))
@@ -1329,7 +1332,7 @@ def util_trend_svg(weekly, target):
     ty = y(target)
     parts.append(f'<line x1="2" x2="{W-2}" y1="{ty:.1f}" y2="{ty:.1f}" '
                  f'stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4 3"/>')
-    parts.append(f'<text x="{W-2}" y="{max(9, ty-4):.1f}" text-anchor="end" '
+    parts.append(f'<text x="{W-2}" y="{max(19, ty-4):.1f}" text-anchor="end" '
                  f'font-size="10" fill="var(--text-muted)">{target}% target</text>')
     for i, wk in enumerate(weekly):
         pct = wk.get("pct") or 0
@@ -1341,13 +1344,16 @@ def util_trend_svg(weekly, target):
             f'height="{h:.1f}" rx="3" fill="var(--blue)">'
             f'<title>Wk {e(human(wk["week"]))}: {pct}% billable '
             f'({fmt_h(wk.get("billable"))} of {fmt_h(wk.get("denominator"))} capacity)</title></rect>')
+        # the actual billable hours on top of every bar
+        parts.append(f'<text x="{cx:.1f}" y="{base - h - 5:.1f}" text-anchor="middle" '
+                     f'font-size="9.5" fill="var(--text-secondary)">{fmt_h(wk.get("billable"))}</text>')
         parts.append(f'<text x="{cx:.1f}" y="{labels_y}" text-anchor="middle" font-size="9.5" '
                      f'fill="var(--text-muted)">{e(human(wk["week"]))}</text>')
     last = weekly[-1]
     last_pct = last.get("pct") or 0
     last_h = max(3.0, base - y(last_pct))
     last_cx = 4 + slot * (n - 1) + bw / 2
-    parts.append(f'<text x="{last_cx:.1f}" y="{base - last_h - 5:.1f}" text-anchor="middle" '
+    parts.append(f'<text x="{last_cx:.1f}" y="{base - last_h - 16:.1f}" text-anchor="middle" '
                  f'font-size="11" fill="var(--text-secondary)">{last_pct}%</text>')
     parts.append("</svg>")
     return "".join(parts)
@@ -1368,7 +1374,12 @@ def util_breakdown_html(snap):
     """The strip's right column: the latest week's category split from the
     timecard CSV, which answers where the time went. The official figures in
     the strip's left column answer where she stands; the two questions stay
-    on their own sources."""
+    on their own sources. Regrouped 20 November 2026 at the consultant's
+    call: the split is presented billable vs non-billable, matching the
+    rolling %'s basis, so the box says which side of the headline figure
+    each category sits on. Billable = BoB accounts + non-BoB client work
+    (incl. EAC); internal, admin, training and customer travel are
+    non-billable; leave is excluded from the base entirely, neither side."""
     lw = (snap.get("utilisation") or {}).get("latest_week")
     if not lw:
         return ('<div style="font-size:11px;color:var(--text-muted)">the category split '
@@ -1378,10 +1389,15 @@ def util_breakdown_html(snap):
     nb = cats.get("eac", 0.0) + cats.get("helping-others", 0.0)
     internal = (cats.get("admin", 0.0) + cats.get("internal", 0.0)
                 + cats.get("training", 0.0) + cats.get("customer-travel", 0.0))
+    bill_total = bob + nb
     lines = [f"<strong>Wk {human(lw['week'])} breakdown</strong>",
+             f"<strong>Billable · counts toward the rolling %</strong>",
              f"BoB: {fmt_h(bob)}",
-             f"Non-BoB: {fmt_h(nb)}",
-             f"Internal / Admin: {fmt_h(internal)}"]
+             f"Non-BoB (incl. EAC): {fmt_h(nb)}",
+             f"billable total: {fmt_h(bill_total)}",
+             f"<strong>Non-billable · does not count</strong>",
+             f"Internal / Admin / Travel: {fmt_h(internal)}",
+             "Leave is off the base, not counted as non-billable"]
     return ('<div style="font-size:11px;color:var(--text-muted);line-height:1.8">'
             + "<br>".join(lines) + "</div>")
 
