@@ -1202,35 +1202,28 @@ def capacity_card(acct, month_label, prev_label, snap):
         if len(gsh) > 1:
             # Shared-cap accounts: one line per member of the subscription
             # (the consultant's call, 20 Nov 2026) — per-airline calendar
-            # time in Yours; the shared package figures (SF, Prev,
-            # projection, pace) sit on the first member's line, the others
-            # point at it.
+            # time in Yours and its own workstreams; the shared package
+            # figures (SF, Prev, projection, pace) are the one package both
+            # members consume, so they carry accurately on every line.
             shared = {"sf": sf_month_cell(acct),
                       "prev": sf_prev_cell(acct, prev_label),
                       "proj": projected_cell(acct),
                       "pace": pace_cell(acct)}
-            dash = '<span class="nb-hours">— shared, see above —</span>'
-            first = True
+            gmk = acct.get("group_split_markers") or {}
             for mcode, mhours in gsh.items():
                 mname = gnames.get(mcode, mcode)
-                msub = f'<div class="acct-code">{e(mcode)}'
-                if first:
-                    parts = " / ".join(f"{c} {v:g}%"
-                                       for c, v in (acct.get("group_split") or {}).items())
-                    msub += (f'</div><div class="acct-code" '
-                             f'style="color:var(--text-secondary)">'
-                             f'{e(parts)} · calendar attribution</div>')
-                else:
-                    msub += ' · same Assist Core subscription</div>'
+                msub = (f'<div class="acct-code">{e(mcode)} · '
+                        f'shares one Assist Core subscription</div>')
+                mstreams, _ = streams_cell({"markers": gmk.get(mcode) or {},
+                                            "watch": []})
                 rows.append(
                     f'<tr><td><div class="acct-name">{e(mname)}</div>{msub}</td>'
-                    f'<td>{streams if first else ""}</td>'
-                    f'<td>{shared["sf"] if first else dash}</td>'
+                    f'<td>{mstreams}</td>'
+                    f'<td>{shared["sf"]}</td>'
                     f'<td>{yours_cell(mhours, "calendar · " + human(acct.get("ledger", {}).get("through")))}</td>'
-                    f'<td>{shared["prev"] if first else dash}</td>'
-                    f'<td>{shared["proj"] if first else dash}</td>'
-                    f'<td>{shared["pace"] if first else dash}</td></tr>')
-                first = False
+                    f'<td>{shared["prev"]}</td>'
+                    f'<td>{shared["proj"]}</td>'
+                    f'<td>{shared["pace"]}</td></tr>')
         else:
             sub = f'<div class="acct-code">{e(acct["code"])}</div>'
             rows.append(
@@ -1244,7 +1237,10 @@ def capacity_card(acct, month_label, prev_label, snap):
                 f'<td>{pace_cell(acct)}</td></tr>')
     note = ("Salesforce is total account consumption, all resources, as at its "
             "weekly export; 'Yours' is Certinia-submitted month-to-date (source of truth), the calendar figure beneath it, so the "
-            "two columns carry their own dates. "
+            "two columns carry their own dates. On a shared subscription the SF, "
+            "Prev, projected and pace figures are the one package both members "
+            "consume, so they carry on every line; 'Yours' is each airline's own "
+            "calendar time. "
             "Pace is all-resources spend against the cap's even rate; "
             "week-one pace is jumpy, so it reads beside the projection, "
             "never alone.")
@@ -1282,12 +1278,12 @@ def tasks_card(acct):
             d = c.get("due") or ""
             return (0, d) if d else (1, "")
         pipe_cards.sort(key=due_key)
-        undated = sorted([c for c in pipe_cards if not c.get("due")],
-                         key=lambda c: c.get("modified") or "", reverse=True)
-        ordered = [c for c in pipe_cards if c.get("due")] + undated[:4]
+        ordered = ([c for c in pipe_cards if c.get("due")]
+                   + sorted([c for c in pipe_cards if not c.get("due")],
+                            key=lambda c: c.get("modified") or "", reverse=True))
         multi = len({c.get("board_suffix") for c in pipe_cards}) > 1
         items = []
-        for c in ordered[:8]:
+        for c in ordered:
             d = c.get("due") or ""
             if d:
                 try:

@@ -1593,6 +1593,17 @@ def main():
                                        for c, v in hours.items()}
                 entry["group_split_names"] = {
                     m["code"]: m.get("name", m["code"]) for m in members}
+                # per-member workstream markers, so each line of the shared
+                # capacity split carries its own airline's streams
+                try:
+                    gmk = parse_profile({"code": acct["code"]}).get("markers", {})
+                except Exception:
+                    gmk = {}
+                entry["group_split_markers"] = {
+                    m["code"]: (parse_profile({"code": m["code"]}).get("markers", {})
+                                if ACCOUNT_PATHS.get(m["code"], {}).get("profile")
+                                else gmk)
+                    for m in members}
         entry.update(parse_profile(acct))
         entry["watch"] = watch_rows(harvest, acct["code"])
         entry["instances"] = instance_split(acct, args.month, entry.get("markers", {}))
