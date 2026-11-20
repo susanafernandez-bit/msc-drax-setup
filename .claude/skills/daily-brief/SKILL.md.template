@@ -197,13 +197,16 @@ Within the Client (billable) total, break the `C |` events down per client, same
 
 ## Step 6b: Deliverables sheet sync (google-drive MCP only)
 
-If the google-drive MCP server is connected in this session, read the deliverables spreadsheet (the consultant's own submission tracker), extract the latest month's per-account Assist Health ratings and the monthly pack statuses, and write them to `Claude | Admin/deliverables_sheet_snapshot.json` using the schema in `sync_deliverables_sheet.py`'s docstring (`as_at` = today, ISO date). Then run:
+If the google-drive MCP server is connected in this session, pull the consultant's deliverables spreadsheet and sync its ratings into the local records. The route (found 20 November 2026): call `download_file_content` on the spreadsheet's fileId with `exportMimeType` `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`. That exports the WHOLE workbook as base64 (often several MB), too big for the context, so the harness saves the tool result verbatim to a tool-results file and the response names that path. Use that path:
 
 ```bash
+python3 .claude/scripts/parse_deliverables_sheet.py <the tool-results path the response named>
 python3 .claude/scripts/sync_deliverables_sheet.py
 ```
 
-The script writes the account profiles' `**Assist Health:**` markers and ticks blank pack-tracker cells in `DELIVERABLES.md`; it never overwrites a hand-set rating without `--force`. If the google-drive server is NOT connected, skip this step silently: no warning line, no brief content.
+The parser matches accounts by Salesforce ID from the ledger config, reads the latest monthly column with content, and writes `Claude | Admin/deliverables_sheet_snapshot.json`. The sync writes the account profiles' `**Assist Health:**` markers and ticks blank pack-tracker cells in `DELIVERABLES.md`; it never overwrites a hand-set rating without `--force`. A failed or unreadable export skips the step: the morning is never blocked.
+
+If the google-drive server is NOT connected, skip this step silently: no warning line, no brief content.
 
 ## Output
 
