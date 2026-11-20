@@ -2422,8 +2422,10 @@ def nonbob_tab(snap):
         rows_r = []
         if nb.get("customer"):
             rows_r.append(frow("Customer", nb["customer"]))
+        if nb.get("start_date"):
+            rows_l.insert(0, frow("Project start", nb["start_date"]))
         if nb.get("account_owner"):
-            rows_r.append(frow("Account owner", nb["account_owner"]))
+            rows_r.append(frow("Account team", nb["account_owner"]))
         if nb.get("decision_makers"):
             rows_r.append(frow("Decision makers", nb["decision_makers"]))
         if not rows_r:
