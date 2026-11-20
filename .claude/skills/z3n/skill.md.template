@@ -102,11 +102,17 @@ Use `mcp__atlassian__*` tools to search Zendesk's internal Confluence at zendesk
 
 you's questions are almost never purely general. "How does messaging work" is really "how does messaging work for this client, with these blockers, where this person is doing the building". A correct general answer that she has to translate herself is only half the job.
 
-**If the request starts with an account code** (`[CODE]`), read that account's profile before answering:
+**If the request starts with an account code**, resolve it with the lookup script and read that account's profile before answering:
 
-| Code | Profile |
-|------|---------|
-| [CODE] | `Claude \| BoB/NN CB \| [Client]/CB_[CODE] \| Profile/[code]-account-profile.md` |
+```
+python3 .claude/scripts/account_lookup.py CODE
+```
+
+The script reads the folder trees (`Claude | BoB/`, `Claude | NonBoB/`, `Claude | EAC/`) and returns the account folder and profile path, so every account resolves whatever offering it belongs to. It also resolves by account name. Take the `Profile:` line it returns as the path to read. It prints which tree and kind the account is (Assist Core, NonBoB, EAC), so the offering-specific rules (an EAC engagement has no Slack, no WIP cadence, no health note, no monthly pack; a NonBoB account has the same exclusions) come from the script's answer rather than from notes held here.
+
+**Never hold a list of accounts or profile paths in this file.** A hand-maintained list is a second copy of a fact the folder tree already owns, and copies go stale silently. The trees are the source; the script is the only reader.
+
+**If the code does not resolve**, the script exits with the known codes listed. Say plainly the code was not recognised, then answer generally with the account stated as unconfirmed, the same rule as a missing code below.
 
 **[CODE] is a skeleton profile** and its Plan & Entitlements table is empty, so the blank-means-unknown rule below applies to every feature question on that account. Say the entitlement is unconfirmed rather than answering as though the feature is available.
 

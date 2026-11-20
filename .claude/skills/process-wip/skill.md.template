@@ -50,8 +50,7 @@ For each client:
     Slack Summaries/
 ```
 
-**Example:**
-- `01 CB | [Client Name]/CB_[CODE] | Meeting Notes/[CODE]_Source Notes/`
+**Resolve the account's folder with `python3 .claude/scripts/account_lookup.py CODE-or-name`; the structure above says which subfolder inside it.** No account list is held here: the folder tree owns the paths and the script reads it.
 
 ## Step-by-Step Workflow
 

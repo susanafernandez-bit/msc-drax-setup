@@ -29,7 +29,7 @@ Turn a problem + an account profile into a client-facing recommendation doc, a s
 
 Work out what the recommendation should address from:
 - **Explicit problem** the user stated (e.g. "the exceptions field", "the OCR rollout")
-- **An account code** — e.g. "[CODE]" means read `Claude | BoB/NN CB | [Client]/CB_[CODE] | Profile/[code]-account-profile.md`. Read the profile before drafting.
+- **An account code** — resolve it with `python3 .claude/scripts/account_lookup.py CODE` and read the profile at the path it returns, before drafting. If the code does not resolve, the script exits with the known codes listed: ask which account rather than guessing.
 - If neither is clear, ask: "What problem is this recommendation addressing, and which account?"
 
 Read the ATTENTION REQUIRED block, the **Plan & Entitlements** table in Section 4, the relevant project in Section 5, the stakeholders in Section 2, and Section 11. What matters: who is actually doing the build, what the account is entitled to, what is currently blocked and why, what the client has already been told, and any approval process that gates the obvious solution.
@@ -104,7 +104,7 @@ Show the user the proposed recommendation doc in chat first. Ask: "Draft this in
 
 ## Step 6: Save the doc to the project folder
 
-Save to `Claude | BoB/NN CB | ACCOUNT/CB_[CODE] | Projects/[Project Name]/[Project]_Recommendation.md`. Use the Write tool. Do NOT save to the profile folder, a deliverables folder, or anywhere else. The project folder is the home because the recommendation is working material tied to a build, not a source of truth or a deliverable.
+Save to `[account folder from step 1]/CB_[CODE] | Projects/[Project Name]/[Project]_Recommendation.md`. Use the Write tool. Do NOT save to the profile folder, a deliverables folder, or anywhere else. The project folder is the home because the recommendation is working material tied to a build, not a source of truth or a deliverable.
 
 **Filename**: `[Project]_Recommendation.md` (e.g. `[CODE]_Project-Name_Recommendation.md`). Match the existing project-file naming in that folder.
 

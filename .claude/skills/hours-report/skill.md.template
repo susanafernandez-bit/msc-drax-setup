@@ -19,8 +19,13 @@ When you invokes this skill, she will provide:
 
 ### 1. Identify the Account
 
-Match the account name to the correct folder structure:
-- [Client] ([CODE]) → `/Claude | BoB/NN CB | [Client]/`
+Resolve the account with the lookup script, never from a list held here:
+
+```
+python3 .claude/scripts/account_lookup.py CODE-or-name
+```
+
+It returns the account folder (use this wherever a step below says "the account folder") and the profile path. It resolves every account in the three trees, including handed-over ones whose earlier months still get reported and non-BoB work that has no package cap. If the code does not resolve, the script exits with the known codes listed: say so and stop rather than guessing a folder.
 
 ### 2. Gather Calendar Data
 
@@ -95,7 +100,7 @@ Create a client-facing report with:
 - Budget status explanation (if over budget)
 - Notes section
 
-Save to: `/Claude | BoB/[Account Folder]/CB_[Code] | Hours Reports/Weekly Reports/Week-[YYYY-MM-DD]_[Code]-Hours-Report.md`
+Save to: `[account folder from step 1]/CB_[Code] | Hours Reports/Weekly Reports/Week-[YYYY-MM-DD]_[Code]-Hours-Report.md`
 
 Format filename with week-ending date (e.g., `Week-2026-07-11_[CODE]-Hours-Report.md`)
 
@@ -150,7 +155,7 @@ Create an internal ledger with:
 - Budget milestone markers
 - Notes section
 
-Save to: `/Claude | BoB/[Account Folder]/CB_[Code] | Hours Reports/Monthly Ledgers/[YYYY-MM]-[Code]-Hours-Ledger.md`
+Save to: `[account folder from step 1]/CB_[Code] | Hours Reports/Monthly Ledgers/[YYYY-MM]-[Code]-Hours-Ledger.md`
 
 Format filename with month (e.g., `2026-07-[CODE]-Hours-Ledger.md`)
 
