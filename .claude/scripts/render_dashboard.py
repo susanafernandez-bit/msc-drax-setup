@@ -1400,11 +1400,11 @@ def util_breakdown_html(snap):
                 + cats.get("training", 0.0) + cats.get("customer-travel", 0.0))
     bill_total = bob + nb
     lines = [f"<strong>Wk {human(lw['week'])} breakdown</strong>",
-             f"<strong>Billable · counts toward the rolling %</strong>",
+             "<strong>Billable</strong>",
              f"BoB: {fmt_h(bob)}",
              f"Non-BoB (incl. EAC): {fmt_h(nb)}",
              f"billable total: {fmt_h(bill_total)}",
-             f"<strong>Non-billable · does not count</strong>",
+             "<strong>Non-billable</strong>",
              f"Internal / Admin / Travel: {fmt_h(internal)}",
              "Leave is off the base, not counted as non-billable"]
     return ('<div style="font-size:11px;color:var(--text-muted);line-height:1.8">'

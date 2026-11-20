@@ -153,6 +153,31 @@ def tick_packs(month, statuses, dry):
     return notes
 
 
+MARKER_RE = {
+    "Zendesk team": re.compile(r"^(\*\*Zendesk team:\*\*)(.*)$"),
+    "Key contacts": re.compile(r"^(\*\*Key contacts:\*\*)(.*)$"),
+}
+
+
+def rewrite_simple_marker(path, key, value, dry):
+    """Replace a one-value marker line (Zendesk team / Key contacts).
+    The sheet owns these facts, so a present value always wins; an absent
+    value leaves the line untouched (never blanks a filled profile)."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    rx = MARKER_RE[key]
+    for i, line in enumerate(lines):
+        m = rx.match(line.strip())
+        if m:
+            new = f"**{key}:** {value} · _as at {long_today()}_"
+            if line.strip() == new:
+                return f"✅ {path.name}: {key} already current"
+            if not dry:
+                lines[i] = new
+                path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            return f"{'DRY: ' if dry else ''}📝 {path.name}: {key} set"
+    return f"⚠️  {path.name}: no **{key}:** marker line found"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="Report, write nothing")
@@ -181,6 +206,9 @@ def main():
             rc = out
         else:
             print(out)
+        for key, field in (("Zendesk team", "team"), ("Key contacts", "contacts")):
+            if h.get(field):
+                print(rewrite_simple_marker(paths[code], key, h[field], a.dry_run))
 
     for month, statuses in (snap.get("packs") or {}).items():
         out = tick_packs(month, statuses, a.dry_run)

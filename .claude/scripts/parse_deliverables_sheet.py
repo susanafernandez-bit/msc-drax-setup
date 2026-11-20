@@ -154,7 +154,25 @@ def main():
         if not note:
             risks = re.search(r"Risks:\s*\n\s*[-*]?\s*(.+)", chunk)
             note = risks.group(1).strip() if risks else ""
+        # Zendesk team (AE O=15, CSM/Success P=16, TAM Q=17) and customer
+        # contacts (S=19), straight off the row.
+        team_bits = []
+        for label, col in (("AE", 15), ("CSM", 16), ("TAM", 17)):
+            v = str(row[col - 1]).strip() if len(row) >= col and row[col - 1] else ""
+            if v and v.lower() not in ("n/a", "na", "-"):
+                team_bits.append(f"{label} {v}")
+        contacts_raw = str(row[18]).strip() if len(row) >= 19 and row[18] else ""
+        contacts = " · ".join(p.strip(" ,;") for p in re.split(r"[;\n]", contacts_raw) if p.strip(" ,;"))
+        if via:
+            # A shared-row member inherits the Zendesk team (same people) but
+            # NOT the row's customer contacts: those belong to the row's named
+            # account, not to the co-member.
+            contacts = ""
         health[code] = {"rating": rating, "note": note, "month": month}
+        if team_bits:
+            health[code]["team"] = " · ".join(team_bits)
+        if contacts:
+            health[code]["contacts"] = contacts
         print(f"✅ {code}{via}: {rating} ({month})" + (f" · {note}" if note else ""))
         notes_dump.append((code, month, chunk.strip()))
 
