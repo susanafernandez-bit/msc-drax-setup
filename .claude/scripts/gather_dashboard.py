@@ -521,9 +521,25 @@ def milestone_history(acct, today, hl_cfg=None):
             else:
                 is_open = end_future
             bars.append({"label": f"M{n}", "hours": round(g["hours"], 2),
-                         "end": g["end"], "open": is_open})
+                         "end": g["end"], "open": is_open, "_proj": proj})
     if len(bars) > 1:
         bars = bars[1:]  # the export window cuts the oldest mid-milestone
+
+    # Drop a next-term project that has no timecards at all (HUP's Month 1
+    # placeholder, 20 Nov 2026): a 0h bar for a term that has not started
+    # reads as a data fault on the client tab, and every other tab is clean
+    # of it. A 0h milestone INSIDE a live term stays: a paid month with
+    # nothing logged is the one signal the chart must not skip. A project
+    # holding the open milestone always stays.
+    proj_hours = {}
+    for (p, _n), g in groups.items():
+        proj_hours[p] = proj_hours.get(p, 0.0) + g["hours"]
+    open_projs = {b["_proj"] for b in bars if b.get("open")}
+    drop_projs = {p for p, tot in proj_hours.items()
+                  if tot == 0 and p not in open_projs}
+    bars = [b for b in bars if b.get("_proj") not in drop_projs]
+    for b in bars:
+        del b["_proj"]
 
     # Merge bars whose milestones end in the same calendar month: a mid-month
     # renewal closes the old term's final milestone and opens the new term's
@@ -683,6 +699,14 @@ def parse_latest(acct):
         if headline and action_line is None and line.startswith("▸ Action:"):
             action_line = line[len("▸ Action:"):].strip()
             break
+        if headline and not headline.get("text"):
+            # Old-format entries carry the summary as a **Status** line; use
+            # it as the headline text so the activity card renders a summary
+            # instead of a bare date (20 Nov 2026).
+            ms_ = re.match(r"^\*\*Status\*\*: (.+)$", line)
+            if ms_:
+                headline["text"] = ms_.group(1).strip()
+                continue
         if headline:
             m = re.match(r"^▸ (#\S+) — (.+)$", line)
             if m:
@@ -1471,7 +1495,7 @@ def main():
         entry["sf_prev"] = prev
         entry["sf_resources"] = (entry["sf"].get("resources", {}).get(str(cur))
                                  if cur is not None else None)
-        entry["milestone_history"] = milestone_history(acct, today)
+        entry["milestone_history"] = milestone_history(acct, today, hl_cfg)
         entry["ledger"] = ledger_mtd(acct, args.month)
         # Shared-cap groups (two accounts on one Certinia project): per-member
         # share of the group's calendar month-to-date. Salesforce cannot
